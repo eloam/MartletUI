@@ -475,6 +475,15 @@ public static class Modifiers
     /// <returns>A copy of the menu item.</returns>
     public static MenuItemView Checked(this MenuItemView item, bool isChecked = true) => item with { IsChecked = isChecked };
 
+    /// <summary>
+    /// Gives a menu item a role that the system places itself: <c>.Role(MenuRole.About)</c> puts the item in the
+    /// application menu of macOS, as "About Martlet Todo"; on Windows and Linux, the item stays in its menu.
+    /// </summary>
+    /// <param name="item">The menu item to modify.</param>
+    /// <param name="role">The role of the item.</param>
+    /// <returns>A copy of the menu item with the role.</returns>
+    public static MenuItemView Role(this MenuItemView item, MenuRole role) => item with { Role = role };
+
     // A "with" expression needs a record type: a type parameter is not one, so views are copied as View.
     private static View AsView(View view) => view;
 }

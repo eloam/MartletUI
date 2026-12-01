@@ -28,4 +28,9 @@ public sealed record MenuItemView(string Label, Action? Action) : View
     /// without a check mark.
     /// </summary>
     public bool? IsChecked { get; init; }
+
+    /// <summary>
+    /// Gets the role of the item, which the system may place itself: on macOS, in the application menu.
+    /// </summary>
+    public MenuRole Role { get; init; }
 }

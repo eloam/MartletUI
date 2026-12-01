@@ -37,10 +37,12 @@ MenuBar(
         MenuItem("&Save", Save).Shortcut("Ctrl+S").Enabled(IsDirty),
         Divider(),
         Menu("Open &recent", ForEach(recent, f => MenuItem(f.Name, () => Open(f)))),
-        MenuItem("&Quit", MartletApp.Quit).Shortcut("Ctrl+Q")),
+        MenuItem("&Quit", MartletApp.Quit).Shortcut("Ctrl+Q").Role(MenuRole.Quit)),
     Menu("&View",
         MenuItem("&Dark mode", Bind.DarkMode),                          // check mark bound to a state
-        MenuItem("&Light", () => Scheme = Light).Checked(Scheme == Light)))
+        MenuItem("&Light", () => Scheme = Light).Checked(Scheme == Light)),
+    Menu("&Help",
+        MenuItem("&About", ShowAbout).Role(MenuRole.About)))
 ```
 
 - `&` marks the access key (Alt+F opens **File**); `&&` displays an ampersand.
@@ -49,6 +51,12 @@ MenuBar(
 - **Nothing to choose**: on macOS, the menus go to the system menu bar at the top of the screen and take no space in
   the window; elsewhere, the bar is drawn at the top of the window with the colors of the theme
   (`Theme.WithMenu(m => m with { BarBackground = …, BarPadding = … })`).
+- **Roles**: `.Role(MenuRole.About)`, `MenuRole.Settings` and `MenuRole.Quit` let the system place an item. On macOS, they
+  go to the application menu, the one named after the application (`WindowOptions.ApplicationName`): "About My App",
+  "Settings…" (Cmd+, by default) and "Quit My App" (Cmd+Q by default), around the standard items of macOS (Services,
+  Hide, Hide Others, Show All). A menu that held only such items, such as a Help menu with About, disappears from the
+  bar. On Windows and Linux, the items stay where the view declares them. The label of the item is kept: "&About"
+  becomes "About My App", "&À propos de" becomes "À propos de My App".
 - Text fields have a cut / copy / paste context menu whose labels come from the theme (`TextFieldTheme.EditMenu`).
 
 > [!NOTE]

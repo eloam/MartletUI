@@ -48,7 +48,7 @@ internal sealed class MenuBarAdapter : ViewAdapter<MenuBarView, MartletMenuBar>
         bar.BorderThickness = new Thickness(0, 0, 0, view.BorderWidth ?? style.BarBorderWidth);
         bar.Padding = (view.Padding ?? style.BarPadding).ToAvalonia();
         MenuSync.Apply(bar.Items, view.Menus, reconciler.Run);
-        MenuSync.Apply(bar.SystemMenu.Items, view.Menus, reconciler.Run);
+        bar.ApplySystemMenus(view.Menus, reconciler.Run);
     }
 
     /// <summary>

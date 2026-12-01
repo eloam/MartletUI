@@ -158,7 +158,14 @@ internal static class MenuSync
         return item;
     }
 
-    private static MartletNativeMenuItem NativeItem(NativeMenuItemBase? existing, Action<Action?> run, Action<MartletNativeMenuItem> apply)
+    /// <summary>
+    /// Reuses a native item of ours, or creates one whose click runs the action of its entry, then sets its properties.
+    /// </summary>
+    /// <param name="existing">The item that held the place, or <see langword="null"/>.</param>
+    /// <param name="run">The function that runs the action of an item, then updates the interface.</param>
+    /// <param name="apply">The function that sets the properties of the item.</param>
+    /// <returns>The item.</returns>
+    internal static MartletNativeMenuItem NativeItem(NativeMenuItemBase? existing, Action<Action?> run, Action<MartletNativeMenuItem> apply)
     {
         if (existing is not MartletNativeMenuItem item)
         {
