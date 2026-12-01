@@ -21,6 +21,9 @@ dotnet run --project samples/TodoDemo
 If the sample app is running (for example in a debugger) and locks the output files, build elsewhere with
 `--artifacts-path <temporary folder>`.
 
+Continuous integration ([ci.yml](.github/workflows/ci.yml)) builds and tests every pull request on macOS, Windows
+and Linux, with every warning as an error (the sample included), and checks the code style.
+
 Tests open real Avalonia windows without a screen (Avalonia.Headless) through `MartletTestHost`: they click, hover and
 type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
 small test components in `Probes/`.
@@ -88,7 +91,7 @@ refactor!: remove the legacy SDL3 and Skia engine
 
 ## Pull request checklist
 
-- [ ] `dotnet test` passes and the build has no warnings.
+- [ ] `dotnet test` passes and the build has no warnings (continuous integration checks both on the three systems).
 - [ ] Tests cover the new behavior (and the pixels, for a visual change).
 - [ ] Checked by eye in the Standard (light, dark) and Sable (light, night) themes for visual changes.
 - [ ] The sample app and the documentation (`README.md`, `docs/`) are up to date.

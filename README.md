@@ -1,5 +1,6 @@
 # Martlet
 
+[![CI](https://github.com/eloam/MartletUI/actions/workflows/ci.yml/badge.svg)](https://github.com/eloam/MartletUI/actions/workflows/ci.yml)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange.svg)](#martlet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)

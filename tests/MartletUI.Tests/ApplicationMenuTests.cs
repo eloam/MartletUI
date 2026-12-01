@@ -31,7 +31,9 @@ public class ApplicationMenuTests
         Assert.Equal(
             ["About Martlet Todo", "Settings…", "-", "Services", "-", "Hide", "Hide Others", "Show All", "-", "Quit Martlet Todo"],
             menu.Items.Select(Header));
-        Assert.Equal(new KeyGesture(Key.OemComma, KeyGesture.Parse("Cmd+A").KeyModifiers), Item(menu, 1).Gesture);
+        // Ctrl in a shortcut is the command key of the platform: Cmd on macOS, Ctrl elsewhere.
+        KeyModifiers command = MartletTestHost.Command == RawInputModifiers.Meta ? KeyModifiers.Meta : KeyModifiers.Control;
+        Assert.Equal(new KeyGesture(Key.OemComma, command), Item(menu, 1).Gesture);
         ((MartletNativeMenuItem)Item(menu, 0)).Entry!.Action!();
         Assert.Equal(["about"], _ran);
     }

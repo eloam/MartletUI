@@ -18,7 +18,7 @@ macOS. The milestones below lead to a first preview, then to a stable 1.0.
 
 Make the framework usable outside this repository.
 
-- [ ] Continuous integration on macOS, Windows and Linux, running the headless tests on every pull request
+- [x] Continuous integration on macOS, Windows and Linux, running the headless tests on every pull request
 - [ ] Run and verify the sample app on Windows and Linux
 - [ ] NuGet packages: `MartletUI`, `MartletUI.Core` (with the generators, analyzers and code fixes)
 - [ ] Measure the memory of the engine (the idle CPU usage is explained: the blinking caret of a focused field)
@@ -72,6 +72,7 @@ Ideas that need a specification or a spike before they are scheduled.
 Recent work, newest first. See the [commit history](https://github.com/eloam/MartletUI/commits/main) for
 details.
 
+- [x] Continuous integration: every pull request is built and tested on macOS, Windows and Linux
 - [x] `StateList` can be changed from any thread, even while it is displayed
 - [x] In Debug, a view that throws shows its error in its place
 - [x] An exception in a view stays in its scope: the rest of the window is updated
