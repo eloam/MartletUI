@@ -11,11 +11,13 @@ All the options of the window, when you need them:
 ```csharp
 MartletApp.Run<App>(new WindowOptions
 {
+    ApplicationName = "My App", // shown by the system: the application menu of macOS; by default, <Product> of the project
     Title = "My app", Width = 1024, Height = 768, MinWidth = 400,
     Resizable = true, Borderless = false, Maximized = false, Fullscreen = false,
     Themes = new() { { "Standard", Theme.Light, Theme.Dark }, { "Sable", sable, sableNight } },
     Zoom = 1.25,              // interface zoom (0.5 to 3), on top of the display scale
     ZoomShortcuts = true,     // Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS), in 10 % steps
+    ShowErrors = true,        // a view that throws shows its error in its place; by default, in Debug builds
 });
 ```
 

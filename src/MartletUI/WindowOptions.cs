@@ -17,6 +17,18 @@ namespace MartletUI;
 /// </example>
 public sealed record WindowOptions
 {
+    // The name of an application whose entry assembly is unknown, as in a host that loads it.
+    private const string DefaultApplicationName = "App";
+
+    /// <summary>
+    /// Gets the name of the application, shown by the system: in the application menu and the Dock of macOS.
+    /// </summary>
+    /// <remarks>
+    /// By default, the product name of the application: the <c>Product</c> property of its project, which is the name of
+    /// its assembly when the project does not set it.
+    /// </remarks>
+    public string ApplicationName { get; init; } = ProductOf(Assembly.GetEntryAssembly());
+
     /// <summary>
     /// Gets the title of the window.
     /// </summary>
@@ -87,6 +99,12 @@ public sealed record WindowOptions
     /// output and to the debugger, and the rest of the window is updated.
     /// </remarks>
     public bool ShowErrors { get; init; } = IsDebugBuild(Assembly.GetEntryAssembly());
+
+    // The product name written by the build (the Product property of the project), or the name of the assembly.
+    private static string ProductOf(Assembly? application) =>
+        application?.GetCustomAttribute<AssemblyProductAttribute>()?.Product is { Length: > 0 } product
+            ? product
+            : application?.GetName().Name ?? DefaultApplicationName;
 
     // Built in the Debug configuration: the compiler asks the runtime not to optimize the code.
     private static bool IsDebugBuild(Assembly? application) =>

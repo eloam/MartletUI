@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <!-- The name of the application, shown by the system (the application menu and the Dock of macOS). -->
+    <Product>Martlet Todo</Product>
     <!-- A sample application: its public types are not an API, so they need no XML documentation. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>

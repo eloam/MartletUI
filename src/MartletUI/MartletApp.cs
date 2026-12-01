@@ -52,7 +52,7 @@ public static class MartletApp
         ArgumentNullException.ThrowIfNull(app);
         WindowOptions window = options ?? new WindowOptions();
         RunOnUiThread(() => AppBuilder
-            .Configure(() => new MartletApplication(() => CreateWindow(app, window)))
+            .Configure(() => new MartletApplication(() => CreateWindow(app, window), window.ApplicationName))
             .UsePlatformDetect()
             .StartWithClassicDesktopLifetime([]));
     }

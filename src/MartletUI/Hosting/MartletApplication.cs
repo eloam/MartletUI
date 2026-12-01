@@ -17,10 +17,21 @@ namespace MartletUI.Hosting;
 /// </remarks>
 /// <param name="createMainWindow">The function that creates the main window, or <see langword="null"/> for none, as
 /// in tests.</param>
-internal sealed class MartletApplication(Func<Window>? createMainWindow = null) : Application
+/// <param name="name">The name of the application, shown by the system, or <see langword="null"/> to keep the name that
+/// Avalonia gives.</param>
+internal sealed class MartletApplication(Func<Window>? createMainWindow = null, string? name = null) : Application
 {
     /// <inheritdoc/>
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize()
+    {
+        // Before the platform builds the application menu of macOS, which shows the name.
+        if (name is not null)
+        {
+            Name = name;
+        }
+
+        Styles.Add(new FluentTheme());
+    }
 
     /// <inheritdoc/>
     public override void OnFrameworkInitializationCompleted()
