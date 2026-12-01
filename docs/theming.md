@@ -20,14 +20,11 @@ var sableNight = Theme.Dark.Named("Sable Night") // starts from Dark: a dark the
 The application's themes are grouped into families: a light and/or a dark theme under one name.
 
 ```csharp
-MartletApp.Run<App>(new WindowOptions
+MartletApp.Run<App>(app => app.Themes = new()
 {
-    Themes = new()
-    {
-        { "Standard", Theme.Light, Theme.Dark },   // the first family dresses the application by default
-        { "Sable", sable, sableNight },            // light or dark depending on the current mode
-        { "Contrast", contrast },                  // a single theme: always this one
-    },
+    { "Standard", Theme.Light, Theme.Dark },   // the first family dresses the application by default
+    { "Sable", sable, sableNight },            // light or dark depending on the current mode
+    { "Contrast", contrast },                  // a single theme: always this one
 });
 ```
 

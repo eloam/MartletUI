@@ -1,7 +1,6 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -170,9 +169,7 @@ internal sealed class MartletHost : Border, IScopeHost
             return;
         }
 
-        string message = $"[Martlet] Unhandled exception: {error}";
-        Console.Error.WriteLine(message);
-        Debug.WriteLine(message);
+        ErrorReporter.WriteToStandardError(error);
     }
 
     /// <inheritdoc/>

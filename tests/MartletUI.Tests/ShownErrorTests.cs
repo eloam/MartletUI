@@ -104,9 +104,9 @@ public class ShownErrorTests
     public void Errors_are_shown_by_default_in_an_application_built_in_Debug()
     {
 #if DEBUG
-        Assert.True(new WindowOptions().ShowErrors);
+        Assert.True(new MartletAppBuilder().ShowErrors);
 #else
-        Assert.False(new WindowOptions().ShowErrors);
+        Assert.False(new MartletAppBuilder().ShowErrors);
 #endif
     }
 

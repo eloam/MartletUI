@@ -91,16 +91,17 @@ src/MartletUI.Core/
   Rendering/       IDrawingContext and DrawScope (Canvas), CheckboxGlyph
   Runtime/         HotReload, ViewCollector (the views of view builder blocks)
 src/MartletUI/
-  MartletApp.cs    entry point, WindowOptions, AvaloniaViews (Native)
-  Hosting/         MartletHost (updates, errors, zoom, shortcuts), MartletApplication
+  MartletApp.cs    entry point, MartletAppBuilder, WindowSettings, AvaloniaViews (Native)
+  Hosting/         MartletHost (updates, errors, zoom, shortcuts), MartletApplication, AppSession (services, root,
+                   window), ErrorReporter
   Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, one adapter
                    per view type (TextAdapter, ButtonAdapter…)
   Panels/          FlexStack (stacks), LayerStack (ZStack)
   Menus/           drawn bar (Avalonia Menu) or system bar, synchronization with the views
   Widgets/         MartletButton, MartletCheckBox, MartletTextBox, their look (MartletThemes), Surface, DrawingCanvas
 samples/TodoDemo/
-  Program.cs       MartletApp.Run<TodoApp>(new WindowOptions { … })
-  App/             TodoApp (the root: it creates the shared state and the components), AppMenu, Header, AboutCard
+  Program.cs       MartletApp.Run<TodoApp>(app => { … }), with the services of the sample
+  App/             TodoApp (the root: it receives the shared state from the services and creates the components), AppMenu, Header, AboutCard
   Settings/        AppSettings: the theme and the color scheme, [State] shared by the header, the menus and the root
   Tasks/           TaskStore (the tasks and their actions, tested without a window), TodoList (its view), Todo, Filter
   Counter/         CounterCard

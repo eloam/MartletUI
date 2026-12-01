@@ -8,6 +8,8 @@ using MartletUI.Theming;
 using MartletUI.Widgets;
 using TodoDemo.App;
 using TodoDemo.Design;
+using TodoDemo.Settings;
+using TodoDemo.Tasks;
 using static MartletUI.Views.Ui;
 
 namespace MartletUI.Tests;
@@ -17,7 +19,7 @@ namespace MartletUI.Tests;
 /// </summary>
 public class TodoDemoTests
 {
-    private static MartletTestHost Demo() => new(new TodoApp(), 560, 720, DemoThemes.Create());
+    private static MartletTestHost Demo() => new(new TodoApp(new AppSettings(), new TaskStore()), 560, 720, DemoThemes.Create());
 
     [AvaloniaFact]
     public void Counter_increments_decrements_and_resets()
@@ -127,7 +129,7 @@ public class TodoDemoTests
     public void The_theme_choice_is_plain_state()
     {
         Themes catalog = DemoThemes.Create();
-        using var t = new MartletTestHost(new TodoApp(), 560, 720, catalog);
+        using var t = new MartletTestHost(new TodoApp(new AppSettings(), new TaskStore()), 560, 720, catalog);
         foreach (string? label in new[] { "Standard", "Sable", "System", "Light", "Dark" })
             Assert.True(t.HasButton(label), label);
         ThemeFamily sable = catalog.FamilyNamed("Sable")!;

@@ -13,7 +13,7 @@ no view models, no bindings to wire: a component is some state and a `Body`.
 Its packages and its namespaces are named `MartletUI`.
 
 ```csharp
-MartletApp.Run<CounterApp>("Counter", 400, 300);
+MartletApp.Run<CounterApp>(app => app.Window.Title = "Counter");
 
 public sealed partial class CounterApp : Component
 {
