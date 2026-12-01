@@ -9,4 +9,16 @@
   <PropertyGroup>
     <InterceptorsNamespaces>$(InterceptorsNamespaces);MartletUI.Generated</InterceptorsNamespaces>
   </PropertyGroup>
+
+  <!--
+    The namespaces of views and state, imported in every file of a project that enables implicit usings, as the SDK of
+    ASP.NET Core does: <ImplicitUsings>enable</ImplicitUsings>. Set MartletImplicitUsings to false to write them yourself.
+  -->
+  <ItemGroup Condition="('$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true') and '$(MartletImplicitUsings)' != 'false'">
+    <Using Include="MartletUI.Primitives" />
+    <Using Include="MartletUI.State" />
+    <Using Include="MartletUI.Theming" />
+    <Using Include="MartletUI.Views" />
+    <Using Include="MartletUI.Views.Ui" Static="true" />
+  </ItemGroup>
 </Project>

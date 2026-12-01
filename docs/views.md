@@ -1,7 +1,8 @@
 # Writing views
 
-Views are immutable records created by the factory functions of `Ui` and refined with chainable modifiers. Import the
-factories once with `global using static MartletUI.Views.Ui;`.
+Views are immutable records created by the factory functions of `Ui` and refined with chainable modifiers. A project that
+enables implicit usings imports the factories and the namespaces of the framework in every file (see the
+[README](../README.md#use-it-in-your-app)).
 
 ## Building blocks
 

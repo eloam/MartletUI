@@ -3,6 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The framework and its tests write their usings: some names of the framework are also names of Avalonia (Color,
+         Point). The samples import them as an application does (samples/Directory.Build.props). -->
+    <MartletImplicitUsings>false</MartletImplicitUsings>
     <LangVersion>latest</LangVersion>
     <!-- Quality: .NET analyzers at the recommended level, the code style of .editorconfig enforced by the build, and
          every warning is an error. -->

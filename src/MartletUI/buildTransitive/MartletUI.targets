@@ -6,6 +6,11 @@
     Debugging symbols of the native libraries (libSkiaSharp.pdb: about 100 MB) are only useful to debug Skia in C++.
     They are neither copied nor published by default; set MartletCopyNativeSymbols to true to get them back.
   -->
+  <!-- MartletApp and WindowOptions, with the namespaces of the core (see MartletUI.Core.targets). -->
+  <ItemGroup Condition="('$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true') and '$(MartletImplicitUsings)' != 'false'">
+    <Using Include="MartletUI" />
+  </ItemGroup>
+
   <Target Name="MartletSkipNativeSymbols" AfterTargets="ResolvePackageAssets" Condition="'$(MartletCopyNativeSymbols)' != 'true'">
     <ItemGroup>
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />

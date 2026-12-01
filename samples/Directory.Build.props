@@ -9,4 +9,9 @@
   <PropertyGroup>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!-- The namespaces of the framework are imported by its build rules, as in an application. -->
+  <PropertyGroup>
+    <MartletImplicitUsings>true</MartletImplicitUsings>
+  </PropertyGroup>
 </Project>

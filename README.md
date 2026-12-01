@@ -104,8 +104,8 @@ For hot reload, run `dotnet watch --project samples/TodoDemo` and edit any `Body
 ### Use it in your app
 
 Until the packages are on NuGet, reference the projects from source. The runtime brings the core; the generators and
-the code fixes are added as analyzers, and the build rules of the core package are imported (they allow the code that
-the generator writes for view builder blocks):
+the code fixes are added as analyzers, and the build rules of the packages are imported (they allow the code that
+the generator writes for view builder blocks, and import the namespaces):
 
 ```xml
 <ItemGroup>
@@ -117,14 +117,13 @@ the generator writes for view builder blocks):
 </ItemGroup>
 
 <Import Project="..\MartletUI\src\MartletUI.Core\buildTransitive\MartletUI.Core.targets" />
+<Import Project="..\MartletUI\src\MartletUI\buildTransitive\MartletUI.targets" />
 ```
 
-Then import the namespaces once, in a `GlobalUsings.cs` file:
-
-```csharp
-global using MartletUI;
-global using static MartletUI.Views.Ui;
-```
+There is no `using` to write: in a project that enables implicit usings (`<ImplicitUsings>enable</ImplicitUsings>`, the
+default of new projects), the namespaces of the framework and the factories of `Ui` are imported in every file. Set
+`<MartletImplicitUsings>false</MartletImplicitUsings>` to write them yourself, for example when a name of the framework
+(`Color`, `Point`) is also a name of a library that the project uses.
 
 ## Documentation
 
