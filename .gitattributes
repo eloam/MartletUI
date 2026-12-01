@@ -1,0 +1,8 @@
+# Line endings: LF in every checkout, Windows included, as .editorconfig requires (end_of_line = lf). Without this, Git
+# on Windows converts text files to CRLF and the build reports the formatting (IDE0055).
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.ico binary
+*.icns binary
