@@ -9,7 +9,8 @@ namespace MartletUI.Theming;
 /// Represents the look of the error that replaces a view whose code throws, while errors are shown in the window.
 /// </summary>
 /// <remarks>
-/// Errors are shown in the window of an application built in the Debug configuration (see <c>WindowOptions.ShowErrors</c>).
+/// Errors are shown in the window of an application built in the Debug configuration (see
+/// <c>MartletAppBuilder.ShowErrors</c>).
 /// </remarks>
 public sealed record ErrorTheme
 {

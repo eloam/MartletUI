@@ -1,8 +1,8 @@
 # Application builder
 
-- **Status**: Proposed
+- **Status**: Implemented
 - **Date**: 2026-12-01
-- **Spike**: not done yet (see [Unresolved questions](#unresolved-questions))
+- **Spike**: done (see [Spike results](#spike-results))
 
 ## Summary
 
@@ -100,8 +100,8 @@ public sealed class MartletAppBuilder
 
 `app.OnError(error => logger.LogError(error, "Unexpected error"))` receives the exceptions that Martlet reports today on
 the standard error output: actions (synchronous, `async Task`, `async void`), tasks of `.Task(…)`, views and drawings.
-Without a handler, the current behavior stays (standard error output and debugger). A handler that throws falls back to
-the standard error output.
+Without a handler, an application that registers logging receives them through `ILogger`; without either, the current
+behavior stays (standard error output and debugger). A handler that throws falls back to the standard error output.
 
 ### Migration
 
@@ -156,13 +156,44 @@ MartletApp.Run<TodoApp>(app =>
 
 1. **Services in deep components**: an environment, as `@Environment` in SwiftUI or a `CompositionLocal` in Compose,
    for example `[Inject] partial TaskStore Tasks { get; }` filled by the generator from the provider of the host. It
-   overlaps the environment for application data planned in 0.4; specify them together.
-2. **Name of the builder**: `MartletAppBuilder` (Avalonia already has `AppBuilder`), or `ApplicationBuilder`.
-3. **Errors and logging**: send the errors to `ILogger` when the application registers logging, without `OnError`?
-4. **Scopes**: one service scope per window, when the application has several windows.
-5. **Keep a one-line overload** `Run<TApp>(string title)` for samples and prototypes?
+   overlaps the environment for application data planned in 0.4; they will be specified together. Until then, the
+   root passes what its children need.
+2. **Scopes**: one service scope per window, when the application has several windows.
+
+Decided on 2026-12-01:
+
+- The builder is named `MartletAppBuilder`, since Avalonia already has an `AppBuilder`.
+- Without `OnError`, an application that registers logging (`app.Services.AddLogging(…)`) receives the errors through
+  `ILogger`; without either, they go to the standard error output and the debugger, as before. `OnError` wins over
+  logging.
+- No one-line overload: `Run<TApp>()` and `Run<TApp>(app => …)` are the only ways to start an application.
 
 ## Spike results
 
-Not done yet. To verify before the specification is accepted: constructor injection of the root, disposal of the
-provider when the window closes, the error handler with an `async void` action, and a trimmed build on macOS.
+A prototype of the builder, on a copy of the framework, run on macOS on 2026-12-01 with
+`Microsoft.Extensions.DependencyInjection` 10.0.0, in a real window:
+
+```csharp
+MartletApp.Run<Root>(app =>
+{
+    app.Name = "Spike";
+    app.Window.Title = "Builder spike";
+    app.Services.AddSingleton<Store>();     // IDisposable
+    app.Services.AddSingleton<Greeter>();   // Greeter(Store store)
+    app.OnError(error => errors.Add(error.Message));
+});
+
+public sealed class Root(Greeter greeter) : Component { … }
+```
+
+| Checked | Result |
+|---|---|
+| Constructor injection of the root, through a service that depends on another one | works: `Root` shows "Hello from the store" |
+| `OnError` with an `async void` action that throws after an `await` | receives the exception; nothing on the standard error output |
+| Disposal of the provider when the window closes | `Store.Dispose` has run when `Run` returns |
+| Trimmed, self-contained build for macOS (`PublishTrimmed`) | no trim warning; the trimmed application behaves the same (45 MB) |
+
+`Run<TApp>` marks `TApp` with `[DynamicallyAccessedMembers(PublicConstructors)]`, which is enough for the trimmer to keep
+the constructor that `ActivatorUtilities` calls. The publish options belong to the project file: passed on the command
+line (`dotnet publish -p:PublishTrimmed=true`), they also apply to the generators, which target .NET Standard 2.0, and
+the publish fails (NETSDK1124).

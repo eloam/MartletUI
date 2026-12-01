@@ -18,7 +18,7 @@ namespace MartletUI.Theming;
 /// </remarks>
 /// <example>
 /// <code>
-/// MartletApp.Run&lt;App&gt;(new WindowOptions { Themes = new()
+/// MartletApp.Run&lt;App&gt;(app =&gt; app.Themes = new()
 /// {
 ///     { "Standard", Theme.Light, Theme.Dark },   // the first family: the default one
 ///     { "Sable", sable, sableNight },            // light or dark depending on the current mode

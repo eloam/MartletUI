@@ -22,7 +22,7 @@ Make the framework usable outside this repository.
 - [ ] Run and verify the sample app on Windows and Linux
 - [ ] NuGet packages: `MartletUI`, `MartletUI.Core` (with the generators, analyzers and code fixes)
 - [ ] Measure the memory of the engine (the idle CPU usage is explained: the blinking caret of a focused field)
-- [ ] Application builder: `MartletApp.Run<App>(app => { … })` with the window settings, dependency injection
+- [x] Application builder: `MartletApp.Run<App>(app => { … })` with the window settings, dependency injection
   (`app.Services`) and an error handler (`app.OnError`), instead of `WindowOptions`
   ([specification](spec/application-builder.md))
 
@@ -72,6 +72,7 @@ Ideas that need a specification or a spike before they are scheduled.
 Recent work, newest first. See the [commit history](https://github.com/eloam/MartletUI/commits/main) for
 details.
 
+- [x] Application builder: `MartletApp.Run<App>(app => { … })`, with dependency injection and an error handler
 - [x] Continuous integration: every pull request is built and tested on macOS, Windows and Linux
 - [x] `StateList` can be changed from any thread, even while it is displayed
 - [x] In Debug, a view that throws shows its error in its place

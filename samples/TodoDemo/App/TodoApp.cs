@@ -7,13 +7,13 @@ namespace TodoDemo.App;
 /// Represents the root of the sample: it lays out the menu bar, the header and the cards, in the chosen theme.
 /// </summary>
 /// <remarks>
-/// The root creates the shared state (the settings, the tasks) and the components, once, and gives each component what
-/// it needs. Each component keeps its own state as long as the root displays it.
+/// The root receives the shared state (the settings, the tasks) from the services of the application, creates the
+/// components once, and gives each component what it needs. Each component keeps its own state as long as the root
+/// displays it.
 /// </remarks>
 public sealed partial class TodoApp : Component
 {
-    private readonly AppSettings _settings = new();
-    private readonly TaskStore _tasks = new();
+    private readonly AppSettings _settings;
     private readonly AppMenu _menu;
     private readonly Header _header;
     private readonly AboutCard _about;
@@ -23,12 +23,15 @@ public sealed partial class TodoApp : Component
     /// <summary>
     /// Initializes a new instance of the <see cref="TodoApp"/> class.
     /// </summary>
-    public TodoApp()
+    /// <param name="settings">The look chosen by the user.</param>
+    /// <param name="tasks">The tasks of the application.</param>
+    public TodoApp(AppSettings settings, TaskStore tasks)
     {
-        _menu = new AppMenu(_settings, _tasks, Bind.ShowCounter, Bind.ShowAbout);
-        _header = new Header(_settings);
+        _settings = settings;
+        _menu = new AppMenu(settings, tasks, Bind.ShowCounter, Bind.ShowAbout);
+        _header = new Header(settings);
         _about = new AboutCard(Bind.ShowAbout);
-        _todos = new TodoList(_tasks);
+        _todos = new TodoList(tasks);
     }
 
     /// <inheritdoc/>

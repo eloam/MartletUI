@@ -254,7 +254,12 @@ async Task Load()
 ## Errors
 
 An exception thrown by an action — synchronous, `async Task` or even `async void` — does not close the application.
-It is written to the standard error output and to the debugger, prefixed with `[Martlet]`.
+It goes to the error handler of the application, else to its logging (`ILogger`, when it registers some), else to the
+standard error output and to the debugger, prefixed with `[Martlet]`:
+
+```csharp
+MartletApp.Run<App>(app => app.OnError(error => telemetry.TrackException(error)));
+```
 
 An exception thrown by a view is reported in the same way and stays in its scope: a component, a view method called in a
 block, a `ForEach` row, an `Observe` block, the drawing of a `Canvas` or the update of a `Native`. The scope keeps what it
@@ -263,10 +268,10 @@ some state it read before failing changes.
 
 In an application built in the Debug configuration, the view that fails shows its error instead: the type of the
 exception, its message and the line that threw it, framed in the `Danger` color. The look comes from the theme
-(`theme.WithError(…)`), and `WindowOptions.ShowErrors` turns it on or off:
+(`theme.WithError(…)`), and `app.ShowErrors` turns it on or off:
 
 ```csharp
-MartletApp.Run<App>(new WindowOptions { ShowErrors = false });
+MartletApp.Run<App>(app => app.ShowErrors = false);
 ```
 
 ## Components and conditional views
