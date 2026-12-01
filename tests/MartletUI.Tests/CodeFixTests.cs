@@ -40,6 +40,12 @@ public class CodeFixTests
 
         """;
 
+    // The folder of the snippets, which holds their .editorconfig.
+    private static readonly string s_snippetFolder = Path.Combine(Path.GetTempPath(), "Snippets");
+
+    // The line endings that the .editorconfig of the repository requires.
+    private const string EditorConfig = "root = true\n\n[*.cs]\nend_of_line = lf\n";
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -438,11 +444,18 @@ public class CodeFixTests
         return actions.Count == 0 ? null : await ApplyAsync(document, Assert.Single(actions));
     }
 
-    private static Document AddDocument(AdhocWorkspace workspace, string code) => workspace
-        .AddProject(ProjectInfo.Create(
+    // The snippet, with the line endings of the .editorconfig of the repository, as in the IDE: without it, the code fixes
+    // write the new lines of the system (CRLF on Windows).
+    private static Document AddDocument(AdhocWorkspace workspace, string code)
+    {
+        Project project = workspace.AddProject(ProjectInfo.Create(
             ProjectId.CreateNewId(), VersionStamp.Create(), "Snippet", "Snippet", LanguageNames.CSharp,
-            compilationOptions: Snippets.CompilationOptions, parseOptions: Snippets.ParseOptions, metadataReferences: References))
-        .AddDocument("Snippet.cs", Usings + code);
+            compilationOptions: Snippets.CompilationOptions, parseOptions: Snippets.ParseOptions, metadataReferences: References));
+        var editorConfig = DocumentId.CreateNewId(project.Id);
+        Solution solution = project.Solution.AddAnalyzerConfigDocument(
+            editorConfig, ".editorconfig", SourceText.From(EditorConfig), filePath: Path.Combine(s_snippetFolder, ".editorconfig"));
+        return solution.GetProject(project.Id)!.AddDocument("Snippet.cs", Usings + code, filePath: Path.Combine(s_snippetFolder, "Snippet.cs"));
+    }
 
     private static async Task<string> ApplyAsync(Document document, CodeAction action)
     {
