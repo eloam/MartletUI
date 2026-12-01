@@ -100,10 +100,12 @@ src/MartletUI/
   Widgets/         MartletButton, MartletCheckBox, MartletTextBox, their look (MartletThemes), Surface, DrawingCanvas
 samples/TodoDemo/
   Program.cs       MartletApp.Run<TodoApp>(new WindowOptions { … })
-  DemoThemes.cs    Standard and Sable families (Sable and Sable Night, with control templates)
-  Components/      TodoApp, CounterCard, TodoList
-  Models/          Todo, Filter
-  Widgets.cs       Card, Segmented, ProgressRing (stateless components)
+  App/             TodoApp (the root: it creates the shared state and the components), AppMenu, Header, AboutCard
+  Settings/        AppSettings: the theme and the color scheme, [State] shared by the header, the menus and the root
+  Tasks/           TaskStore (the tasks and their actions, tested without a window), TodoList (its view), Todo, Filter
+  Counter/         CounterCard
+  Design/          DemoThemes (the catalog), SableTheme (with control templates), Widgets: Card, ProgressRing,
+                   Segmented (stateless pieces of view, one file each)
 tests/MartletUI.Tests/
   *Tests.cs        one file per topic; Probes/ holds the small test components
 ```

@@ -1,52 +1,21 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-namespace TodoDemo;
+namespace TodoDemo.Design;
 
 /// <summary>
-/// Provides the theme catalog of the sample: the Standard family (the Light and Dark themes of the framework) and the
-/// homemade Sable family, with its night variant.
+/// Provides the homemade Sable family: a theme of your own, with its night variant.
 /// </summary>
 /// <remarks>
-/// Each theme gets what the sample uses on top of the standard roles: a <see cref="Success"/> color and button style,
-/// and a <see cref="Caption"/> text style.
+/// Each variant starts from a theme of the framework and changes only what differs: the palette, the font, the buttons
+/// and the templates of the controls.
 /// </remarks>
-public static class DemoThemes
+public static class SableTheme
 {
     /// <summary>
-    /// The name of the family made of the Light and Dark themes of the framework.
+    /// The light variant: start from the light theme and change only what differs.
     /// </summary>
-    public const string StandardFamily = "Standard";
-
-    /// <summary>
-    /// The name of the homemade family.
-    /// </summary>
-    public const string SableFamily = "Sable";
-
-    /// <summary>
-    /// The name of the color and of the button style that the sample adds to each theme.
-    /// </summary>
-    public const string Success = "success";
-
-    /// <summary>
-    /// The name of the text style that the sample adds to each theme.
-    /// </summary>
-    public const string Caption = "caption";
-
-    /// <summary>
-    /// The light theme of the framework, with the additions of the sample.
-    /// </summary>
-    public static readonly Theme Light = Theme.Light.WithDemoExtras(success: "#16A34A");
-
-    /// <summary>
-    /// The dark theme of the framework, with the additions of the sample.
-    /// </summary>
-    public static readonly Theme Dark = Theme.Dark.WithDemoExtras(success: "#22C55E");
-
-    /// <summary>
-    /// A theme of your own: start from the light theme and change only what differs.
-    /// </summary>
-    public static readonly Theme Sable = Theme.Light
+    public static readonly Theme Light = Theme.Light
         .Named("Sable")
         .WithPalette(palette => palette with
         {
@@ -63,9 +32,9 @@ public static class DemoThemes
         .WithDemoExtras(success: "#4D7C0F");
 
     /// <summary>
-    /// Its dark variant: the same style with a night palette, starting from the dark theme.
+    /// The dark variant: the same style with a night palette, starting from the dark theme.
     /// </summary>
-    public static readonly Theme SableNight = Theme.Dark
+    public static readonly Theme Night = Theme.Dark
         .Named("Sable Night")
         .WithPalette(palette => palette with
         {
@@ -82,22 +51,6 @@ public static class DemoThemes
         })
         .WithSableStyle()
         .WithDemoExtras(success: "#84CC16");
-
-    /// <summary>
-    /// Creates the catalog of a window. The first family dresses the application by default; views choose the others
-    /// by name: <c>.Theme(DemoThemes.SableFamily)</c>.
-    /// </summary>
-    /// <returns>The catalog of the Standard and Sable families.</returns>
-    public static Themes Create() => new()
-    {
-        { StandardFamily, Light, Dark },
-        { SableFamily, Sable, SableNight },
-    };
-
-    private static Theme WithDemoExtras(this Theme theme, Color success) => theme
-        .WithColor(Success, success)
-        .WithButtonStyle(Success, new ButtonVariant(Background: Success, Foreground: ColorRole.OnAccent))
-        .WithTextStyle(Caption, size: 12);
 
     // The Sable style, shared by its two variants: font, buttons and control templates.
     private static Theme WithSableStyle(this Theme theme) => theme

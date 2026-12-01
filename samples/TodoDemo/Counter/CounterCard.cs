@@ -1,7 +1,7 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-namespace TodoDemo.Components;
+namespace TodoDemo.Counter;
 
 /// <summary>
 /// Represents a self-contained counter: clicking "+" re-evaluates this card only.

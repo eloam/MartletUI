@@ -6,8 +6,8 @@ using Avalonia.Input;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
 using MartletUI.Widgets;
-using TodoDemo;
-using TodoDemo.Components;
+using TodoDemo.App;
+using TodoDemo.Design;
 using static MartletUI.Views.Ui;
 
 namespace MartletUI.Tests;
@@ -164,7 +164,7 @@ public class TodoDemoTests
     [AvaloniaFact]
     public void The_progress_ring_shows_its_percentage()
     {
-        using var t = new MartletTestHost(new ViewProbe(() => VStack(TodoDemo.Widgets.ProgressRing(1, 4))));
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(TodoDemo.Design.Widgets.ProgressRing(1, 4))));
 
         Assert.True(t.HasText("25%"));
     }

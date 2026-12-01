@@ -1,7 +1,7 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-namespace TodoDemo.Models;
+namespace TodoDemo.Tasks;
 
 /// <summary>
 /// Represents a task: an observed model, so that checking it re-evaluates only what displays it.

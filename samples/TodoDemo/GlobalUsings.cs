@@ -1,7 +1,9 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-global using TodoDemo;
-global using TodoDemo.Components;
-global using TodoDemo.Models;
-global using static TodoDemo.Widgets;
+global using TodoDemo.App;
+global using TodoDemo.Counter;
+global using TodoDemo.Design;
+global using TodoDemo.Settings;
+global using TodoDemo.Tasks;
+global using static TodoDemo.Design.Widgets;

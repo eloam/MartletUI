@@ -1,7 +1,7 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-namespace TodoDemo.Models;
+namespace TodoDemo.Tasks;
 
 /// <summary>
 /// Specifies which tasks the list shows.

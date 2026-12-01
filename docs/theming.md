@@ -122,4 +122,4 @@ theme.WithTextField(f => f with
 | `TextField` | `Value`, `Placeholder`, `Focused`, `Hovered`, `Editor` |
 
 Without a template, the standard look applies. The template also gives the control its size. The Sable theme of the
-sample app ([DemoThemes.cs](../samples/TodoDemo/DemoThemes.cs)) uses two: underlined text fields and round checkboxes.
+sample app ([SableTheme.cs](../samples/TodoDemo/Design/SableTheme.cs)) uses two: underlined text fields and round checkboxes.
