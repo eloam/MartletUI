@@ -8,6 +8,7 @@ code, and is updated as the feature moves on.
 |---|---|
 | [View builder blocks](view-builder.md) | Implemented |
 | [View lifecycle](lifecycle.md) | Accepted |
+| [Application builder](application-builder.md) | Proposed |
 
 ## Format
 

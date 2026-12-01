@@ -4,7 +4,7 @@ This document describes where Martlet is heading. It is a statement of intent, n
 change with feedback, and items may move between milestones or be dropped. Large features are first written as a
 [specification](spec/README.md), discussed, then built.
 
-*Last updated: November 2026.*
+*Last updated: December 2026.*
 
 ## Current status
 
@@ -21,8 +21,10 @@ Make the framework usable outside this repository.
 - [ ] Continuous integration on macOS, Windows and Linux, running the headless tests on every pull request
 - [ ] Run and verify the sample app on Windows and Linux
 - [ ] NuGet packages: `MartletUI`, `MartletUI.Core` (with the generators, analyzers and code fixes)
-- [ ] Measure the memory of the engine and explain the idle CPU usage (1 to 10 ms per second on macOS)
-- [ ] Public API for the errors of actions, instead of the standard error output only
+- [ ] Measure the memory of the engine (the idle CPU usage is explained: the blinking caret of a focused field)
+- [ ] Application builder: `MartletApp.Run<App>(app => { … })` with the window settings, dependency injection
+  (`app.Services`) and an error handler (`app.OnError`), instead of `WindowOptions`
+  ([specification](spec/application-builder.md))
 
 ### 0.2 — Lists and navigation
 
@@ -43,8 +45,9 @@ The controls that every non-trivial application needs.
 
 ### 0.4 — Programming model
 
-- [ ] An environment for the data of the application, like SwiftUI's `@Environment` or React's context
-  ([specification](spec/README.md) first)
+- [ ] An environment for the data and the services of the application, like SwiftUI's `@Environment` or React's
+  context, so that a deep component gets them without its parents passing them down
+  ([open question](spec/application-builder.md#unresolved-questions) of the application builder)
 - [ ] An error boundary: a view of your own in place of one that fails (its errors already stay in its scope)
 - [ ] Animations and transitions ([specification](spec/README.md) first)
 - [ ] Accessibility: labels and roles, through the automation peers of Avalonia
