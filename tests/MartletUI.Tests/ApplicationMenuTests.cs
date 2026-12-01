@@ -63,7 +63,7 @@ public class ApplicationMenuTests
         // The divider before Close stays; the one before Quit, left at the end, goes.
         Assert.Equal(["&New", "-", "&Close"], file.Items.Select(item => item is MenuItemView menuItem ? menuItem.Label : "-"));
         // The Help menu held only About: it goes too.
-        _ = Assert.Single(menus);
+        Assert.Single(menus);
     }
 
     [Fact]

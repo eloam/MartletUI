@@ -280,6 +280,37 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void A_generic_method_that_returns_its_argument_is_not_a_view_factory() =>
+        Assert.Empty(Ids("""
+            public static class Check
+            {
+                public static T Single<T>(IEnumerable<T> items) => System.Linq.Enumerable.Single(items);
+            }
+
+            public class C
+            {
+                public void Test(IReadOnlyList<View> views)
+                {
+                    // A test that checks a collection of views, as 'Assert.Single' does.
+                    Check.Single(views);
+                    System.Linq.Enumerable.First(views);
+                }
+            }
+            """));
+
+    [Fact]
+    public void A_modifier_whose_view_is_not_used_is_still_reported() =>
+        Assert.Contains("MVU013", Ids("""
+            public class C
+            {
+                public void Make()
+                {
+                    Text("Title").Padding(4);
+                }
+            }
+            """));
+
+    [Fact]
     public void View_lost_in_an_action_is_reported() =>
         Assert.Contains("MVU013", Ids("""
             public class C : Component

@@ -384,7 +384,8 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
         bool show = expression is IInvocationOperation { TargetMethod: { } target } && ViewBuilderSyntax.IsShow(target);
         string? name = expression switch
         {
-            IInvocationOperation invocation when DerivesFrom(invocation.Type, view) => invocation.TargetMethod.Name,
+            IInvocationOperation invocation when DerivesFrom(invocation.Type, view) && !ReturnsItsArgument(invocation.TargetMethod) =>
+                invocation.TargetMethod.Name,
             IObjectCreationOperation creation when DerivesFrom(creation.Type, view) => creation.Type!.Name,
             _ => null,
         };
@@ -403,6 +404,11 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
             ? Diagnostic.Create(ShowOutsideBlock, c.Operation.Syntax.GetLocation())
             : Diagnostic.Create(DiscardedView, c.Operation.Syntax.GetLocation(), name));
     }
+
+    // A generic method whose result is any value of its type parameter (Enumerable.First, Assert.Single) only returns a
+    // view that it received; a modifier (Padding<T> where T : View) makes a new one.
+    private static bool ReturnsItsArgument(IMethodSymbol method) =>
+        (method.ReducedFrom ?? method).OriginalDefinition.ReturnType is ITypeParameterSymbol parameter && !ViewBuilderSyntax.IsView(parameter);
 
     // MVU016: new CounterCard() in Body, or in a method that returns a view. A component created in an action, kept in a
     // field (_counter ??= new()), or returned to a cache by a lambda keeps its instance, so it is not reported.
