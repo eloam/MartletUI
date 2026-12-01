@@ -71,7 +71,7 @@ scopes, and delegates the rest:
 | `MartletUI.Core` | The API of applications: views, DSL, modifiers, themes, reactive state, scopes, hot reload | nothing |
 | `MartletUI` | `MartletApp`, `MartletHost`, the reconciler, panels, menus, our controls and their look | Avalonia 12 |
 | `MartletUI.Generators` | Source generators of `[State]` and of view builder blocks, and the diagnostics analyzers, run at compile time | Roslyn |
-| `MartletUI.CodeFixes` | Code fixes and refactoring of view builder blocks, run by the IDE (a separate assembly: analyzers must not reference the workspaces) | Roslyn workspaces |
+| `MartletUI.CodeFixes` | Code fixes of the diagnostics and refactoring of view builder blocks, run by the IDE (a separate assembly: analyzers must not reference the workspaces) | Roslyn workspaces |
 | `samples/TodoDemo` | Sample app: counter, task list, async action, theme picker, menu bar | — |
 | `tests/MartletUI.Tests` | Tests in real headless windows, and generator tests | xUnit v3, Avalonia.Headless |
 

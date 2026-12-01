@@ -81,7 +81,15 @@ It also writes the `Bind` property that exposes the bindings; it stays private w
 
 Two analyzers ([StateAnalyzer.cs](../src/MartletUI.Generators/StateAnalyzer.cs) and
 [ViewBuilderAnalyzer.cs](../src/MartletUI.Generators/ViewBuilderAnalyzer.cs), for view builder blocks) report
-mistakes as you type; the IDE offers fixes for the blocks (see [Blocks](views.md#blocks)).
+mistakes as you type. The IDE fixes most of them for you (Alt+Enter in Rider, Ctrl+. in Visual Studio and VS Code):
+
+| ID | Fix |
+|---|---|
+| `MVU001`, `MVU002` | **Make 'partial'**: the property and the classes that contain it |
+| `MVU011` | **Use 'StateList'**: a `List<T>` field or property becomes a `StateList<T>` |
+| `MVU012` | **Use the binding**: `TextField(Draft)` becomes `TextField(Bind.Draft)` |
+| `MVU016` | **Keep the component in a field**: `VStack(new Counter())` becomes `VStack(_counter)` |
+| `MVU014` | **Convert to 'ForEach'**, and other fixes for the blocks (see [Blocks](views.md#blocks)) |
 
 | ID | Severity | Description |
 |---|---|---|
