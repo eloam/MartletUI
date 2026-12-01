@@ -99,11 +99,11 @@ public sealed class StateGenerator : IIncrementalGenerator
 
         // 1. The body of the property. Hot reload adds the property to the objects that already exist without running their
         //    initializers: their signal is created by its first use. The initializer of the signal is needed too: it makes
-        //    hot reload update the constructors, and with them the initial value of the property in the new objects.
+        //    hot reload update the constructors, and with them the initial value of the property in the new objects. The
+        //    signal is a property, not a field: hot reload can rename or remove a property, never a field.
         var sb = new StringBuilder();
-        sb.AppendLine($"    private global::MartletUI.State.Signal? {signal}Storage = new(nameof({name}));");
         sb.AppendLine(
-            $"    private global::MartletUI.State.Signal {signal} => global::System.Threading.LazyInitializer.EnsureInitialized(ref {signal}Storage, static () => new global::MartletUI.State.Signal(nameof({name})));");
+            $"    private global::MartletUI.State.Signal {signal} {{ get => global::System.Threading.LazyInitializer.EnsureInitialized(ref field, static () => new global::MartletUI.State.Signal(nameof({name}))); }} = new(nameof({name}));");
         sb.AppendLine($"    {syntax.Modifiers} {type} {name}");
         sb.AppendLine("    {");
         foreach (AccessorDeclarationSyntax accessor in syntax.AccessorList!.Accessors)

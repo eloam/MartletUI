@@ -3,6 +3,8 @@
 
 using System.Globalization;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static MartletUI.Tests.Snippets;
 
 namespace MartletUI.Tests;
@@ -601,6 +603,21 @@ public class GeneratorTests
                 }
             }
             """).Keys.Order(StringComparer.Ordinal).OrderBy(name => name.Contains("Line", StringComparison.Ordinal)));
+
+    [Fact]
+    public void The_generated_state_code_declares_no_field()
+    {
+        // Hot reload cannot rename or remove a field: a field named after a state property would make renaming or
+        // removing the property restart the application (ENC0020, checked with 'dotnet watch', .NET 10 and 11).
+        string code = Generate("""
+            public partial class Form
+            {
+                [State] public partial string Draft { get; set; } = "";
+            }
+            """)["Form.State.g.cs"];
+
+        Assert.Empty(CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<FieldDeclarationSyntax>());
+    }
 
     [Fact]
     public void The_generated_file_of_a_class_contains_its_states_in_the_order_of_their_declarations()

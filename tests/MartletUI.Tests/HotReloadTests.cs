@@ -48,7 +48,7 @@ public class HotReloadTests
     {
         // Without an initializer in the generated code, hot reload adds a property without updating the constructors, so
         // that new objects miss its initial value (checked with 'dotnet watch', .NET 10).
-        FieldInfo? signal = typeof(TaskItem).GetField("__DoneSignalStorage", BindingFlags.Instance | BindingFlags.NonPublic);
+        FieldInfo? signal = typeof(TaskItem).GetField("<__DoneSignal>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
 
         Assert.NotNull(signal?.GetValue(new TaskItem("title")));
     }
