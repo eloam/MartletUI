@@ -70,6 +70,7 @@ Recent work, newest first. See the [commit history](https://github.com/eloam/Mar
 details.
 
 - [x] `StateList` can be changed from any thread, even while it is displayed
+- [x] In Debug, a view that throws shows its error in its place
 - [x] An exception in a view stays in its scope: the rest of the window is updated
 - [x] State changed while a view is computed is an error (MVU018, and an exception at run time), not an endless update
 - [x] Bindings to the items of a list: `ForEach(Tags.Bind, tag => TextField(tag))`

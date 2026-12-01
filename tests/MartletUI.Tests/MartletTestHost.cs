@@ -26,9 +26,9 @@ internal sealed class MartletTestHost : IDisposable
 {
     private readonly List<Exception> _errors = [];
 
-    public MartletTestHost(Component root, double width = 400, double height = 300, Themes? themes = null)
+    public MartletTestHost(Component root, double width = 400, double height = 300, Themes? themes = null, bool showErrors = false)
     {
-        Host = new MartletHost(root, themes ?? Themes.Default);
+        Host = new MartletHost(root, themes ?? Themes.Default) { ShowErrors = showErrors };
         Host.UnhandledException += _errors.Add;
         Window = new Window { Width = width, Height = height, Content = Host };
         Window.Show();

@@ -132,6 +132,15 @@ internal sealed class MartletHost : Border, IScopeHost
     public bool ZoomShortcuts { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a view whose code throws shows its error in its place.
+    /// </summary>
+    public bool ShowErrors
+    {
+        get => _reconciler.ShowErrors;
+        set => _reconciler.ShowErrors = value;
+    }
+
+    /// <summary>
     /// Gets the outcome of the last update: scopes re-evaluated, scopes kept, total.
     /// </summary>
     public UpdateStats LastUpdate => _reconciler.LastStats;

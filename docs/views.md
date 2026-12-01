@@ -261,6 +261,14 @@ block, a `ForEach` row, an `Observe` block, the drawing of a `Canvas` or the upd
 displayed, or shows nothing if it displayed nothing yet, and the rest of the window is updated. It is computed again when
 some state it read before failing changes.
 
+In an application built in the Debug configuration, the view that fails shows its error instead: the type of the
+exception, its message and the line that threw it, framed in the `Danger` color. The look comes from the theme
+(`theme.WithError(…)`), and `WindowOptions.ShowErrors` turns it on or off:
+
+```csharp
+MartletApp.Run<App>(new WindowOptions { ShowErrors = false });
+```
+
 ## Components and conditional views
 
 - A component with state is a class deriving from `Component`; a stateless one is just a function that returns a

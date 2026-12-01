@@ -78,6 +78,11 @@ public sealed record Theme(
     public MenuTheme Menu { get; init; } = MenuTheme.Default;
 
     /// <summary>
+    /// Gets the look of the error that replaces a view whose code throws, while errors are shown in the window.
+    /// </summary>
+    public ErrorTheme Error { get; init; } = ErrorTheme.Default;
+
+    /// <summary>
     /// Gets the color of a value in this theme.
     /// </summary>
     /// <param name="color">A fixed color, a role or a named color.</param>
@@ -143,6 +148,13 @@ public sealed record Theme(
     /// <param name="change">A function that receives the current menu bar look and returns the new one.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithMenu(Func<MenuTheme, MenuTheme> change) => this with { Menu = change(Menu) };
+
+    /// <summary>
+    /// Returns a copy of this theme with a changed look of errors.
+    /// </summary>
+    /// <param name="change">A function that receives the current look of errors and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithError(Func<ErrorTheme, ErrorTheme> change) => this with { Error = change(Error) };
 
     /// <summary>
     /// Returns a copy of this theme where a role has a new color.

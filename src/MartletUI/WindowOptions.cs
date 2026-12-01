@@ -1,7 +1,8 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
-
+using System.Diagnostics;
+using System.Reflection;
 using MartletUI.Theming;
 
 namespace MartletUI;
@@ -75,4 +76,19 @@ public sealed record WindowOptions
     /// Gets a value indicating whether Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) zoom in, zoom out and reset the zoom.
     /// </summary>
     public bool ZoomShortcuts { get; init; } = true;
+
+    /// <summary>
+    /// Gets a value indicating whether a view whose code throws shows its error in its place: the type of the exception,
+    /// its message and the line that threw it.
+    /// </summary>
+    /// <remarks>
+    /// By default, errors are shown when the application is built in the Debug configuration. Otherwise, a view that
+    /// throws keeps its previous content, or shows nothing. In both cases, the error is written to the standard error
+    /// output and to the debugger, and the rest of the window is updated.
+    /// </remarks>
+    public bool ShowErrors { get; init; } = IsDebugBuild(Assembly.GetEntryAssembly());
+
+    // Built in the Debug configuration: the compiler asks the runtime not to optimize the code.
+    private static bool IsDebugBuild(Assembly? application) =>
+        application?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == true;
 }

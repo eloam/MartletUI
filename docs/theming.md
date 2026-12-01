@@ -80,6 +80,7 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `TextFieldTheme` | Colors per state, minimum width, caret color and blink, selection, context menu labels, template |
 | `CheckboxTheme` | Colors per state, size, check mark thickness, template |
 | `MenuTheme` | Drawn menu bar: background, bottom line, padding |
+| `ErrorTheme` | The error shown in place of a view that throws, in Debug: background, border, radius, padding, colors |
 | `Theme` | Default stack spacing, separator color and thickness, hover and pressed overlays |
 
 - **Views use roles**: `.Foreground(ColorRole.TextMuted)` adapts to every theme. A fixed color is still possible:

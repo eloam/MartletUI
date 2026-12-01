@@ -79,6 +79,7 @@ public static class MartletApp
         {
             Zoom = options.Zoom,
             ZoomShortcuts = options.ZoomShortcuts,
+            ShowErrors = options.ShowErrors,
         },
     };
 

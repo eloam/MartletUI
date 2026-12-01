@@ -75,6 +75,12 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
     public Node? MenuBar { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a view whose code throws shows its error in its place, instead of its
+    /// previous content.
+    /// </summary>
+    public bool ShowErrors { get; set; }
+
+    /// <summary>
     /// Gets the theme of the root view at the last update, which gives the window its background.
     /// </summary>
     public Theme? RootTheme => _root?.Environment.Theme;
@@ -379,23 +385,30 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
         View? last = scope.Content;
         if (reevaluate)
         {
-            Evaluate(scope, view);
+            Evaluate(scope, view, environment);
         }
 
-        // A content that cannot be displayed (two children with the same key, a template that throws) is replaced by the
-        // previous one, which puts the controls already updated back as they were, then by nothing.
-        IReadOnlyList<Node>? nodes = TryReconcile(scope, previous, reconcile);
+        // A content that cannot be displayed (two children with the same key, a template that throws) is replaced by its
+        // error when errors are shown, by the previous content otherwise, which puts the controls already updated back as
+        // they were, then by nothing.
+        IReadOnlyList<Node>? nodes = TryReconcile(scope, previous, reconcile, out Exception? failure);
+        if (nodes is null && ShowErrors && failure is not null)
+        {
+            scope.Content = ErrorViews.Describe(failure, environment.Theme);
+            nodes = TryReconcile(scope, previous, reconcile, out _);
+        }
+
         if (nodes is null && last is not null && !ReferenceEquals(last, scope.Content))
         {
             scope.Content = last;
-            nodes = TryReconcile(scope, previous, reconcile);
+            nodes = TryReconcile(scope, previous, reconcile, out _);
         }
 
         if (nodes is null)
         {
             scope.Content = s_nothing;
             scope.EvaluatedPass = _pass;
-            nodes = TryReconcile(scope, previous: null, reconcile) ?? [];
+            nodes = TryReconcile(scope, previous: null, reconcile, out _) ?? [];
         }
 
         parent?.AddRange(scope.Descendants);
@@ -404,9 +417,9 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
         return nodes;
     }
 
-    // Computes the content of a scope. A Body that throws keeps its previous content, or shows nothing; it is computed
-    // again when some state it read before throwing changes.
-    private void Evaluate(Scope scope, ScopeView view)
+    // Computes the content of a scope. A Body that throws shows its error when errors are shown; otherwise it keeps its
+    // previous content, or shows nothing. It is computed again when some state it read before throwing changes.
+    private void Evaluate(Scope scope, ScopeView view, ViewEnvironment environment)
     {
         try
         {
@@ -414,7 +427,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
         }
         catch (Exception exception)
         {
-            scope.Content ??= s_nothing;
+            scope.Content = ShowErrors ? ErrorViews.Describe(exception, environment.Theme) : scope.Content ?? s_nothing;
             Report(exception);
         }
 
@@ -423,11 +436,15 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
     }
 
     // Reconciles the content of a scope while collecting its descendant scopes and owning the lifecycles declared in it;
-    // returns null when an exception stops it. What the attempt visited is then forgotten: the scopes are released and the
+    // returns null when an exception stops it, and the exception. What the attempt visited is then forgotten: the scopes are released and the
     // lifecycles end, unless the next attempt visits them (a scope without environment is never kept as it is).
     private IReadOnlyList<Node>? TryReconcile(
-        Scope scope, IReadOnlyList<Node>? previous, Func<Scope, IReadOnlyList<Node>?, IReadOnlyList<Node>> reconcile)
+        Scope scope,
+        IReadOnlyList<Node>? previous,
+        Func<Scope, IReadOnlyList<Node>?, IReadOnlyList<Node>> reconcile,
+        out Exception? failure)
     {
+        failure = null;
         var inner = new List<Scope>();
         int depth = _depth;
         long visits = _lifecycles.Visits;
@@ -451,6 +468,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
             _lifecycles.Discard(visits);
             scope.Descendants = [];
             Report(exception);
+            failure = exception;
             return null;
         }
         finally
