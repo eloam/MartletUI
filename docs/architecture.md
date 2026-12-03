@@ -74,8 +74,13 @@ scopes, and delegates the rest:
 | `MartletUI.CodeFixes` | Code fixes of the diagnostics and refactoring of view builder blocks, run by the IDE (a separate assembly: analyzers must not reference the workspaces) | Roslyn workspaces |
 | `samples/TodoDemo` | Sample app: counter, task list, async action, theme picker, menu bar | — |
 | `tests/MartletUI.Tests` | Tests in real headless windows, and generator tests | xUnit v3, Avalonia.Headless |
+| `tests/PackageConsumer` | An application built from the packages alone, outside the solution, checked by continuous integration | the `MartletUI` package |
 
 `MartletUI.Core` does not reference Avalonia: the API of applications stays our own.
+
+Two projects are packages: `MartletUI`, which applications reference, and `MartletUI.Core`, which embeds the generators,
+the analyzers and the code fixes (`analyzers/dotnet/cs`). Each package ships its build rules (`buildTransitive/`). An
+application that references `MartletUI` gets everything.
 
 ## Repository layout
 
@@ -109,6 +114,8 @@ samples/TodoDemo/
                    Segmented (stateless pieces of view, one file each)
 tests/MartletUI.Tests/
   *Tests.cs        one file per topic; Probes/ holds the small test components
+tests/PackageConsumer/
+  Program.cs       an application built from the packages alone, outside the solution (see its README)
 ```
 
 ## Hot reload

@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    Empty on purpose: the application is built from the packages alone, as an application outside the repository. The
+    settings of the repository (its generators plugged in as project references, its build rules imported from source)
+    would hide a package that misses one of them.
+  -->
+</Project>

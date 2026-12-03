@@ -1,0 +1,40 @@
+<Project>
+  <!-- The settings shared by the repository, imported first: MSBuild reads only the nearest Directory.Build.props. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!--
+    The NuGet packages of the framework: MartletUI (the runtime, which applications reference) and MartletUI.Core
+    (the API of views and state, with the generators, the analyzers and the code fixes). The other projects of src/
+    are embedded in MartletUI.Core and are not packed on their own.
+
+    A build from source is a development version (0.1.0-dev). A release sets its suffix on the command line:
+      dotnet pack Martlet.sln -c Release -p:VersionSuffix=preview.1     (0.1.0-preview.1)
+      dotnet pack Martlet.sln -c Release -p:VersionSuffix=              (0.1.0)
+  -->
+  <PropertyGroup>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix Condition="'$(VersionSuffix)' == ''">dev</VersionSuffix>
+    <Authors>Yohann Breuil</Authors>
+    <Copyright>Copyright (c) Yohann Breuil.</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/eloam/MartletUI</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/eloam/MartletUI.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>ui;declarative;swiftui;compose;avalonia;desktop;cross-platform</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Debugging: Source Link (built into the SDK) points the symbols to the commit on GitHub, and the symbols go to
+         their own package (.snupkg), served by the symbol server of NuGet. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- The paths written in the assemblies and the symbols do not depend on the machine of the continuous integration. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Checks the packages when they are packed (frameworks, assets); compared with the last release once one is
+         published (PackageValidationBaselineVersion). -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+
+  <!-- The readme of each package, shown on nuget.org: PACKAGE.md next to its project. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/PACKAGE.md')">
+    <None Include="$(MSBuildProjectDirectory)/PACKAGE.md" Pack="true" PackagePath="README.md" Visible="false" />
+  </ItemGroup>
+</Project>

@@ -22,7 +22,31 @@ If the sample app is running (for example in a debugger) and locks the output fi
 `--artifacts-path <temporary folder>`.
 
 Continuous integration ([ci.yml](.github/workflows/ci.yml)) builds and tests every pull request on macOS, Windows
-and Linux, with every warning as an error (the sample included), and checks the code style.
+and Linux, with every warning as an error (the sample included), checks the code style, and builds an application from
+the packages.
+
+## Packages
+
+The repository produces two NuGet packages: `MartletUI` (the runtime, which applications reference) and `MartletUI.Core`
+(the API of views and state, with the generators, the analyzers and the code fixes in `analyzers/dotnet/cs`, and the
+build rules in `buildTransitive/`). Their metadata and version live in [src/Directory.Build.props](src/Directory.Build.props).
+
+```bash
+dotnet pack Martlet.sln -c Release -o artifacts/packages
+```
+
+A build from source is version `0.1.0-dev`. A release sets the suffix on the command line, then pushes the packages
+and their symbols (`.snupkg`):
+
+```bash
+dotnet pack Martlet.sln -c Release -o artifacts/packages -p:VersionSuffix=preview.1
+dotnet nuget push "artifacts/packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
+```
+
+[tests/PackageConsumer](tests/PackageConsumer/README.md) is an application built from the packages alone; continuous
+integration builds it on every pull request, so a package that misses a generator or a build rule fails there.
+
+## Tests
 
 Tests open real Avalonia windows without a screen (Avalonia.Headless) through `MartletTestHost`: they click, hover and
 type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
