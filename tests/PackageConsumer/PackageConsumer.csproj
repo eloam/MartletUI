@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    An application built from the NuGet packages, as a user builds one: it references MartletUI alone, which must
+    bring the core, the generators, the analyzers and the build rules. Continuous integration packs the framework, then
+    builds this project (see README.md). It is not part of Martlet.sln: its packages exist only after dotnet pack.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The version of the packages to test: the one that dotnet pack wrote, passed by the build. -->
+    <MartletVersion Condition="'$(MartletVersion)' == ''">0.1.0-dev</MartletVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MartletUI" Version="$(MartletVersion)" />
+  </ItemGroup>
+
+  <!-- Code that the analyzers of the package must refuse: built only to check that they run (MVU001). -->
+  <ItemGroup>
+    <Compile Remove="Checks/**" />
+    <Compile Include="Checks/**" Condition="'$(MartletCheckAnalyzers)' == 'true'" />
+  </ItemGroup>
+</Project>

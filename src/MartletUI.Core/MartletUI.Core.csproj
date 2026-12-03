@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>MartletUI</RootNamespace>
+    <Description>The API of Martlet, a declarative UI framework for .NET in the style of SwiftUI: components, [State], views, modifiers and themes, with their source generators and analyzers. Applications reference the MartletUI package, which brings this one.</Description>
     <!-- The package embeds the generators, the analyzers and their code fixes: an application has nothing to configure. -->
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);MartletPackGenerator</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
@@ -19,11 +20,13 @@
   </ItemGroup>
 
   <!-- The assemblies are asked of their projects (the real path of their output, even with a custom output folder), never
-       read from bin/. -->
+       read from bin/. This target runs in the build of net10.0: without RemoveProperties, the projects would inherit
+       TargetFramework=net10.0 and give the path of a build that does not exist (they target netstandard2.0). -->
   <Target Name="MartletPackGenerator">
     <MSBuild Projects="$(MSBuildThisFileDirectory)../MartletUI.Generators/MartletUI.Generators.csproj;$(MSBuildThisFileDirectory)../MartletUI.CodeFixes/MartletUI.CodeFixes.csproj"
              Targets="GetTargetPath"
-             Properties="Configuration=$(Configuration)">
+             Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier">
       <Output TaskParameter="TargetOutputs" ItemName="_MartletGeneratorAssembly" />
     </MSBuild>
     <ItemGroup>

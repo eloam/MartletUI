@@ -104,9 +104,26 @@ For hot reload, run `dotnet watch --project samples/TodoDemo` and edit any `Body
 
 ### Use it in your app
 
-Until the packages are on NuGet, reference the projects from source. The runtime brings the core; the generators and
-the code fixes are added as analyzers, and the build rules of the packages are imported (they allow the code that
-the generator writes for view builder blocks, and import the namespaces):
+An application references one package, `MartletUI`: it brings the core (`MartletUI.Core`), the source generators, the
+analyzers and their code fixes, and the build rules. The packages are not on NuGet yet: build them from the repository,
+into a folder that your application uses as a package source.
+
+```bash
+dotnet pack Martlet.sln -c Release -o ../martlet-packages
+```
+
+```bash
+dotnet new nugetconfig
+dotnet nuget add source ../martlet-packages --name martlet --configfile nuget.config
+dotnet add package MartletUI --prerelease
+```
+
+A build from source is version `0.1.0-dev`. NuGet keeps a copy of each version it restores: to try a new build of the
+same version, clear that copy first (`dotnet nuget locals global-packages --clear`).
+
+To debug the framework itself, reference the projects from source instead. The generators and the code fixes are
+added as analyzers, and the build rules of the packages are imported (they allow the code that the generator writes for
+view builder blocks, and import the namespaces):
 
 ```xml
 <ItemGroup>

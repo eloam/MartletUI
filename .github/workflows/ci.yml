@@ -67,6 +67,49 @@ jobs:
           path: TestResults
           retention-days: 7
 
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # MartletUI and MartletUI.Core, with the generators, the analyzers and the code fixes embedded in the core; the
+      # package validation runs here.
+      - name: Pack
+        run: dotnet pack Martlet.sln -c Release -o artifacts/packages
+
+      # An application outside the solution, built from the packages alone: implicit usings, [State], bindings, view
+      # builder blocks and dependency injection must work with nothing but a reference to MartletUI.
+      - name: Build an application from the packages
+        run: |
+          version=$(dotnet msbuild src/MartletUI/MartletUI.csproj -getProperty:PackageVersion)
+          echo "MARTLET_VERSION=$version" >> "$GITHUB_ENV"
+          dotnet build tests/PackageConsumer -p:MartletVersion="$version"
+
+      # The analyzers of the package run in that application: a state property that is not partial is an error.
+      - name: Check the analyzers of the packages
+        run: |
+          if dotnet build tests/PackageConsumer -p:MartletVersion="$MARTLET_VERSION" -p:MartletCheckAnalyzers=true > analyzers.log; then
+            echo "::error::The build should have failed with MVU001."
+            exit 1
+          fi
+          grep -q "error MVU001" analyzers.log || { cat analyzers.log; echo "::error::MVU001 was not reported."; exit 1; }
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: artifacts/packages
+          retention-days: 7
+
   style:
     name: Code style
     runs-on: ubuntu-latest

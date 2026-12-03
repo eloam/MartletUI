@@ -10,6 +10,11 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- A sample is not a package: dotnet pack Martlet.sln packs the framework only. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
   <!-- The namespaces of the framework are imported by its build rules, as in an application. -->
   <PropertyGroup>
     <MartletImplicitUsings>true</MartletImplicitUsings>

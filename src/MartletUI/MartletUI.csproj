@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>MartletUI</RootNamespace>
+    <Description>Martlet, a declarative UI framework for .NET: write your user interface in C#, in the style of SwiftUI and Jetpack Compose, rendered by the controls of Avalonia on Windows, macOS and Linux.</Description>
   </PropertyGroup>
 
   <!-- Avalonia 12: controls, desktop host (Windows, macOS, Linux) and the Fluent theme, for the infrastructure. -->
