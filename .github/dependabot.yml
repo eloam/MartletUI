@@ -9,3 +9,11 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # The packages of the framework itself, which tests/PackageConsumer takes from the folder of dotnet pack.
+    ignore:
+      - dependency-name: "MartletUI*"
+  # The actions of the workflows are pinned to the commit of a release: Dependabot updates the commit and its comment.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
