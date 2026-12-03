@@ -26,6 +26,7 @@ Make the framework usable outside this repository.
 - [x] Application builder: `MartletApp.Run<App>(app => { … })` with the window settings, dependency injection
   (`app.Services`) and an error handler (`app.OnError`), instead of `WindowOptions`
   ([specification](spec/application-builder.md))
+- [x] Release workflow: a version tag publishes the packages, after an approval, with Trusted Publishing
 - [ ] Publish `0.1.0-preview.1` on NuGet
 
 ### 0.2 — Lists and navigation
@@ -74,6 +75,7 @@ Ideas that need a specification or a spike before they are scheduled.
 Recent work, newest first. See the [commit history](https://github.com/eloam/MartletUI/commits/main) for
 details.
 
+- [x] Release workflow: `git tag v0.1.0-preview.1` publishes the packages, with Trusted Publishing
 - [x] NuGet packages, checked by an application built from them on every pull request
 - [x] Application builder: `MartletApp.Run<App>(app => { … })`, with dependency injection and an error handler
 - [x] Continuous integration: every pull request is built and tested on macOS, Windows and Linux

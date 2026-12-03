@@ -25,6 +25,12 @@ Continuous integration ([ci.yml](.github/workflows/ci.yml)) builds and tests eve
 and Linux, with every warning as an error (the sample included), checks the code style, and builds an application from
 the packages.
 
+## Tests
+
+Tests open real Avalonia windows without a screen (Avalonia.Headless) through `MartletTestHost`: they click, hover and
+type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
+small test components in `Probes/`.
+
 ## Packages
 
 The repository produces two NuGet packages: `MartletUI` (the runtime, which applications reference) and `MartletUI.Core`
@@ -35,22 +41,34 @@ build rules in `buildTransitive/`). Their metadata and version live in [src/Dire
 dotnet pack Martlet.sln -c Release -o artifacts/packages
 ```
 
-A build from source is version `0.1.0-dev`. A release sets the suffix on the command line, then pushes the packages
-and their symbols (`.snupkg`):
-
-```bash
-dotnet pack Martlet.sln -c Release -o artifacts/packages -p:VersionSuffix=preview.1
-dotnet nuget push "artifacts/packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
-```
+A build from source is version `0.1.0-dev`: `VersionPrefix` gives the number, and the suffix `dev` marks a build that
+is never published. To try another suffix locally, pass it on the command line (`-p:VersionSuffix=preview.1`).
 
 [tests/PackageConsumer](tests/PackageConsumer/README.md) is an application built from the packages alone; continuous
 integration builds it on every pull request, so a package that misses a generator or a build rule fails there.
 
-## Tests
+## Releasing
 
-Tests open real Avalonia windows without a screen (Avalonia.Headless) through `MartletTestHost`: they click, hover and
-type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
-small test components in `Probes/`.
+A version tag publishes the packages to nuget.org ([release.yml](.github/workflows/release.yml)):
+
+```bash
+git tag v0.1.0-preview.1
+git push origin v0.1.0-preview.1
+```
+
+The tag gives the version: its number must be the `VersionPrefix` of `src/Directory.Build.props` (the workflow stops
+otherwise), and what follows the dash is the suffix (`v0.1.0` publishes the stable `0.1.0`). The workflow builds,
+tests and packs the tagged commit, builds an application from the packages, then waits for an approval of the
+`production` environment before it pushes them with their symbols. A published version cannot be replaced: the next
+one is `preview.2`. After a stable release, a commit moves `VersionPrefix` to the next version.
+
+Publishing uses [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is
+stored. It needs, once:
+
+- on nuget.org, a trusted publishing policy for the owner `eloam`, the repository `MartletUI`, the workflow file
+  `release.yml` and the environment `production`, for the packages `MartletUI` and `MartletUI.Core`;
+- on GitHub, the environment `production`, with the maintainers as required reviewers and the secret `NUGET_USER` (the
+  profile name of the nuget.org account that owns the policy, not its email address).
 
 ## Design principles
 
