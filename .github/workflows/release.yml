@@ -1,0 +1,117 @@
+# Publishes the packages to nuget.org when a version tag is pushed:
+#   git tag v0.1.0-preview.1
+#   git push origin v0.1.0-preview.1
+# The tag gives the version: its number must be the VersionPrefix of src/Directory.Build.props, and what follows the
+# dash is the suffix (none for a stable version). The packages are built and checked first; publishing then waits for
+# an approval of the production environment, and uses Trusted Publishing: no API key is stored anywhere.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  pack:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # v0.1.0-preview.1 gives the version 0.1.0-preview.1: the number 0.1.0, checked against the project, and the
+      # suffix preview.1.
+      - name: Read the version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-([0-9A-Za-z.-]+))?$ ]]; then
+            echo "::error::The tag '$GITHUB_REF_NAME' is not a version tag such as 'v0.1.0' or 'v0.1.0-preview.1'."
+            exit 1
+          fi
+          number="${BASH_REMATCH[1]}"
+          suffix="${BASH_REMATCH[3]}"
+          prefix=$(dotnet msbuild src/MartletUI/MartletUI.csproj -getProperty:VersionPrefix)
+          if [[ "$number" != "$prefix" ]]; then
+            echo "::error::The tag '$GITHUB_REF_NAME' does not match the version of the project ($prefix, VersionPrefix in src/Directory.Build.props)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: dotnet build Martlet.sln -p:TreatWarningsAsErrors=true
+
+      - name: Test
+        run: dotnet test Martlet.sln --no-build
+
+      # An empty suffix gives a stable version: a value passed on the command line wins over the default of the project.
+      - name: Pack
+        run: dotnet pack Martlet.sln -c Release -o artifacts/packages -p:VersionSuffix="${{ steps.version.outputs.suffix }}"
+
+      # The same check as continuous integration: an application built from the packages alone.
+      - name: Build an application from the packages
+        run: dotnet build tests/PackageConsumer -p:MartletVersion="${{ steps.version.outputs.version }}"
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: artifacts/packages
+          retention-days: 30
+
+  publish:
+    name: Publish to NuGet
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The environment holds the nuget.org user name and requires an approval; the trusted publishing policy of
+    # nuget.org accepts this workflow in this environment only.
+    environment: production
+    permissions:
+      # Trusted Publishing: GitHub gives the job a token that nuget.org exchanges for a key valid for one hour.
+      id-token: write
+
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts/packages
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # Asked just before the push: the key expires after one hour.
+      - name: Log in to NuGet
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # The symbol packages (.snupkg) next to the packages are pushed with them. A version already published is
+      # skipped, so that a failed run can be run again.
+      - name: Push
+        run: >-
+          dotnet nuget push "artifacts/packages/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
