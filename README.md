@@ -128,7 +128,7 @@ dotnet nuget add source ../martlet-packages --name martlet --configfile nuget.co
 dotnet add package MartletUI --prerelease
 ```
 
-A build from source is version `0.1.0-dev`, a prerelease, hence `--prerelease`. NuGet keeps a copy of each version it
+A build from source is version `0.2.0-dev`, a prerelease, hence `--prerelease`. NuGet keeps a copy of each version it
 restores: to try a new build of the same version, clear that copy first (`dotnet nuget locals global-packages --clear`).
 
 To debug the framework itself, reference the projects from source instead. The generators and the code fixes are

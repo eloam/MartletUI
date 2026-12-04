@@ -60,8 +60,14 @@ build rules in `buildTransitive/`). Their metadata and version live in [src/Dire
 dotnet pack Martlet.sln -c Release -o artifacts/packages
 ```
 
-A build from source is version `0.1.0-dev`: `VersionPrefix` gives the number, and the suffix `dev` marks a build that
+A build from source is version `0.2.0-dev`: `VersionPrefix` gives the number, and the suffix `dev` marks a build that
 is never published. To try another suffix locally, pass it on the command line (`-p:VersionSuffix=preview.1`).
+
+Packing compares the public API of each package with the last release, which it downloads from nuget.org
+(`PackageValidationBaselineVersion`): a breaking change fails the pack with a `CP` error. Until 1.0, a minor version can
+break the API; when the change is intended, declare it in the `CompatibilitySuppressions.xml` file of the project,
+which the pack writes with `-p:ApiCompatGenerateSuppressionFile=true`, and commit that file. The pull request that
+prepares the next release lists those changes in the changelog.
 
 [tests/PackageConsumer](tests/PackageConsumer/README.md) is an application built from the packages alone; continuous
 integration builds it on every pull request, so a package that misses a generator or a build rule fails there.
@@ -90,7 +96,10 @@ Before the tag, a pull request prepares the release:
   `preview.1`): the analyzers of Roslyn then report a later change to a rule that users already have. Previews leave
   them in `Unshipped.md`, as their rules can still change.
 
-After the release, a commit moves `VersionPrefix` to the next version.
+After the release, a commit moves `VersionPrefix` to the next version and the default `MartletVersion` of
+[tests/PackageConsumer](tests/PackageConsumer/PackageConsumer.csproj) to its `-dev` build, sets
+`PackageValidationBaselineVersion` to the released version, and deletes the `CompatibilitySuppressions.xml` files,
+which declared the changes since the previous one.
 
 Publishing uses [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is
 stored. It needs, once:

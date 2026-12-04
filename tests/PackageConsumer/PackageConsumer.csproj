@@ -15,7 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The version of the packages to test: the one that dotnet pack wrote, passed by the build. -->
-    <MartletVersion Condition="'$(MartletVersion)' == ''">0.1.0-dev</MartletVersion>
+    <MartletVersion Condition="'$(MartletVersion)' == ''">0.2.0-dev</MartletVersion>
   </PropertyGroup>
 
   <ItemGroup>

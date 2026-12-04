@@ -7,12 +7,12 @@
     (the API of views and state, with the generators, the analyzers and the code fixes). The other projects of src/
     are embedded in MartletUI.Core and are not packed on their own.
 
-    A build from source is a development version (0.1.0-dev). A release sets its suffix on the command line:
-      dotnet pack Martlet.sln -c Release -p:VersionSuffix=preview.1     (0.1.0-preview.1)
-      dotnet pack Martlet.sln -c Release -p:VersionSuffix=              (0.1.0)
+    A build from source is a development version (0.2.0-dev). A release sets its suffix on the command line:
+      dotnet pack Martlet.sln -c Release -p:VersionSuffix=preview.1     (0.2.0-preview.1)
+      dotnet pack Martlet.sln -c Release -p:VersionSuffix=              (0.2.0)
   -->
   <PropertyGroup>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.2.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">dev</VersionSuffix>
     <Authors>Yohann Breuil</Authors>
     <Copyright>Copyright (c) Yohann Breuil.</Copyright>
@@ -29,9 +29,11 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <!-- The paths written in the assemblies and the symbols do not depend on the machine of the continuous integration. -->
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
-    <!-- Checks the packages when they are packed (frameworks, assets); compared with the last release once one is
-         published (PackageValidationBaselineVersion). -->
+    <!-- Checks the packages when they are packed (frameworks, assets), and compares their public API with the last
+         release, which the pack downloads from NuGet: a breaking change fails the pack until it is declared in the
+         CompatibilitySuppressions.xml file of the project (see CONTRIBUTING.md). -->
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!-- The readme of each package, shown on nuget.org: PACKAGE.md next to its project. -->
