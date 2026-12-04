@@ -23,8 +23,9 @@ namespace MartletUI.Generators;
 /// without being observed, so that the interface would not update (MVU010–011), state passed to a control without its
 /// binding, so that the control would not change it (MVU012), a view created but never displayed (MVU013), a component
 /// with state created in a view, which would lose its state on every update (MVU016), a task that ignores its
-/// cancellation token, which would keep running after its view disappears (MVU017), and state changed while a view is
-/// computed, which would update the view without end (MVU018). The statements of view builder blocks are checked by
+/// cancellation token, which would keep running after its view disappears (MVU017), state changed while a view is
+/// computed, which would update the view without end (MVU018), and a binding converted to text, which would show the
+/// name of its type instead of the value (MVU019). The statements of view builder blocks are checked by
 /// <see cref="ViewBuilderAnalyzer"/>.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -189,15 +190,34 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: StateChangedInViewDescription);
 
+    /// <summary>
+    /// Describes MVU019: a binding converted to text, which shows the name of its type instead of the value.
+    /// </summary>
+    public static readonly DiagnosticDescriptor BindingAsText = new(
+        "MVU019",
+        title: "Binding is converted to text",
+        messageFormat: "Binding '{0}' is converted to text, which shows the name of its type; use '{1}' to read its value",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+        description: "A binding ('Bind.Count') gives a property to a control that changes it, such as 'TextField' or 'Checkbox'; it is not the value of the property. Converted to text, by 'ToString', an interpolated string or a concatenation, it shows the name of its type. Read the property itself ('Count'), or the value of the binding ('binding.Value').");
+
+    /// <summary>
+    /// The key of the property of an MVU019 diagnostic that holds the expression that reads the value of the binding.
+    /// </summary>
+    public const string ReadExpressionKey = "ReadExpression";
+
     // The name of the modifier that runs a task while its view is displayed.
     private const string TaskModifierName = "Task";
+
+    // The generated property that holds the bindings of a class, and its type (see StateGenerator).
+    private const string BindName = "Bind";
+    private const string BindingsTypeName = "StateBindings";
 
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(
             NotPartialProperty, NotPartialType, InvalidShape, ReservedName, UnobservedMember, UnobservedList, UnboundState,
             DiscardedView, ShowOutsideBlock, ComponentCreatedInView, IgnoredCancellation,
-            StateChangedInView, RefreshInView);
+            StateChangedInView, RefreshInView, BindingAsText);
 
     // The methods that change a collection in place: lists, sets, dictionaries, queues, stacks and linked lists.
     private static readonly ImmutableHashSet<string> s_collectionMutators = ImmutableHashSet.Create(
@@ -234,7 +254,11 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
 
             INamedTypeSymbol? binding = start.Compilation.GetTypeByMetadataName("MartletUI.State.Binding`1");
             if (binding is not null)
+            {
                 start.RegisterSyntaxNodeAction(c => CheckUnboundState(c, stateAttr, binding), SyntaxKind.InvocationExpression);
+                start.RegisterSyntaxNodeAction(c => CheckBindingAsText(c, binding),
+                    SyntaxKind.InvocationExpression, SyntaxKind.Interpolation, SyntaxKind.AddExpression, SyntaxKind.AddAssignmentExpression);
+            }
 
             start.RegisterOperationAction(c => CheckDiscardedView(c, view), OperationKind.ExpressionStatement);
             start.RegisterOperationAction(c => CheckComponentCreatedInView(c, component, view, stateAttr), OperationKind.ObjectCreation);
@@ -373,6 +397,51 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
             : $"Bind.{args[0].Expression}";
         c.ReportDiagnostic(Diagnostic.Create(UnboundState, args[0].GetLocation(),
             state.Name, method?.Identifier.Text ?? invocation.Expression.ToString(), suggestion));
+    }
+
+    // MVU019: Bind.Count.ToString(), $"{Bind.Count}" or "Count: " + Bind.Count. A binding gives a property to a control;
+    // converted to text, it shows the name of its type (MartletUI.State.Binding`1[System.Int32]), not the value.
+    private static void CheckBindingAsText(SyntaxNodeAnalysisContext c, INamedTypeSymbol binding)
+    {
+        SemanticModel model = c.SemanticModel;
+        IEnumerable<ExpressionSyntax> converted = c.Node switch
+        {
+            InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ToString) } access, ArgumentList.Arguments.Count: 0 } =>
+                [access.Expression],
+            InterpolationSyntax interpolation => [interpolation.Expression],
+            BinaryExpressionSyntax add when IsString(add) => [add.Left, add.Right],
+            AssignmentExpressionSyntax append when IsString(append) => [append.Right],
+            _ => [],
+        };
+
+        foreach (ExpressionSyntax expression in converted)
+        {
+            if (!SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(expression, c.CancellationToken).Type?.OriginalDefinition, binding))
+                continue;
+
+            string read = ReadExpression(expression, model, c.CancellationToken);
+            c.ReportDiagnostic(Diagnostic.Create(BindingAsText, expression.GetLocation(),
+                ImmutableDictionary<string, string?>.Empty.Add(ReadExpressionKey, read), expression.ToString(), read));
+        }
+
+        bool IsString(ExpressionSyntax expression) =>
+            model.GetTypeInfo(expression, c.CancellationToken).Type?.SpecialType == SpecialType.System_String;
+    }
+
+    // The expression that reads the value of a binding: Bind.Count → Count, todo.Bind.Done → todo.Done, and any other
+    // binding → binding.Value.
+    private static string ReadExpression(ExpressionSyntax binding, SemanticModel model, CancellationToken cancellation)
+    {
+        if (binding is MemberAccessExpressionSyntax { Expression: { } bindings } access
+            && model.GetSymbolInfo(bindings, cancellation).Symbol is IPropertySymbol { Name: BindName, Type.Name: BindingsTypeName })
+        {
+            return bindings is MemberAccessExpressionSyntax owner ? $"{owner.Expression}.{access.Name}" : access.Name.ToString();
+        }
+
+        return binding is IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax or ParenthesizedExpressionSyntax
+            ? $"{binding}.Value"
+            : $"({binding}).Value";
     }
 
     // MVU013: Text("Title"); or Show(view); as a statement, outside a view builder block. The view is a description:

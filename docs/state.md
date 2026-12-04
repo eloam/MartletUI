@@ -13,7 +13,7 @@ it. This is the model of `$state` in Svelte, `@State` / `@Observable` in SwiftUI
 | `VStack(counter, todoList)` | A component is used like a view. It keeps its state and is re-evaluated only when needed. |
 | `ForEach(todos, Row, t => t.Id)` | One scope per item; the key keeps each row's controls, focus and hover. |
 | `ForEach(Tags.Bind, tag => TextField(tag))` | A binding to each item of a list of values: a row edits its item. |
-| `TextField(Bind.Draft)`, `Checkbox(todo.Bind.Done)` | Two-way binding, generated for every settable `[State]` property. |
+| `TextField(Bind.Draft)`, `Checkbox(todo.Bind.Done)` | Two-way binding, generated for every settable `[State]` property. A binding gives the property to a control that changes it; to display the value, read the property: `Text($"{Count}")`, not `Bind.Count` (MVU019). |
 | `Observe(() => …)` | Isolates part of a `Body` in its own scope without creating a component; a block is accepted: `Observe(() => { … })`. |
 | `Progress();` in a block | A view method called as a statement of a block gets its own scope, like a SwiftUI subview (see [Blocks](views.md#blocks)). |
 
@@ -81,13 +81,16 @@ It also writes the `Bind` property that exposes the bindings; it stays private w
 
 Two analyzers ([StateAnalyzer.cs](../src/MartletUI.Generators/StateAnalyzer.cs) and
 [ViewBuilderAnalyzer.cs](../src/MartletUI.Generators/ViewBuilderAnalyzer.cs), for view builder blocks) report
-mistakes as you type. The IDE fixes most of them for you (Alt+Enter in Rider, Ctrl+. in Visual Studio and VS Code):
+mistakes as you type. MVU010 and MVU011 compare what a view reads with what the whole project changes: the IDE may
+report them only after a build, or with the analysis of the whole solution. The IDE fixes most of them for you
+(Alt+Enter in Rider, Ctrl+. in Visual Studio and VS Code):
 
 | ID | Fix |
 |---|---|
 | `MVU001`, `MVU002` | **Make 'partial'**: the property and the classes that contain it |
 | `MVU011` | **Use 'StateList'**: a `List<T>` field or property becomes a `StateList<T>` |
 | `MVU012` | **Use the binding**: `TextField(Draft)` becomes `TextField(Bind.Draft)` |
+| `MVU019` | **Read the value**: `Text(Bind.Count.ToString())` becomes `Text(Count.ToString())` |
 | `MVU016` | **Keep the component in a field**: `VStack(new Counter())` becomes `VStack(_counter)` |
 | `MVU014` | **Convert to 'ForEach'**, and other fixes for the blocks (see [Blocks](views.md#blocks)) |
 
@@ -97,7 +100,7 @@ mistakes as you type. The IDE fixes most of them for you (Alt+Enter in Rider, Ct
 | `MVU002` | Error | `[State]` in a class that is not `partial` |
 | `MVU003` | Error | `[State]` on a property with a body, a `static` property, or a property without `get` |
 | `MVU004` | Error | `Bind` or `StateBindings` declared by hand in a class that has state: these names are reserved for the generated bindings |
-| `MVU010` | Warning | A field displayed by the view and modified, but not `[State]`: the screen would not follow |
+| `MVU010` | Warning | A field or an auto-property displayed by the view and modified, but not `[State]`: the screen would not follow |
 | `MVU011` | Warning | A collection displayed by the view and changed in place (a `List<T>`, an array, a dictionary…), even as a `[State]` property: use `StateList<T>`, or assign a new collection |
 | `MVU012` | Error | State passed to a control without its binding (`TextField(Name)`, `Checkbox(todo.Done)`): the message gives `Bind.Name`, `todo.Bind.Done` |
 | `MVU013` | Error | A view created as a statement, whose value is not used (`Text("Title");`), or `Show(…)` outside a block: it would never be displayed |
@@ -106,3 +109,4 @@ mistakes as you type. The IDE fixes most of them for you (Alt+Enter in Rider, Ct
 | `MVU016` | Error | A component with state created in a view (`VStack(new Counter())`): a new instance on every update loses its state |
 | `MVU017` | Warning | A task given to `.Task(…)` that ignores its cancellation token: it would keep running after its view disappears |
 | `MVU018` | Error | State changed, or `Refresh()` called, while a view is computed (`Count++` in `Body`): the view would update without end |
+| `MVU019` | Error | A binding converted to text (`Bind.Count.ToString()`, `$"{Bind.Count}"`, `"Count: " + Bind.Count`): it shows the name of its type, not the value; read the property (`Count`) |

@@ -264,6 +264,22 @@ public class ViewBuilderAnalyzerTests
             }
             """));
 
+    [Fact]
+    public void Plain_property_displayed_by_a_block_and_changed_by_a_menu_is_reported() =>
+        Assert.Contains("MVU010", Ids("""
+            public sealed partial class TestApp : Component
+            {
+                public int Count { get; set; }
+
+                public override View Body => VStack(() =>
+                {
+                    MenuBar(Menu("&File", MenuItem("Increment", () => Count++)));
+                    Text("Hello");
+                    Text(Count.ToString());
+                });
+            }
+            """));
+
     private static string[] Messages(string id, string code) =>
         [.. Compile(code).Where(d => d.Id == id).Select(d => d.GetMessage(CultureInfo.InvariantCulture))];
 }

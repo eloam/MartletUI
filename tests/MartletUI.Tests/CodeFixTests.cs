@@ -313,6 +313,42 @@ public class CodeFixTests
     }
 
     [Theory]
+    [InlineData("Text(Bind.Count.ToString())", "Text(Count.ToString())")]
+    [InlineData("Text($\"Count: {Bind.Count}\")", "Text($\"Count: {Count}\")")]
+    [InlineData("Text(\"Done: \" + todo.Bind.Done)", "Text(\"Done: \" + todo.Done)")]
+    [InlineData("Text(count.ToString())", "Text(count.Value.ToString())")]
+    public async Task A_binding_converted_to_text_reads_its_value(string before, string after)
+    {
+        const string template = """
+            public partial class Todo
+            {
+                [State] public partial bool Done { get; set; }
+            }
+
+            public partial class Counter : Component
+            {
+                private readonly Todo todo = new();
+
+                [State] partial int Count { get; set; }
+
+                public override View Body
+                {
+                    get
+                    {
+                        Binding<int> count = Bind.Count;
+                        return VStack({0}, Button("+", () => count.Set(count.Value + 1)));
+                    }
+                }
+            }
+            """;
+
+        string? code = await FixAsync(new ReadValueCodeFixProvider(), "MVU019", template.Replace("{0}", before, StringComparison.Ordinal));
+
+        Assert.Equal(template.Replace("{0}", after, StringComparison.Ordinal), code);
+        Assert.Empty(Compile(code!));
+    }
+
+    [Theory]
     [InlineData("List<string> Tags { get; } = [];", "StateList<string> Tags { get; } = [];")]
     [InlineData("readonly List<string> Tags = new List<string>();", "readonly StateList<string> Tags = new();")]
     public async Task A_list_changed_in_place_becomes_a_StateList(string before, string after)
@@ -450,7 +486,8 @@ public class CodeFixTests
     {
         Project project = workspace.AddProject(ProjectInfo.Create(
             ProjectId.CreateNewId(), VersionStamp.Create(), "Snippet", "Snippet", LanguageNames.CSharp,
-            compilationOptions: Snippets.CompilationOptions, parseOptions: Snippets.ParseOptions, metadataReferences: References));
+            compilationOptions: Snippets.CompilationOptions, parseOptions: Snippets.ParseOptions, metadataReferences: References,
+            analyzerReferences: [new GeneratorReference()]));
         var editorConfig = DocumentId.CreateNewId(project.Id);
         Solution solution = project.Solution.AddAnalyzerConfigDocument(
             editorConfig, ".editorconfig", SourceText.From(EditorConfig), filePath: Path.Combine(s_snippetFolder, ".editorconfig"));
