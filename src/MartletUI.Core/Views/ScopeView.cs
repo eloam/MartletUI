@@ -25,6 +25,16 @@ public sealed record ScopeView(Func<View> Build) : View
     internal object? Identity { get; init; }
 
     /// <summary>
+    /// Gets the identity of the item of a <c>ForEach</c> row that has neither a key nor an identifier: its value, its
+    /// instance, or the target of its binding.
+    /// </summary>
+    /// <remarks>
+    /// Unlike a key, two rows may share it (two equal strings, the same object twice, structures whose text is the name
+    /// of their type): the second one takes its place by its rank instead of failing the list.
+    /// </remarks>
+    internal string? ItemIdentity { get; init; }
+
+    /// <summary>
     /// Gets the values that the content depends on besides the state it reads: the arguments of a view method.
     /// </summary>
     /// <remarks>
@@ -44,7 +54,7 @@ public sealed record ScopeView(Func<View> Build) : View
     /// <returns>The wrapper, or <see langword="null"/> if the scope has no modifier.</returns>
     internal ZStackView? ModifierWrapper()
     {
-        var plain = new ScopeView(Build) { Identity = Identity, Inputs = Inputs };
+        var plain = new ScopeView(Build) { Identity = Identity, Inputs = Inputs, ItemIdentity = ItemIdentity };
         if (this with { Key = null } == plain)
         {
             return null;

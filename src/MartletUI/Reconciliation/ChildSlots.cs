@@ -14,15 +14,16 @@ namespace MartletUI.Reconciliation;
 /// The place of a child comes from, in this order:
 /// <list type="number">
 /// <item><description>its <c>Key</c>: <c>parent/kdetails</c>;</description></item>
-/// <item><description>an identity it already has, a component by its instance, a view method by its name, a bound
-/// control by the property of its binding: <c>parent/o#7</c>, <c>parent/o#3.Email</c>;</description></item>
+/// <item><description>an identity it already has, a component by its instance, a view method by its name, a list item
+/// without a key by its value or its instance, a bound control by the property of its binding: <c>parent/o#7</c>,
+/// <c>parent/oapple</c>, <c>parent/o#3.Email</c>;</description></item>
 /// <item><description>otherwise its view type and its rank among the children of that type that the first two rules did
 /// not place: <c>parent/tTextView#0</c>, so that a view of another type that appears before it does not shift
 /// it.</description></item>
 /// </list>
 /// Each rule has its own prefix, so a key that looks like a rank (a row keyed by the id 0) never takes the place of
 /// another child. Two children that share an identity (the same view method called twice, two fields bound to the same
-/// property) fall back to their rank; two children that share a key are an error.
+/// property, two equal items of a list) fall back to their rank; two children that share a key are an error.
 /// </remarks>
 /// <param name="parentId">The path of the container.</param>
 internal sealed class ChildSlots(string parentId)
@@ -75,9 +76,11 @@ internal sealed class ChildSlots(string parentId)
         return ranked;
     }
 
-    // A component by its instance, a view method by its name, a bound control by the property of its binding.
+    // A component by its instance, a view method by its name, a list item without a key by its value or its instance, a
+    // bound control by the property of its binding.
     private static string? IdentityOf(View view) => view switch
     {
+        ScopeView { ItemIdentity: { } item } => item,
         ScopeView { Identity: { } identity } => ReferenceKeys.Of(identity),
         { BindingTarget: { } target } => $"{ReferenceKeys.Of(target.Owner)}{PropertySeparator}{target.Property}",
         _ => null,

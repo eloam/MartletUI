@@ -121,6 +121,17 @@ public class ReconcilerTests
         Assert.Equal(3, stack.Children.Count);
     }
 
+    [AvaloniaFact]
+    public void A_row_identified_by_its_item_is_not_wrapped_when_it_has_no_modifier()
+    {
+        // The modifiers of a scope go to a wrapper; the identity of its item is not a modifier.
+        var reconciler = new Reconciler(new StubHost(), _ => { });
+        string[] letters = ["a"];
+        View row = ForEach(letters, Text).Children[0];
+
+        Assert.IsType<TextBlock>(reconciler.Update(row, Themes.Default));
+    }
+
     private static View Rows(params Item[] items) => VStack(ForEach(items, item => Text(item.Name)));
 
     private sealed record Item(int Id, string Name) : IIdentifiable<int>;
