@@ -38,7 +38,7 @@ Make the framework usable outside this repository.
 
 The controls that every non-trivial application needs.
 
-- [ ] `ScrollView` and virtualized lists ([specification](spec/README.md) first)
+- [ ] `ScrollView` and virtualized lists ([specification](spec/scroll-view.md))
 - [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/README.md) first)
 - [ ] Context menu declared in the view
 - [ ] Cancellation token for asynchronous actions ([proposal](spec/lifecycle.md#cancelling-actions))
