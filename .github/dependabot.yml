@@ -27,6 +27,12 @@ updates:
       - dependency-name: "MartletUI*"
       # The oldest compiler that runs the generators in applications: raised by hand, with the minimum .NET SDK.
       - dependency-name: "Microsoft.CodeAnalysis*"
+      # Avalonia.Headless.XUnit 12 is built against xunit v3 3.x: with xunit 4, every headless test fails to be
+      # discovered (MissingMethodException). Remove when a release of Avalonia.Headless.XUnit depends on xunit 4.
+      - dependency-name: "xunit.v3"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "xunit.runner.visualstudio"
+        update-types: ["version-update:semver-major"]
   # The actions of the workflows are pinned to the commit of a release: Dependabot updates the commit and its comment.
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -75,6 +75,11 @@ tests and packs the tagged commit, builds an application from the packages, then
 `production` environment before it pushes them with their symbols. A published version cannot be replaced: the next
 one is `preview.2`. After a stable release, a commit moves `VersionPrefix` to the next version.
 
+The diagnostics stay in `AnalyzerReleases.Unshipped.md` (in `src/MartletUI.Generators`) through the previews, whose
+rules can still change. After a stable release, a commit moves them to `AnalyzerReleases.Shipped.md`, under
+`## Release <version>` with the number alone (RS2007 refuses a suffix such as `preview.1`): the analyzers of Roslyn then
+report a change to a rule that users already have.
+
 Publishing uses [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is
 stored. It needs, once:
 

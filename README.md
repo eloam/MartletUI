@@ -1,6 +1,7 @@
 # Martlet
 
 [![CI](https://github.com/eloam/MartletUI/actions/workflows/ci.yml/badge.svg)](https://github.com/eloam/MartletUI/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/vpre/MartletUI.svg)](https://www.nuget.org/packages/MartletUI)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange.svg)](#martlet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
@@ -60,8 +61,8 @@ public sealed partial class SignUp : Component
 </p>
 
 > [!WARNING]
-> Martlet is **experimental**. The API can change at any time and the packages are not published to
-> NuGet. Do not use it in production yet.
+> Martlet is **experimental**. Its packages are previews: the API can change from one version to the next. Do
+> not use it in production yet.
 
 ## Features
 
@@ -104,9 +105,19 @@ For hot reload, run `dotnet watch --project samples/TodoDemo` and edit any `Body
 
 ### Use it in your app
 
-An application references one package, `MartletUI`: it brings the core (`MartletUI.Core`), the source generators, the
-analyzers and their code fixes, and the build rules. The packages are not on NuGet yet: build them from the repository,
-into a folder that your application uses as a package source.
+An application references one package, [`MartletUI`](https://www.nuget.org/packages/MartletUI): it brings the core
+(`MartletUI.Core`), the source generators, the analyzers and their code fixes, and the build rules. Its versions are
+previews, hence `--prerelease`:
+
+```bash
+dotnet new console -n Counter
+cd Counter
+dotnet add package MartletUI --prerelease
+```
+
+Then replace `Program.cs` with the counter above and run `dotnet run`.
+
+To try a build of the repository instead, pack it into a folder that your application uses as a package source:
 
 ```bash
 dotnet pack Martlet.sln -c Release -o ../martlet-packages
@@ -175,7 +186,7 @@ so they run on any machine.
 
 ## Roadmap
 
-Continuous integration on Windows and Linux, `ScrollView` and virtualized lists, navigation and modal sheets, input
+The sample app run on Windows and Linux, `ScrollView` and virtualized lists, navigation and modal sheets, input
 controls (`Toggle`, `Picker`, `Slider`, multiline text), images, animations, accessibility, then mobile and browser
 hosts. The [roadmap](ROADMAP.md) gives the milestones and what has shipped.
 
