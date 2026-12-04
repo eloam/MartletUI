@@ -22,6 +22,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>ui;declarative;swiftui;compose;avalonia;desktop;cross-platform</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/eloam/MartletUI/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <!-- Debugging: Source Link (built into the SDK) points the symbols to the commit on GitHub, and the symbols go to
          their own package (.snupkg), served by the symbol server of NuGet. -->
     <IncludeSymbols>true</IncludeSymbols>
