@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 using Avalonia.Controls;
-using MartletUI.Panels;
 using MartletUI.Views;
 
 namespace MartletUI.Reconciliation;
@@ -37,9 +36,9 @@ internal static class Placement
             node.Content.Height = double.NaN;
         }
 
-        Flex.SetGrow(root, node.Grow);
-        Flex.SetFillWidth(root, node.FillWidth);
-        Flex.SetFillHeight(root, node.FillHeight);
-        Flex.SetSelfAlign(root, view.SelfAlign);
+        Panels.Flex.SetGrow(root, node.Grow);
+        Panels.Flex.SetFillWidth(root, node.FillWidth);
+        Panels.Flex.SetFillHeight(root, node.FillHeight);
+        Panels.Flex.SetSelfAlign(root, view.SelfAlign);
     }
 }

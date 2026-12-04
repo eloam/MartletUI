@@ -31,6 +31,19 @@ Tests open real Avalonia windows without a screen (Avalonia.Headless) through `M
 type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
 small test components in `Probes/`.
 
+## Dependencies
+
+The versions of the packages that the repository uses are all in [Directory.Packages.props](Directory.Packages.props)
+(central package management): a project references a package without a version. Two rules keep them consistent:
+
+- **Avalonia**: every Avalonia package takes `$(AvaloniaVersion)`. Mixed versions build, but every headless test fails;
+  `PackageTests` reports it. Dependabot updates the Avalonia packages together, in one pull request.
+- **Roslyn**: `$(RoslynVersion)` is the oldest compiler that runs the generators, the analyzers and the code fixes in an
+  application. It is that of the oldest .NET SDK that the framework supports (5.0 for .NET 10.0.100); a newer version
+  turns the generators off for the users of an older SDK (CS9057). Dependabot leaves it alone: raise it by hand,
+  together with the minimum SDK in [tests/PackageConsumer/global.json](tests/PackageConsumer/global.json), with which
+  continuous integration builds an application from the packages.
+
 ## Packages
 
 The repository produces two NuGet packages: `MartletUI` (the runtime, which applications reference) and `MartletUI.Core`

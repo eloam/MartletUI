@@ -1,0 +1,6 @@
+<Project>
+  <!--
+    Empty on purpose, as Directory.Build.props: the application sets the versions of its packages itself, as an
+    application outside the repository; the central versions of the repository do not apply to it.
+  -->
+</Project>

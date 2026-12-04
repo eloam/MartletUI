@@ -65,9 +65,18 @@ jobs:
       - name: Pack
         run: dotnet pack Martlet.sln -c Release -o artifacts/packages -p:VersionSuffix="${{ steps.version.outputs.suffix }}"
 
-      # The same check as continuous integration: an application built from the packages alone.
+      # The same check as continuous integration: an application built from the packages alone, with the oldest SDK that
+      # the framework supports (the global.json of the application).
+      - name: Set up the oldest supported .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: tests/PackageConsumer/global.json
+
       - name: Build an application from the packages
-        run: dotnet build tests/PackageConsumer -p:MartletVersion="${{ steps.version.outputs.version }}"
+        working-directory: tests/PackageConsumer
+        run: |
+          echo "SDK $(dotnet --version)"
+          dotnet build -p:MartletVersion="${{ steps.version.outputs.version }}"
 
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

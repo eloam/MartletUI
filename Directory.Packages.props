@@ -1,0 +1,39 @@
+<Project>
+  <!--
+    Central package management: the version of every package of the repository is set here, once, and the projects
+    reference packages without a version. Two projects can no longer take two versions of one package.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- The packages of Avalonia are built together and must share one version: mixed, NuGet takes the newer core with an
+         older Avalonia.Skia, and every headless test fails (PackageTests). Dependabot updates them as a group. -->
+    <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <!-- The oldest compiler that runs the generators, the analyzers and the code fixes in applications: 5.0 is that of
+         the .NET 10.0.100 SDK, which the framework requires anyway (net10.0). A newer version would turn the generators
+         off for users of an older .NET 10 SDK (CS9057), so Dependabot does not update it. -->
+    <RoslynVersion>5.0.0</RoslynVersion>
+  </PropertyGroup>
+
+  <!-- The framework. -->
+  <ItemGroup>
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- The generators, the analyzers and the code fixes. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
+  </ItemGroup>
+
+  <!-- The tests. -->
+  <ItemGroup>
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

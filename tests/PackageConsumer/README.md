@@ -10,22 +10,28 @@ The project does not belong to `Martlet.sln`, and the settings of the repository
 here, not be rescued by the repository. Its [nuget.config](nuget.config) takes the packages of Martlet from
 `artifacts/packages` only.
 
+It is built with the oldest .NET SDK that the framework supports, set by its [global.json](global.json): the compiler of
+that SDK must run the generators and the analyzers of the packages, which a newer version of Roslyn in them would turn
+off (CS9057). The `dotnet` command chooses the SDK from the `global.json` of the current folder, so build from this folder.
+
 ## Run it locally
 
-From the root of the repository:
+From the root of the repository, pack the framework, then build the application from its folder (the oldest SDK, as
+continuous integration does):
 
 ```bash
 dotnet pack Martlet.sln -c Release -o artifacts/packages
-dotnet build tests/PackageConsumer
-dotnet run --project tests/PackageConsumer
+cd tests/PackageConsumer
+dotnet build
+dotnet run
 ```
 
 NuGet keeps a copy of each version it restores, and a build from source is always `0.1.0-dev`: after a change to the
 framework, restore into an empty folder so that the new packages are used, for example
-`NUGET_PACKAGES=/tmp/martlet-nuget dotnet build tests/PackageConsumer`.
+`NUGET_PACKAGES=/tmp/martlet-nuget dotnet build`.
 
 To check that the analyzers of the packages run, build the code that they must refuse; the build fails with MVU001:
 
 ```bash
-dotnet build tests/PackageConsumer -p:MartletCheckAnalyzers=true
+dotnet build -p:MartletCheckAnalyzers=true
 ```
