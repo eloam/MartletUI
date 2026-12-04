@@ -4,6 +4,10 @@
     snippets compiled in memory for the generators and the analyzer. Avalonia.Headless.XUnit requires xunit v3.
   -->
   <PropertyGroup>
+    <!-- The tests run on every runtime that applications may use: the framework targets .NET 10 (LTS), and runs in
+         .NET 11 applications. The TargetFramework of Directory.Build.props is cleared, or it would win. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>

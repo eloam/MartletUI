@@ -35,3 +35,10 @@ To check that the analyzers of the packages run, build the code that they must r
 ```bash
 dotnet build -p:MartletCheckAnalyzers=true
 ```
+
+The application targets .NET 10. Continuous integration also builds it for .NET 11, with the newest SDK, from the root
+of the repository (which has no `global.json`):
+
+```bash
+dotnet build tests/PackageConsumer -p:MartletTargetFramework=net11.0
+```
