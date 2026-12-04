@@ -4,7 +4,7 @@
 Jetpack Compose, and [Avalonia](https://avaloniaui.net/) renders it with its own controls, the same on Windows, macOS
 and Linux. No XAML, no view models, no bindings to wire: a component is some state and a `Body`.
 
-> Martlet is **experimental**: the API can change in any preview.
+> Martlet is **experimental**: until 1.0, the API can change from one version to the next.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Create a console application, then add the package:
 ```bash
 dotnet new console -n Counter
 cd Counter
-dotnet add package MartletUI --prerelease
+dotnet add package MartletUI
 ```
 
 Replace `Program.cs`:

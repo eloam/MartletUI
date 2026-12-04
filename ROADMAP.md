@@ -32,6 +32,7 @@ Make the framework usable outside this repository.
   ([specification](spec/application-builder.md))
 - [x] Release workflow: a version tag publishes the packages, after an approval, with Trusted Publishing
 - [x] Publish `0.1.0-preview.1` on NuGet
+- [ ] Publish `0.1.0` on NuGet, with its [changelog](CHANGELOG.md)
 
 ### 0.2 — Lists and navigation
 

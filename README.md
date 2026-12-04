@@ -1,7 +1,7 @@
 # Martlet
 
 [![CI](https://github.com/eloam/MartletUI/actions/workflows/ci.yml/badge.svg)](https://github.com/eloam/MartletUI/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/vpre/MartletUI.svg)](https://www.nuget.org/packages/MartletUI)
+[![NuGet](https://img.shields.io/nuget/v/MartletUI.svg)](https://www.nuget.org/packages/MartletUI)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange.svg)](#martlet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
@@ -61,8 +61,8 @@ public sealed partial class SignUp : Component
 </p>
 
 > [!WARNING]
-> Martlet is **experimental**. Its packages are previews: the API can change from one version to the next. Do
-> not use it in production yet.
+> Martlet is **experimental**. Until 1.0, the API can change from one version to the next. Do not use it in
+> production yet.
 
 ## Features
 
@@ -106,13 +106,12 @@ For hot reload, run `dotnet watch --project samples/TodoDemo` and edit any `Body
 ### Use it in your app
 
 An application references one package, [`MartletUI`](https://www.nuget.org/packages/MartletUI): it brings the core
-(`MartletUI.Core`), the source generators, the analyzers and their code fixes, and the build rules. Its versions are
-previews, hence `--prerelease`:
+(`MartletUI.Core`), the source generators, the analyzers and their code fixes, and the build rules:
 
 ```bash
 dotnet new console -n Counter
 cd Counter
-dotnet add package MartletUI --prerelease
+dotnet add package MartletUI
 ```
 
 Then replace `Program.cs` with the counter above and run `dotnet run`.
@@ -129,8 +128,8 @@ dotnet nuget add source ../martlet-packages --name martlet --configfile nuget.co
 dotnet add package MartletUI --prerelease
 ```
 
-A build from source is version `0.1.0-dev`. NuGet keeps a copy of each version it restores: to try a new build of the
-same version, clear that copy first (`dotnet nuget locals global-packages --clear`).
+A build from source is version `0.1.0-dev`, a prerelease, hence `--prerelease`. NuGet keeps a copy of each version it
+restores: to try a new build of the same version, clear that copy first (`dotnet nuget locals global-packages --clear`).
 
 To debug the framework itself, reference the projects from source instead. The generators and the code fixes are
 added as analyzers, and the build rules of the packages are imported (they allow the code that the generator writes for
@@ -188,7 +187,7 @@ so they run on any machine.
 
 `ScrollView` and virtualized lists, navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`,
 multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
-milestones and what has shipped.
+milestones and what has shipped, and the [changelog](CHANGELOG.md) the changes of each version.
 
 ## Contributing
 

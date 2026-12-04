@@ -19,4 +19,4 @@ public sealed partial class Greeting : Component
 }
 ```
 
-> Martlet is **experimental**: the API can change in any preview.
+> Martlet is **experimental**: until 1.0, the API can change from one version to the next.

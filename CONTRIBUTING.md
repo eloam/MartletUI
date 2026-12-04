@@ -69,20 +69,26 @@ integration builds it on every pull request, so a package that misses a generato
 A version tag publishes the packages to nuget.org ([release.yml](.github/workflows/release.yml)):
 
 ```bash
-git tag v0.1.0-preview.1
-git push origin v0.1.0-preview.1
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 The tag gives the version: its number must be the `VersionPrefix` of `src/Directory.Build.props` (the workflow stops
-otherwise), and what follows the dash is the suffix (`v0.1.0` publishes the stable `0.1.0`). The workflow builds,
-tests and packs the tagged commit, builds an application from the packages, then waits for an approval of the
-`production` environment before it pushes them with their symbols. A published version cannot be replaced: the next
-one is `preview.2`. After a stable release, a commit moves `VersionPrefix` to the next version.
+otherwise), and what follows the dash is the suffix (`v0.1.0-preview.1` publishes the preview `0.1.0-preview.1`,
+`v0.1.0` the stable `0.1.0`). The workflow builds, tests and packs the tagged commit, builds an application from the
+packages, then waits for an approval of the `production` environment before it pushes them with their symbols. A
+published version cannot be replaced: a fix is a new version.
 
-The diagnostics stay in `AnalyzerReleases.Unshipped.md` (in `src/MartletUI.Generators`) through the previews, whose
-rules can still change. After a stable release, a commit moves them to `AnalyzerReleases.Shipped.md`, under
-`## Release <version>` with the number alone (RS2007 refuses a suffix such as `preview.1`): the analyzers of Roslyn then
-report a change to a rule that users already have.
+Before the tag, a pull request prepares the release:
+
+- [CHANGELOG.md](CHANGELOG.md) gets the section of the version, with its date, its changes and its known limitations;
+  the packages link to it (`PackageReleaseNotes`).
+- For a stable version, the diagnostics move from `AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md` (in
+  `src/MartletUI.Generators`), under `## Release <version>` with the number alone (RS2007 refuses a suffix such as
+  `preview.1`): the analyzers of Roslyn then report a later change to a rule that users already have. Previews leave
+  them in `Unshipped.md`, as their rules can still change.
+
+After the release, a commit moves `VersionPrefix` to the next version.
 
 Publishing uses [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is
 stored. It needs, once:
