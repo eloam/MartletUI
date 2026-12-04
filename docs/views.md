@@ -145,6 +145,12 @@ public sealed record Contact(int Id, string Name) : IIdentifiable<int>;
 ForEach(contacts, c => Text(c.Name))   // keyed by c.Id, even when the records are rebuilt on every update
 ```
 
+A key function and an identifier must be unique: two rows with the same key are an error, and the list shows its
+previous content (its error, in Debug). The item itself may repeat: two equal strings, the same object twice, or
+structures without `ToString` (whose text is the name of their type) take their places by their rank. Give an
+identifier to items that are rebuilt on every update, such as records changed with `with` or data loaded again, so
+that their rows keep their controls.
+
 A row edits an item of a list of values (strings, numbers) through `Bind`, like `ForEach($tags)` in SwiftUI. Each
 row gets a `Binding<T>` to its item, keyed by its index:
 

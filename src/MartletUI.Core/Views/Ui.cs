@@ -242,10 +242,10 @@ public static class Ui
     /// <param name="row">The function that builds the view of an item.</param>
     /// <param name="key">The function that identifies an item, to keep focus and hover when the list changes; by
     /// default, the <see cref="IIdentifiable{TId}.Id"/> of an item that implements <see cref="IIdentifiable{TId}"/>,
-    /// otherwise the item itself.</param>
+    /// otherwise the item itself, its value or its instance, which two items may share.</param>
     /// <returns>The group of item views.</returns>
     public static GroupView ForEach<T>(IEnumerable<T> items, Func<T, View> row, Func<T, object>? key = null) =>
-        new([.. items.Select(item => new ScopeView(() => row(item)) { Key = KeyOf(item, key) })]);
+        new([.. items.Select(item => Row(item, key, () => row(item)))]);
 
     /// <summary>
     /// Creates the views of each item from a block, each row re-evaluated on its own, as <c>ForEach</c> in SwiftUI.
@@ -271,7 +271,7 @@ public static class Ui
     /// <returns>The group of item views.</returns>
     public static GroupView ForEach<T>(IEnumerable<T> items, [ViewBuilder] Action<T> row, Func<T, object>? key = null) =>
         new([.. items.Select(item =>
-            new ScopeView(() => new GroupView(Flatten(ViewCollector.Collect(row, () => row(item))))) { Key = KeyOf(item, key) })]);
+            Row(item, key, () => new GroupView(Flatten(ViewCollector.Collect(row, () => row(item))))))]);
 
     /// <summary>
     /// Creates a block re-evaluated on its own when the state it reads changes, without creating a component.
@@ -388,25 +388,33 @@ public static class Ui
     private static View[] MenuEntries(IEnumerable<View?> items) =>
         [.. Flatten(items).SelectMany(v => v is ScopeView scope ? Flatten([scope.Build()]) : [v])];
 
-    private static string? KeyOf<T>(T item, Func<T, object>? key)
+    // A row of ForEach. The key given to ForEach and the identifier of an item are keys: two rows that share one fail the
+    // list, as two siblings with the same key do. Without them, the item identifies its row, but equal items may repeat:
+    // the identity of a row falls back to its rank when another row of the container already has it.
+    private static ScopeView Row<T>(T item, Func<T, object>? key, Func<View> build)
     {
         if (key is not null)
         {
-            return key(item)?.ToString();
+            return new ScopeView(build) { Key = key(item)?.ToString() };
         }
 
+        if (item is IIdentifiable identifiable)
+        {
+            return new ScopeView(build) { Key = identifiable.Key.ToString() };
+        }
+
+        return new ScopeView(build) { ItemIdentity = IdentityOf(item) };
+    }
+
+    private static string? IdentityOf<T>(T item)
+    {
         if (item is null)
         {
             return null;
         }
 
-        if (item is IIdentifiable identifiable)
-        {
-            return identifiable.Key.ToString();
-        }
-
-        // A binding (ForEach(Tags.Bind, …)) is a new value on every update: its row is keyed by what it binds, an item
-        // of a list by its index. A computed binding binds nothing: its row keeps its place by its rank.
+        // A binding (ForEach(Tags.Bind, …)) is a new value on every update: its row is identified by what it binds, an
+        // item of a list by its index. A computed binding binds nothing: its row keeps its place by its rank.
         if (item is IBinding binding)
         {
             return binding.Target is { } target ? $"{ReferenceKeys.Of(target.Owner)}.{target.Property}" : null;

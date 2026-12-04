@@ -41,21 +41,21 @@ public class ItemBindingTests
         t.Settle();
         Assert.Equal(["rouge", "vert", "bleu"], Fields(t).Select(field => field.Text));
 
-        // The rows are keyed by index: the first row now shows the item that moved up.
+        // The rows are identified by their index: the first row now shows the item that moved up.
         probe.Tags.RemoveAt(0);
         t.Settle();
         Assert.Equal(["vert", "bleu"], Fields(t).Select(field => field.Text));
     }
 
     [Fact]
-    public void The_rows_of_item_bindings_are_keyed_by_their_list_and_their_index()
+    public void The_rows_of_item_bindings_are_identified_by_their_list_and_their_index()
     {
         StateList<string> tags = ["rouge", "vert"];
         StateList<string> others = ["rouge"];
 
-        string?[] first = Keys(Ui.ForEach(tags.Bind, tag => Ui.Text(tag.Value)));
-        string?[] again = Keys(Ui.ForEach(tags.Bind, tag => Ui.Text(tag.Value)));
-        string?[] other = Keys(Ui.ForEach(others.Bind, tag => Ui.Text(tag.Value)));
+        string?[] first = Identities(Ui.ForEach(tags.Bind, tag => Ui.Text(tag.Value)));
+        string?[] again = Identities(Ui.ForEach(tags.Bind, tag => Ui.Text(tag.Value)));
+        string?[] other = Identities(Ui.ForEach(others.Bind, tag => Ui.Text(tag.Value)));
 
         Assert.Equal(first, again);
         Assert.Equal(2, first.Distinct().Count());
@@ -76,5 +76,6 @@ public class ItemBindingTests
 
     private static TextBox[] Fields(MartletTestHost t) => [.. t.Controls.OfType<TextBox>()];
 
-    private static string?[] Keys(GroupView rows) => [.. rows.Children.Select(row => row.Key)];
+    private static string?[] Identities(GroupView rows) =>
+        [.. rows.Children.Cast<ScopeView>().Select(row => row.ItemIdentity)];
 }
