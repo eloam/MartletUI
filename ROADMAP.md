@@ -9,8 +9,9 @@ change with feedback, and items may move between milestones or be dropped. Large
 ## Current status
 
 Martlet is **experimental**. The core programming model is in place (components, `[State]`, view builder
-blocks, fine-grained updates, themes, analyzers), but no package is published yet and the framework has only been run on
-macOS. The milestones below lead to a first preview, then to a stable 1.0.
+blocks, fine-grained updates, themes, analyzers), and a first preview, `0.1.0-preview.1`, is published on
+[NuGet](https://www.nuget.org/packages/MartletUI). The sample app has only been run on macOS; the tests also run on
+Windows and Linux. The milestones below lead to a stable 1.0.
 
 ## Milestones
 
@@ -27,7 +28,7 @@ Make the framework usable outside this repository.
   (`app.Services`) and an error handler (`app.OnError`), instead of `WindowOptions`
   ([specification](spec/application-builder.md))
 - [x] Release workflow: a version tag publishes the packages, after an approval, with Trusted Publishing
-- [ ] Publish `0.1.0-preview.1` on NuGet
+- [x] Publish `0.1.0-preview.1` on NuGet
 
 ### 0.2 — Lists and navigation
 
