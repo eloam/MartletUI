@@ -10,8 +10,8 @@ change with feedback, and items may move between milestones or be dropped. Large
 
 Martlet is **experimental**. The core programming model is in place (components, `[State]`, view builder
 blocks, fine-grained updates, themes, analyzers), and a first preview, `0.1.0-preview.1`, is published on
-[NuGet](https://www.nuget.org/packages/MartletUI). The sample app has only been run on macOS; the tests also run on
-Windows and Linux. The milestones below lead to a stable 1.0.
+[NuGet](https://www.nuget.org/packages/MartletUI). Continuous integration runs the tests and the sample app on
+macOS, Windows and Linux. The milestones below lead to a stable 1.0.
 
 ## Milestones
 
@@ -20,10 +20,13 @@ Windows and Linux. The milestones below lead to a stable 1.0.
 Make the framework usable outside this repository.
 
 - [x] Continuous integration on macOS, Windows and Linux, running the headless tests on every pull request
-- [ ] Run and verify the sample app on Windows and Linux
+- [x] Run and verify the sample app on Windows and Linux: continuous integration runs it in a real window of each
+  platform ([tests/MartletUI.Smoke](tests/MartletUI.Smoke/README.md))
 - [x] NuGet packages: `MartletUI`, `MartletUI.Core` (with the generators, analyzers and code fixes), validated and
   checked in continuous integration by an application built from them
-- [ ] Measure the memory of the engine (the idle CPU usage is explained: the blinking caret of a focused field)
+- [x] Measure the memory of the engine: the sample app uses 6 MiB of managed heap and about 185 MiB of working set on
+  macOS, and continuous integration fails if an update leaks (the idle CPU usage is explained: the blinking caret of a
+  focused field)
 - [x] Application builder: `MartletApp.Run<App>(app => { … })` with the window settings, dependency injection
   (`app.Services`) and an error handler (`app.OnError`), instead of `WindowOptions`
   ([specification](spec/application-builder.md))
