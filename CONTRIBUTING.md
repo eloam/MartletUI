@@ -10,7 +10,9 @@ version (`dotnet --version`), a minimal component that reproduces the problem, a
 
 ## Building and testing
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and the .NET 10 runtime (the .NET 10 SDK includes
+it). The packages target .NET 10, the oldest runtime that they support, and the tests run on .NET 10 and .NET 11. The
+sample app alone builds with the .NET 10 SDK.
 
 ```bash
 dotnet build Martlet.sln
@@ -22,8 +24,8 @@ If the sample app is running (for example in a debugger) and locks the output fi
 `--artifacts-path <temporary folder>`.
 
 Continuous integration ([ci.yml](.github/workflows/ci.yml)) builds and tests every pull request on macOS, Windows
-and Linux, with every warning as an error (the sample included), checks the code style, and builds an application from
-the packages.
+and Linux, with every warning as an error (the sample included), runs the tests on .NET 10 and .NET 11, checks the
+code style, and builds an application from the packages, for .NET 10 with the oldest supported SDK and for .NET 11.
 
 ## Tests
 

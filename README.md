@@ -180,9 +180,9 @@ dotnet build Martlet.sln
 dotnet test Martlet.sln
 ```
 
-The build treats every warning of the framework and its tests as an error (the samples keep them as warnings, so that
-they can be edited freely). Tests open real Avalonia windows without a screen (Avalonia.Headless),
-so they run on any machine.
+The tests run on .NET 10 and .NET 11: building the solution needs the .NET 11 SDK and the .NET 10 runtime. The build
+treats every warning of the framework and its tests as an error (the samples keep them as warnings, so that they can be
+edited freely). Tests open real Avalonia windows without a screen (Avalonia.Headless), so they run on any machine.
 
 ## Roadmap
 
