@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The sample app in a real window of the platform (Win32, Cocoa, X11), driven from another thread: it checks that the
+    window appears and updates, saves an image of it, and measures the memory of the process. Continuous integration
+    runs it on Windows, macOS and Linux (see README.md). It needs a screen, so it is not a test of dotnet test.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\TodoDemo\TodoDemo.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,6 @@
 # Builds the solution and runs the tests on macOS, Windows and Linux, on every push to main and every pull request.
-# The tests open real Avalonia windows without a screen (Avalonia.Headless), so no display server is needed.
+# The tests open Avalonia windows without a screen (Avalonia.Headless); the sample app then runs in a real window of
+# each platform (tests/MartletUI.Smoke), on a virtual screen on Linux.
 name: CI
 
 on:
@@ -58,6 +59,28 @@ jobs:
 
       - name: Test
         run: dotnet test Martlet.sln --no-build --logger trx --results-directory TestResults
+
+      # The sample app in a real window of the platform (tests/MartletUI.Smoke): it must appear, draw its content and
+      # update after clicks; its memory goes to the summary of the job. The Linux runner has no screen: a virtual X
+      # server (Xvfb) stands in for one, with the libraries that Avalonia loads on X11.
+      - name: Install a virtual screen
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libice6 libsm6 libfontconfig1
+
+      - name: Run the sample app
+        shell: bash
+        timeout-minutes: 5
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} dotnet run --project tests/MartletUI.Smoke --no-build -- "$RUNNER_TEMP/sample-app"
+
+      # The image of the window and the memory report, to look at what each platform draws.
+      - name: Upload the sample app run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sample-app-${{ matrix.os }}
+          path: ${{ runner.temp }}/sample-app
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload the test results
         if: failure()

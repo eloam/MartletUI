@@ -31,6 +31,10 @@ Tests open real Avalonia windows without a screen (Avalonia.Headless) through `M
 type through the platform input, and read texts, bounds and pixels. Put each topic in its own `*Tests.cs` file and the
 small test components in `Probes/`.
 
+[tests/MartletUI.Smoke](tests/MartletUI.Smoke/README.md) runs the sample app in a real window of the platform: it
+checks that the window draws and updates, and fails if an update leaks memory. It needs a screen, so it does not run
+with `dotnet test`; continuous integration runs it on macOS, Windows and Linux.
+
 ## Dependencies
 
 The versions of the packages that the repository uses are all in [Directory.Packages.props](Directory.Packages.props)

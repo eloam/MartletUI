@@ -186,9 +186,9 @@ so they run on any machine.
 
 ## Roadmap
 
-The sample app run on Windows and Linux, `ScrollView` and virtualized lists, navigation and modal sheets, input
-controls (`Toggle`, `Picker`, `Slider`, multiline text), images, animations, accessibility, then mobile and browser
-hosts. The [roadmap](ROADMAP.md) gives the milestones and what has shipped.
+`ScrollView` and virtualized lists, navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`,
+multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
+milestones and what has shipped.
 
 ## Contributing
 
