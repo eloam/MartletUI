@@ -84,20 +84,32 @@ jobs:
       # MartletUI and MartletUI.Core, with the generators, the analyzers and the code fixes embedded in the core; the
       # package validation runs here.
       - name: Pack
-        run: dotnet pack Martlet.sln -c Release -o artifacts/packages
-
-      # An application outside the solution, built from the packages alone: implicit usings, [State], bindings, view
-      # builder blocks and dependency injection must work with nothing but a reference to MartletUI.
-      - name: Build an application from the packages
         run: |
+          dotnet pack Martlet.sln -c Release -o artifacts/packages
           version=$(dotnet msbuild src/MartletUI/MartletUI.csproj -getProperty:PackageVersion)
           echo "MARTLET_VERSION=$version" >> "$GITHUB_ENV"
-          dotnet build tests/PackageConsumer -p:MartletVersion="$version"
+
+      # The application is built with the oldest SDK that the framework supports (its global.json), whose compiler must
+      # run the generators and the analyzers of the packages: a newer Roslyn in them turns them off there (CS9057).
+      - name: Set up the oldest supported .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: tests/PackageConsumer/global.json
+
+      # An application outside the solution, built from the packages alone: implicit usings, [State], bindings, view
+      # builder blocks and dependency injection must work with nothing but a reference to MartletUI. The SDK is chosen
+      # by the global.json of the working directory.
+      - name: Build an application from the packages
+        working-directory: tests/PackageConsumer
+        run: |
+          echo "SDK $(dotnet --version)"
+          dotnet build -p:MartletVersion="$MARTLET_VERSION"
 
       # The analyzers of the package run in that application: a state property that is not partial is an error.
       - name: Check the analyzers of the packages
+        working-directory: tests/PackageConsumer
         run: |
-          if dotnet build tests/PackageConsumer -p:MartletVersion="$MARTLET_VERSION" -p:MartletCheckAnalyzers=true > analyzers.log; then
+          if dotnet build -p:MartletVersion="$MARTLET_VERSION" -p:MartletCheckAnalyzers=true > analyzers.log; then
             echo "::error::The build should have failed with MVU001."
             exit 1
           fi

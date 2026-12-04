@@ -9,9 +9,24 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
-    # The packages of the framework itself, which tests/PackageConsumer takes from the folder of dotnet pack.
+    # The versions are in Directory.Packages.props. The packages of a family are updated together, in one pull request:
+    # Avalonia must keep one version for all its packages.
+    groups:
+      avalonia:
+        patterns:
+          - "Avalonia*"
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+      xunit:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
     ignore:
+      # The packages of the framework itself, which tests/PackageConsumer takes from the folder of dotnet pack.
       - dependency-name: "MartletUI*"
+      # The oldest compiler that runs the generators in applications: raised by hand, with the minimum .NET SDK.
+      - dependency-name: "Microsoft.CodeAnalysis*"
   # The actions of the workflows are pinned to the commit of a release: Dependabot updates the commit and its comment.
   - package-ecosystem: "github-actions"
     directory: "/"
