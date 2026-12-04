@@ -26,7 +26,7 @@ dotnet build
 dotnet run
 ```
 
-NuGet keeps a copy of each version it restores, and a build from source is always `0.1.0-dev`: after a change to the
+NuGet keeps a copy of each version it restores, and a build from source is always `0.2.0-dev`: after a change to the
 framework, restore into an empty folder so that the new packages are used, for example
 `NUGET_PACKAGES=/tmp/martlet-nuget dotnet build`.
 

@@ -9,9 +9,9 @@ change with feedback, and items may move between milestones or be dropped. Large
 ## Current status
 
 Martlet is **experimental**. The core programming model is in place (components, `[State]`, view builder
-blocks, fine-grained updates, themes, analyzers), and a first preview, `0.1.0-preview.1`, is published on
-[NuGet](https://www.nuget.org/packages/MartletUI). Continuous integration runs the tests and the sample app on
-macOS, Windows and Linux. The milestones below lead to a stable 1.0.
+blocks, fine-grained updates, themes, analyzers), and its first version, `0.1.0`, is published on
+[NuGet](https://www.nuget.org/packages/MartletUI) ([changelog](CHANGELOG.md)). Continuous integration runs the tests and
+the sample app on macOS, Windows and Linux. The milestones below lead to a stable 1.0.
 
 ## Milestones
 
@@ -32,7 +32,7 @@ Make the framework usable outside this repository.
   ([specification](spec/application-builder.md))
 - [x] Release workflow: a version tag publishes the packages, after an approval, with Trusted Publishing
 - [x] Publish `0.1.0-preview.1` on NuGet
-- [ ] Publish `0.1.0` on NuGet, with its [changelog](CHANGELOG.md)
+- [x] Publish `0.1.0` on NuGet, with its [changelog](CHANGELOG.md)
 
 ### 0.2 — Lists and navigation
 
@@ -80,6 +80,10 @@ Ideas that need a specification or a spike before they are scheduled.
 Recent work, newest first. See the [commit history](https://github.com/eloam/MartletUI/commits/main) for
 details.
 
+- [x] `0.1.0`, the first version on NuGet; packing now fails on a breaking change to the API that is not declared
+- [x] The sample app runs in a real window on macOS, Windows and Linux in continuous integration, which fails if an
+  update leaks memory
+- [x] The tests run on .NET 11 as well as .NET 10
 - [x] Release workflow: `git tag v0.1.0-preview.1` publishes the packages, with Trusted Publishing
 - [x] NuGet packages, checked by an application built from them on every pull request
 - [x] Application builder: `MartletApp.Run<App>(app => { … })`, with dependency injection and an error handler
