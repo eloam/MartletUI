@@ -258,6 +258,72 @@ public class GeneratorTests
             }
             """));
 
+    [Theory]
+    [InlineData("Text(Bind.Count.ToString())", "Bind.Count", "Count")]
+    [InlineData("Text($\"Count: {Bind.Count}\")", "Bind.Count", "Count")]
+    [InlineData("Text(\"Count: \" + Bind.Count)", "Bind.Count", "Count")]
+    [InlineData("Text($\"{todo.Bind.Done}\")", "todo.Bind.Done", "todo.Done")]
+    [InlineData("Text($\"{count}\")", "count", "count.Value")]
+    public void Binding_converted_to_text_is_reported_with_what_to_read(string view, string binding, string read)
+    {
+        // The binding shows the name of its type (Binding`1[System.Int32]), not the value of the state. The compiler may
+        // add CS8604: the ToString of a structure is declared as returning a string that can be null.
+        Diagnostic diagnostic = Assert.Single(Compile($$"""
+            public partial class Todo { [State] public partial bool Done { get; set; } }
+            public partial class Counter : Component
+            {
+                private readonly Todo todo = new();
+                [State] partial int Count { get; set; }
+                public override View Body
+                {
+                    get
+                    {
+                        Binding<int> count = Bind.Count;
+                        return VStack({{view}}, Button("+", () => count.Set(count.Value + 1)));
+                    }
+                }
+            }
+            """), d => d.Id != "CS8604");
+
+        Assert.Equal("MVU019", diagnostic.Id);
+        Assert.Equal(
+            $"Binding '{binding}' is converted to text, which shows the name of its type; use '{read}' to read its value",
+            diagnostic.GetMessage(CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Binding_appended_to_a_string_is_reported() =>
+        Assert.Contains("MVU019", Ids("""
+            public partial class Counter : Component
+            {
+                [State] partial int Count { get; set; }
+                public override View Body => Text(Describe());
+                private string Describe()
+                {
+                    string text = "Count: ";
+                    text += Bind.Count;
+                    return text;
+                }
+            }
+            """));
+
+    [Fact]
+    public void Value_of_a_state_or_of_a_binding_converted_to_text_is_not_reported() =>
+        Assert.Empty(Ids("""
+            public partial class Counter : Component
+            {
+                [State] partial int Count { get; set; }
+                [State] partial string Name { get; set; } = "";
+                public override View Body => VStack(
+                    Text(Count.ToString()),
+                    Text($"{Count}"),
+                    Text("Count: " + Count),
+                    Text(Bind.Count.Value.ToString()),
+                    Text($"{Bind.Count.Value}"),
+                    TextField(Bind.Name));
+            }
+            """));
+
     [Fact]
     public void View_created_as_a_statement_is_reported_with_what_to_write()
     {
