@@ -11,7 +11,8 @@ namespace MartletUI.Panels;
 /// </summary>
 /// <remarks>
 /// Each child takes its natural size on the axis of the stack; the remaining space goes to the children that stretch
-/// (<c>Spacer()</c>, <c>.Grow()</c>, <c>.FillWidth()</c>) in proportion to their share. On the other axis, a child is
+/// (<c>Spacer()</c>, <c>.Grow()</c>, <c>.FillWidth()</c>) in proportion to their share. A child that stretches is
+/// measured with its share of that space, so it does not ask for more. On the other axis, a child is
 /// aligned (start, center, end) or stretched. The wrapper that the reconciler places around the panel draws its
 /// background, border, corners and padding.
 /// </remarks>
@@ -78,31 +79,53 @@ internal sealed class FlexStack : Panel
     /// Measures the stack: the sum of the children on the axis of the stack, plus the spacing, and the largest child on
     /// the other axis.
     /// </summary>
+    /// <remarks>
+    /// A child that does not stretch is measured with an unbounded length: it gives its natural size. A child that
+    /// stretches is measured with its share of the length left by the others, as SwiftUI offers the remaining space to
+    /// flexible views: a scroll view learns the height it can show, and a text is cut short instead of overflowing.
+    /// When the length of the stack is unbounded, so is that share.
+    /// </remarks>
     /// <param name="availableSize">The space available to the stack.</param>
     /// <returns>The natural size of the stack.</returns>
     protected override Size MeasureOverride(Size availableSize)
     {
-        // Each child gives its natural size on the axis of the stack; on the other axis, it knows the space offered.
-        Size offered = Vertical
-            ? new Size(availableSize.Width, double.PositiveInfinity)
-            : new Size(double.PositiveInfinity, availableSize.Height);
+        double crossAvailable = CrossOf(availableSize);
+        Size natural = SizeOf(double.PositiveInfinity, crossAvailable);
 
         double main = 0;
         double cross = 0;
+        double growSum = 0;
+        int shown = 0;
         foreach (Control child in Shown)
         {
-            child.Measure(offered);
+            shown++;
+            if (GrowOf(child) is > 0 and var grow)
+            {
+                growSum += grow;
+                continue;
+            }
+
+            child.Measure(natural);
             main += MainOf(child.DesiredSize);
             cross = Math.Max(cross, CrossOf(child.DesiredSize));
         }
 
-        int shown = Shown.Count();
-        if (shown > 1)
+        double spacing = Spacing * Math.Max(0, shown - 1);
+        if (growSum > 0)
         {
-            main += Spacing * (shown - 1);
+            double remaining = Math.Max(0, MainOf(availableSize) - main - spacing);
+            foreach (Control child in Shown)
+            {
+                if (GrowOf(child) is > 0 and var grow)
+                {
+                    child.Measure(SizeOf(remaining * grow / growSum, crossAvailable));
+                    main += MainOf(child.DesiredSize);
+                    cross = Math.Max(cross, CrossOf(child.DesiredSize));
+                }
+            }
         }
 
-        return Vertical ? new Size(cross, main) : new Size(main, cross);
+        return SizeOf(main + spacing, cross);
     }
 
     /// <inheritdoc/>
@@ -146,6 +169,8 @@ internal sealed class FlexStack : Panel
     private double MainOf(Size size) => Vertical ? size.Height : size.Width;
 
     private double CrossOf(Size size) => Vertical ? size.Width : size.Height;
+
+    private Size SizeOf(double main, double cross) => Vertical ? new Size(cross, main) : new Size(main, cross);
 
     // A child that fills the axis of the stack without a declared share receives one.
     private double GrowOf(Control child)

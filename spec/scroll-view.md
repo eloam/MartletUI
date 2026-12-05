@@ -106,8 +106,8 @@ radius, and whether the bars hide when the pointer leaves. Our structure-only `C
 
 Each step is its own change, with its tests, and updates the sample app, `docs/` and the README:
 
-1. **Layout**: a bounded stack measures its growing children with their share. Tests: the bounds of a growing child,
-   and every existing layout test.
+1. **Layout** (done on 2026-12-05): a bounded stack measures its growing children with their share. Tests: the
+   bounds of a growing child, and every existing layout test.
 2. **`ScrollView`**, with arguments and a block (the generator intercepts its blocks), the axis, and the scroll
    bars from `ScrollBarTheme`. Tests: extent, scrolling, theme values, pixels. The sample app's content scrolls.
 3. **Lazy `ForEach` and `List`**, with `.Spacing`. Tests: the spike's (rows built, scrolling, a change in one row, an

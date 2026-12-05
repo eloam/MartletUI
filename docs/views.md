@@ -33,7 +33,12 @@ ZStack(Icon(), Badge()).Alignment(Alignment.TopRight)
 ```
 
 The rules are SwiftUI's: children take their natural size, `Spacer` and `.Grow(n)` share the remaining space in
-proportion, and an explicit `.Width(…)` wins over flexible children.
+proportion, and an explicit `.Width(…)` wins over flexible children. A child that stretches never asks for more than its
+share: a long text that grows is cut short with an ellipsis instead of overflowing.
+
+```csharp
+HStack(Checkbox(todo.Bind.Done), Text(todo.Title).Grow())   // a long title ends with "…" at the edge of the row
+```
 
 ## Blocks
 
