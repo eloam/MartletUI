@@ -7,8 +7,11 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Input.GestureRecognizers;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Styling;
 
 namespace MartletUI.Widgets;
@@ -19,15 +22,24 @@ namespace MartletUI.Widgets;
 /// <remarks>
 /// There is no color and no dimension here: the adapter of each control sets them from the resolved theme of its branch,
 /// state by state (rest, hover, pressed, focus). The Fluent theme of Avalonia only serves the infrastructure (the window,
-/// scrolling inside a field).
+/// the menus once open).
 /// </remarks>
 internal static class MartletThemes
 {
-    // The names of the template parts that the Avalonia base classes look up (Button, TextBox), and of the frame.
+    // The names of the template parts that the Avalonia base classes look up (Button, TextBox, ScrollViewer, ScrollBar), and
+    // of the frame.
     private const string ContentPresenterPart = "PART_ContentPresenter";
     private const string ScrollViewerPart = "PART_ScrollViewer";
     private const string TextPresenterPart = "PART_TextPresenter";
     private const string FramePart = "PART_Frame";
+    private const string PageUpButtonPart = "PART_PageUpButton";
+    private const string PageDownButtonPart = "PART_PageDownButton";
+
+    // A vertical track runs from top to bottom, the reverse of its default direction.
+    private static readonly FuncValueConverter<Orientation, bool> s_isVertical = new(orientation => orientation == Orientation.Vertical);
+
+    // The content spans the row and the column of the bars while they hide and float over it.
+    private static readonly FuncValueConverter<bool, int> s_spanUnderBars = new(autoHide => autoHide ? 2 : 1);
 
     /// <summary>
     /// Gets the look of a button: background, border and label on a single presenter.
@@ -115,9 +127,133 @@ internal static class MartletThemes
         },
     };
 
-    // The editing area of a field: the text (bound to the field) and the placeholder, scrolling without scroll bars.
-    private static ScrollViewer EditingArea(INameScope scope) => Named(scope, ScrollViewerPart, new ScrollViewer
+    /// <summary>
+    /// Gets the look of a scroll viewer: the content, and our scroll bars below it and on its right.
+    /// </summary>
+    /// <remarks>
+    /// The structure follows the template of the <see cref="Avalonia.Controls.ScrollViewer"/> of Avalonia 12 (Fluent
+    /// theme): the base class finds the presenter and the bars through their names. While the bars hide
+    /// (<see cref="Avalonia.Controls.ScrollViewer.AllowAutoHide"/>), the content spans their row and column, and they
+    /// float over it.
+    /// </remarks>
+    public static ControlTheme ScrollViewer { get; } = new(typeof(Avalonia.Controls.ScrollViewer))
     {
+        Setters =
+        {
+            // Transparent rather than empty, so that the wheel scrolls over the gaps between the children.
+            new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Avalonia.Controls.ScrollViewer>((_, scope) =>
+                new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                    RowDefinitions = new RowDefinitions("*,Auto"),
+                    Children =
+                    {
+                        ScrollContent(scope),
+                        Named(scope, MartletScrollView.HorizontalScrollBarPart, new MartletScrollBar { Orientation = Orientation.Horizontal })
+                            .InCell(row: 1, column: 0),
+                        Named(scope, MartletScrollView.VerticalScrollBarPart, new MartletScrollBar { Orientation = Orientation.Vertical })
+                            .InCell(row: 0, column: 1),
+                    },
+                })),
+        },
+    };
+
+    /// <summary>
+    /// Gets the look of a scroll bar: the track, with the thumb and the areas that scroll by a page on each side of it.
+    /// </summary>
+    /// <remarks>
+    /// The bar has no line buttons. The base class finds the page areas through their names; the bar finds the track and
+    /// the thumb to draw them (see <see cref="MartletScrollBar"/>).
+    /// </remarks>
+    public static ControlTheme ScrollBar { get; } = new(typeof(MartletScrollBar))
+    {
+        Setters =
+        {
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletScrollBar>((_, scope) =>
+                Named(scope, MartletScrollBar.BackgroundPart, new Border
+                {
+                    Child = new Track
+                    {
+                        Thumb = Named(scope, MartletScrollBar.ThumbPart, new Thumb { Theme = ScrollThumb }),
+                        DecreaseButton = Named(scope, PageUpButtonPart, new RepeatButton { Theme = ScrollPage }),
+                        IncreaseButton = Named(scope, PageDownButtonPart, new RepeatButton { Theme = ScrollPage }),
+                    }
+                    .Bound(Track.MinimumProperty, RangeBase.MinimumProperty)
+                    .Bound(Track.MaximumProperty, RangeBase.MaximumProperty)
+                    .Bound(Track.ValueProperty, RangeBase.ValueProperty, BindingMode.TwoWay)
+                    .Bound(Track.ViewportSizeProperty, Avalonia.Controls.Primitives.ScrollBar.ViewportSizeProperty)
+                    .Bound(Track.OrientationProperty, Avalonia.Controls.Primitives.ScrollBar.OrientationProperty)
+                    .Bound(Track.DeferThumbDragProperty, Avalonia.Controls.ScrollViewer.IsDeferredScrollingEnabledProperty)
+                    .Bound(Track.IsDirectionReversedProperty, Avalonia.Controls.Primitives.ScrollBar.OrientationProperty, converter: s_isVertical),
+                }))),
+        },
+    };
+
+    // The thumb of a scroll bar: a rounded surface, whose color the bar sets for its state.
+    private static ControlTheme ScrollThumb { get; } = new(typeof(Thumb))
+    {
+        Setters =
+        {
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Thumb>((_, _) => new Border()
+                .Bound(Border.BackgroundProperty, TemplatedControl.BackgroundProperty)
+                .Bound(Border.CornerRadiusProperty, TemplatedControl.CornerRadiusProperty))),
+        },
+    };
+
+    // An area of the track that scrolls by a page when pressed: invisible, but transparent rather than empty, so that it
+    // receives the pointer.
+    private static ControlTheme ScrollPage { get; } = new(typeof(RepeatButton))
+    {
+        Setters =
+        {
+            new Setter(InputElement.FocusableProperty, false),
+            new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<RepeatButton>((_, _) => new Border()
+                .Bound(Border.BackgroundProperty, TemplatedControl.BackgroundProperty))),
+        },
+    };
+
+    // The content of a scroll viewer, which spans the cells of the bars while they hide and float over it.
+    private static ScrollContentPresenter ScrollContent(INameScope scope)
+    {
+        ScrollContentPresenter presenter = Named(scope, ContentPresenterPart, new ScrollContentPresenter())
+            .Bound(ContentPresenter.BackgroundProperty, TemplatedControl.BackgroundProperty)
+            .Bound(ContentPresenter.PaddingProperty, TemplatedControl.PaddingProperty)
+            .Bound(ScrollContentPresenter.HorizontalSnapPointsTypeProperty, Avalonia.Controls.ScrollViewer.HorizontalSnapPointsTypeProperty)
+            .Bound(ScrollContentPresenter.VerticalSnapPointsTypeProperty, Avalonia.Controls.ScrollViewer.VerticalSnapPointsTypeProperty)
+            .Bound(ScrollContentPresenter.HorizontalSnapPointsAlignmentProperty, Avalonia.Controls.ScrollViewer.HorizontalSnapPointsAlignmentProperty)
+            .Bound(ScrollContentPresenter.VerticalSnapPointsAlignmentProperty, Avalonia.Controls.ScrollViewer.VerticalSnapPointsAlignmentProperty)
+            .Bound(Avalonia.Controls.ScrollViewer.IsScrollInertiaEnabledProperty, Avalonia.Controls.ScrollViewer.IsScrollInertiaEnabledProperty)
+            .Bound(Grid.RowSpanProperty, Avalonia.Controls.ScrollViewer.AllowAutoHideProperty, converter: s_spanUnderBars)
+            .Bound(Grid.ColumnSpanProperty, Avalonia.Controls.ScrollViewer.AllowAutoHideProperty, converter: s_spanUnderBars);
+
+        // Touch and pen scroll through a gesture that follows the presenter, as in the templates of Avalonia.
+        presenter.GestureRecognizers.Add(new ScrollGestureRecognizer
+        {
+            [!ScrollGestureRecognizer.CanHorizontallyScrollProperty] = presenter[!ScrollContentPresenter.CanHorizontallyScrollProperty],
+            [!ScrollGestureRecognizer.CanVerticallyScrollProperty] = presenter[!ScrollContentPresenter.CanVerticallyScrollProperty],
+            [!ScrollGestureRecognizer.IsScrollInertiaEnabledProperty] = presenter[!Avalonia.Controls.ScrollViewer.IsScrollInertiaEnabledProperty],
+            [!ScrollGestureRecognizer.OffsetProperty] = presenter[!ScrollContentPresenter.OffsetProperty],
+            [!ScrollGestureRecognizer.ViewportProperty] = presenter[!ScrollContentPresenter.ViewportProperty],
+            [!ScrollGestureRecognizer.ExtentProperty] = presenter[!ScrollContentPresenter.ExtentProperty],
+        });
+        return presenter;
+    }
+
+    // Places a template part in a cell of a grid.
+    private static T InCell<T>(this T part, int row, int column)
+        where T : Control
+    {
+        Grid.SetRow(part, row);
+        Grid.SetColumn(part, column);
+        return part;
+    }
+
+    // The editing area of a field: the text (bound to the field) and the placeholder, scrolling without scroll bars.
+    private static Avalonia.Controls.ScrollViewer EditingArea(INameScope scope) => Named(scope, ScrollViewerPart, new Avalonia.Controls.ScrollViewer
+    {
+        Theme = ScrollViewer,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
         VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
         Content = new Panel
@@ -147,10 +283,15 @@ internal static class MartletThemes
     });
 
     // Binds a property of a template part to a property of the control that owns the template.
-    private static T Bound<T>(this T part, AvaloniaProperty property, AvaloniaProperty source, BindingMode mode = BindingMode.OneWay)
+    private static T Bound<T>(
+        this T part,
+        AvaloniaProperty property,
+        AvaloniaProperty source,
+        BindingMode mode = BindingMode.OneWay,
+        IValueConverter? converter = null)
         where T : Control
     {
-        part.Bind(property, new TemplateBinding(source) { Mode = mode });
+        part.Bind(property, new TemplateBinding(source) { Mode = mode, Converter = converter });
         return part;
     }
 

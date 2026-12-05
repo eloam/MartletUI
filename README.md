@@ -78,6 +78,8 @@ public sealed partial class SignUp : Component
 - **Themes declared by the view.** Light and dark families that follow the system, named colors and styles, and
   `.Theme("Sable")` on any view or component. No visual value is hard-coded.
 - **Control templates.** Replace the whole look of a button, checkbox or text field with a view, keeping its behavior.
+- **Scrolling.** `ScrollView(Header(), Form())` stacks its children and scrolls them when they do not fit, with thin
+  scroll bars that take their colors from the theme.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".
@@ -185,7 +187,7 @@ edited freely). Tests open real Avalonia windows without a screen (Avalonia.Head
 
 ## Roadmap
 
-`ScrollView` and virtualized lists, navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`,
+Virtualized lists, navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`,
 multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
 milestones and what has shipped, and the [changelog](CHANGELOG.md) the changes of each version.
 

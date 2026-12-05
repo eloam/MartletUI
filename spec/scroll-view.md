@@ -54,14 +54,18 @@ List(Axis.Horizontal, Photos, photo => PhotoTile(photo))   // rows from left to 
 - `List(params View?[])` and `List([ViewBuilder] Action)` scroll a vertical list whose rows are built on demand: each
   `ForEach` gives one row per item, and every other child is one row. `List(items, row, key)` is `List(ForEach(items,
   row, key))`.
-- Both fill the space they are given on both axes, like SwiftUI's `ScrollView`: no `.FillWidth()` or `.Grow()` is
-  needed.
+- Both fill the space they are given, like SwiftUI's `ScrollView`: no `.FillWidth()` or `.Grow()` is needed. A
+  horizontal one fills the width and takes the height of its content, as in SwiftUI.
+- The content keeps its natural length, at the start: it is not stretched to the viewport, so a `Spacer` in a
+  `ScrollView` takes no space, as in SwiftUI.
 - An optional first argument, `Axis.Horizontal`, scrolls horizontally, as SwiftUI's `ScrollView(.horizontal)`;
   vertical is the default. Each factory has an overload with it (four for `ScrollView`, six for `List`). It is the one
   setting written before the children, as in SwiftUI: it says what the container is, as `HStack` and `VStack` do,
   rather than how it looks.
 - `.Spacing(n)` sets the space between rows, `Theme.Spacing` by default, as in a stack.
 - No new diagnostic.
+- The view record is `ScrollViewView`: it follows the rule of the other views (`Text` → `TextView`, `VStack` →
+  `StackView`), even if it reads badly; applications rarely name it.
 
 ### How it works
 
@@ -102,14 +106,20 @@ ScrollView(Header(), List(Todos, TodoRow), Footer())   // lazy rows between a he
 radius, and whether the bars hide when the pointer leaves. Our structure-only `ControlTheme` for `ScrollViewer` and
 `ScrollBar` (`MartletThemes`) replaces Fluent's for scroll bars, including the one inside a text field.
 
+As implemented: when the bars hide (`AutoHide`, the default), they float over the content, which takes the whole
+width, and a hidden bar keeps a thin thumb (`CollapsedThickness`) at its outer edge, as on macOS; the thumb never gets
+shorter than `MinThumbLength`. With `AutoHide = false`, the bars keep their full thickness beside the content.
+
 ### Delivery order
 
 Each step is its own change, with its tests, and updates the sample app, `docs/` and the README:
 
 1. **Layout** (done on 2026-12-05): a bounded stack measures its growing children with their share. Tests: the
    bounds of a growing child, and every existing layout test.
-2. **`ScrollView`**, with arguments and a block (the generator intercepts its blocks), the axis, and the scroll
-   bars from `ScrollBarTheme`. Tests: extent, scrolling, theme values, pixels. The sample app's content scrolls.
+2. **`ScrollView`** (done on 2026-12-05), with arguments and a block (the generator intercepts its blocks), the axis,
+   and the scroll bars from `ScrollBarTheme`. Tests: extent, scrolling, theme values, pixels. The sample app's content
+   scrolls. The adapter reconciles an implicit stack as the only child of the scroll viewer, so a `ScrollView` lays
+   out its children exactly as a `VStack` or an `HStack` does.
 3. **Lazy `ForEach` and `List`**, with `.Spacing`. Tests: the spike's (rows built, scrolling, a change in one row, an
    insertion above, focus, errors, lifecycle), and a list in a scroll view. The task list of the sample app becomes a
    `List`; `tests/MartletUI.Smoke` scrolls a long list in a real window and measures it.
@@ -169,7 +179,6 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
 
 - Scrolling along both axes (a large drawing, a table), as SwiftUI's `ScrollView([.horizontal, .vertical])`: `Axis`
   has no value for both (a stack cannot have it), so the first argument would take another type, as SwiftUI's `Axis.Set`.
-- The name of the view record: `ScrollViewView` follows the rule (`Text` → `TextView`) but reads badly.
 - Separators, selection and sections with sticky headers, as SwiftUI's `List` has: later, or never in `List`?
 - Should the controls of rows be pooled by shape, if real applications find scrolling slow?
 
@@ -201,4 +210,6 @@ Lessons from the spike:
 - A control derived from `ScrollViewer` has no look unless it names its style key (`StyleKeyOverride`) or sets its own
   `ControlTheme`, which ours will.
 - The test helpers ignore the texts inside a templated control (`MartletTestHost.Texts`): the tests of lists look for
-  their texts inside the rows.
+  their texts inside the rows. Since step 2, they include the texts inside a scroll viewer.
+- Our `ControlTheme` for the scroll viewer gives it a transparent background: without one, a click on a text field
+  (whose text scrolls in a scroll viewer) or the wheel over a gap between two children is not hit-tested.

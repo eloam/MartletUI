@@ -13,6 +13,7 @@ enables implicit usings imports the factories and the namespaces of the framewor
 | `TextField(Bind.Name, "Placeholder", onSubmit)` | A single-line text field (selection, undo, input methods, context menu) |
 | `Checkbox(Bind.Done, "Label")` | A checkbox with an optional label |
 | `VStack(…)`, `HStack(…)` | Vertical and horizontal stacks; children as arguments or as a [block](#blocks) |
+| `ScrollView(…)` | Views stacked along an axis that [scroll](#scrolling) when they do not fit |
 | `ZStack(…)` | Layers; the last child is on top and receives the clicks |
 | `Group(…)` | Several views where one is expected; unfolded in place inside a stack, its modifiers applied to each child |
 | `ForEach(items, row)` | One view per item, mixed freely with the other children (see [Lists](#lists)) |
@@ -39,6 +40,27 @@ share: a long text that grows is cut short with an ellipsis instead of overflowi
 ```csharp
 HStack(Checkbox(todo.Bind.Done), Text(todo.Title).Grow())   // a long title ends with "…" at the edge of the row
 ```
+
+## Scrolling
+
+`ScrollView` stacks its children like `VStack` and scrolls them when they do not fit, as in SwiftUI. It fills the space it
+is given, so below a header it takes the height that is left. Its content keeps its natural height, at the top: a
+`Spacer()` in it takes no space.
+
+```csharp
+VStack(Toolbar(), ScrollView(Header(), Form(), Footer()))   // the toolbar stays, the rest scrolls below it
+ScrollView(() => { Header(); if (ShowDetails) Details(); })  // a block, as for a stack
+ScrollView(Axis.Horizontal, ForEach(Photos, PhotoTile))     // side by side, as tall as its content
+```
+
+- **The axis comes first**, as in SwiftUI's `ScrollView(.horizontal)`: it says what the container is. Vertical is the
+  default.
+- **`.Spacing(n)` and `.Alignment(…)`** work as on a stack. Modifiers such as `.Padding(16)` apply around the scroll
+  view; to pad the content, so that the padding scrolls with it, pad a stack inside: `ScrollView(VStack(…).Padding(16))`.
+- **Every child is built**, visible or not. A long or unbounded collection needs a list that builds only the rows in
+  view: it comes later in 0.2.
+- **Scroll bars** float over the content and stay thin until the pointer rests on them. Their colors, thickness and
+  behavior come from the theme (`ScrollBarTheme`, see [Theming](theming.md)).
 
 ## Blocks
 
