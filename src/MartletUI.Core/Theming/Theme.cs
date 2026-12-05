@@ -83,6 +83,11 @@ public sealed record Theme(
     public ErrorTheme Error { get; init; } = ErrorTheme.Default;
 
     /// <summary>
+    /// Gets the look of scroll bars.
+    /// </summary>
+    public ScrollBarTheme ScrollBar { get; init; } = ScrollBarTheme.Default;
+
+    /// <summary>
     /// Gets the color of a value in this theme.
     /// </summary>
     /// <param name="color">A fixed color, a role or a named color.</param>
@@ -155,6 +160,13 @@ public sealed record Theme(
     /// <param name="change">A function that receives the current look of errors and returns the new one.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithError(Func<ErrorTheme, ErrorTheme> change) => this with { Error = change(Error) };
+
+    /// <summary>
+    /// Returns a copy of this theme with a changed look of scroll bars.
+    /// </summary>
+    /// <param name="change">A function that receives the current look of scroll bars and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithScrollBar(Func<ScrollBarTheme, ScrollBarTheme> change) => this with { ScrollBar = change(ScrollBar) };
 
     /// <summary>
     /// Returns a copy of this theme where a role has a new color.

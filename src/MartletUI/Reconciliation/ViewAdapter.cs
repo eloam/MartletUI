@@ -33,6 +33,7 @@ internal abstract class ViewAdapter
         TextView => TextAdapter.Instance,
         ButtonView => ButtonAdapter.Instance,
         StackView => StackAdapter.Instance,
+        ScrollViewView => ScrollViewAdapter.Instance,
         SpacerView => SpacerAdapter.Instance,
         TextFieldView => TextFieldAdapter.Instance,
         CheckboxView => CheckboxAdapter.Instance,

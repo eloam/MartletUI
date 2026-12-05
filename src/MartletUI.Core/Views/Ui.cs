@@ -136,6 +136,62 @@ public static class Ui
     public static StackView HStack([ViewBuilder] Action content) => Stack(Axis.Horizontal, ViewCollector.Collect(content, content));
 
     /// <summary>
+    /// Creates views stacked from top to bottom that scroll vertically when they do not fit, as in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// The children follow the rules of <see cref="VStack(View[])"/>, at their natural height: a <c>Spacer()</c> takes no
+    /// space. The scroll view fills the space it is given. Every child is built: for a long or unbounded collection, use a
+    /// list, which builds only the rows in view.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// VStack(Toolbar(), ScrollView(Header(), Form(), Footer()))   // the toolbar stays, the rest scrolls below it
+    /// </code>
+    /// </example>
+    /// <param name="children">The views that scroll, from top to bottom.</param>
+    /// <returns>The scroll view.</returns>
+    public static ScrollViewView ScrollView(params View?[] children) => ScrollView(Axis.Vertical, children);
+
+    /// <summary>
+    /// Creates views stacked along an axis that scroll along it when they do not fit, as
+    /// <c>ScrollView(.horizontal)</c> does in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// Along <see cref="Axis.Horizontal"/>, the children follow the rules of <see cref="HStack(View[])"/>, and the scroll
+    /// view fills the width it is given and takes the height of its content. Along <see cref="Axis.Vertical"/>, it is
+    /// <see cref="ScrollView(View[])"/>.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// ScrollView(Axis.Horizontal, ForEach(Photos, PhotoTile))
+    /// </code>
+    /// </example>
+    /// <param name="axis">The direction in which the children are stacked and scrolled.</param>
+    /// <param name="children">The views that scroll, from the start of the axis to its end.</param>
+    /// <returns>The scroll view.</returns>
+    public static ScrollViewView ScrollView(Axis axis, params View?[] children) =>
+        new(axis, Flatten(children)) { CrossAlign = CrossAlignOf(axis) };
+
+    /// <summary>
+    /// Creates views that scroll vertically, from the views of a block (see <see cref="VStack(Action)"/> and
+    /// <see cref="ScrollView(View[])"/>).
+    /// </summary>
+    /// <param name="content">The block, whose views scroll, from top to bottom.</param>
+    /// <returns>The scroll view.</returns>
+    public static ScrollViewView ScrollView([ViewBuilder] Action content) =>
+        ScrollView(Axis.Vertical, ViewCollector.Collect(content, content));
+
+    /// <summary>
+    /// Creates views that scroll along an axis, from the views of a block (see <see cref="VStack(Action)"/> and
+    /// <see cref="ScrollView(Axis, View[])"/>).
+    /// </summary>
+    /// <param name="axis">The direction in which the views are stacked and scrolled.</param>
+    /// <param name="content">The block, whose views scroll, from the start of the axis to its end.</param>
+    /// <returns>The scroll view.</returns>
+    public static ScrollViewView ScrollView(Axis axis, [ViewBuilder] Action content) =>
+        ScrollView(axis, ViewCollector.Collect(content, content));
+
+    /// <summary>
     /// Creates layers, the last child on top, centered unless <c>.Alignment(…)</c> is set.
     /// </summary>
     /// <param name="children">The layers, from bottom to top.</param>
@@ -428,8 +484,10 @@ public static class Ui
         return ReferenceKeys.Of(item);
     }
 
-    private static StackView Stack(Axis axis, View?[] children) =>
-        new(axis, Flatten(children)) { CrossAlign = axis == Axis.Horizontal ? Align.Center : Align.Start };
+    private static StackView Stack(Axis axis, View?[] children) => new(axis, Flatten(children)) { CrossAlign = CrossAlignOf(axis) };
+
+    // As in SwiftUI, the children of a column start at its left edge, and those of a row are centered vertically.
+    private static Align CrossAlignOf(Axis axis) => axis == Axis.Horizontal ? Align.Center : Align.Start;
 
     // The children of a stack: null children are ignored (for "condition ? Text(…) : null") and groups (ForEach, Group)
     // are unfolded in place (see Unfold).

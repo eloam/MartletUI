@@ -38,18 +38,20 @@ public sealed partial class TodoApp : Component
     public override View Body =>
         VStack(
                 _menu,
-                VStack(() =>
-                    {
-                        // A component is not a statement: Show adds it to the block.
-                        Show(_header);
-                        if (ShowAbout)
-                            Show(_about);
-                        if (ShowCounter)
-                            Show(_counter);
-                        Show(_todos);
-                    })
-                    .Spacing(16)
-                    .Padding(24))
+                // The cards scroll below the menu bar when the window is too short; their padding scrolls with them.
+                ScrollView(
+                    VStack(() =>
+                        {
+                            // A component is not a statement: Show adds it to the block.
+                            Show(_header);
+                            if (ShowAbout)
+                                Show(_about);
+                            if (ShowCounter)
+                                Show(_counter);
+                            Show(_todos);
+                        })
+                        .Spacing(16)
+                        .Padding(24)))
             .Spacing(0)
             .Background(ColorRole.Page)
             // The whole screen in the chosen family…

@@ -66,10 +66,12 @@ internal sealed class MartletTestHost : IDisposable
     public CheckBox CheckBoxLabeled(string? label) => Controls.OfType<CheckBox>().Single(b => Equals(b.Content, label));
 
     /// <summary>
-    /// Gets the texts displayed by <c>Text</c> views (not the labels of buttons, checkboxes and fields).
+    /// Gets the texts displayed by <c>Text</c> views (not the labels of buttons, checkboxes and fields), including those
+    /// that scroll.
     /// </summary>
     public IReadOnlyList<TextBlock> Texts =>
-        [.. Controls.OfType<TextBlock>().Where(t => !t.GetVisualAncestors().TakeWhile(a => a != Host).Any(a => a is TemplatedControl))];
+        [.. Controls.OfType<TextBlock>().Where(t =>
+            !t.GetVisualAncestors().TakeWhile(a => a != Host).Any(a => a is TemplatedControl and not ScrollViewer))];
 
     public TextBlock TextShowing(string text) => Texts.Single(t => t.Text == text);
 

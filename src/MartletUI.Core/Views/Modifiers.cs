@@ -374,6 +374,22 @@ public static class Modifiers
     public static StackView Alignment(this StackView stack, Align align) => stack with { CrossAlign = align };
 
     /// <summary>
+    /// Sets the space between the children of a scroll view.
+    /// </summary>
+    /// <param name="scrollView">The scroll view to modify.</param>
+    /// <param name="spacing">The space between the children.</param>
+    /// <returns>A copy of the scroll view with the spacing.</returns>
+    public static ScrollViewView Spacing(this ScrollViewView scrollView, float spacing) => scrollView with { Spacing = spacing };
+
+    /// <summary>
+    /// Sets the alignment of the children of a scroll view on its cross axis.
+    /// </summary>
+    /// <param name="scrollView">The scroll view to modify.</param>
+    /// <param name="align">The alignment of the children.</param>
+    /// <returns>A copy of the scroll view with the alignment.</returns>
+    public static ScrollViewView Alignment(this ScrollViewView scrollView, Align align) => scrollView with { CrossAlign = align };
+
+    /// <summary>
     /// Sets the position of the layers that are smaller than the stack.
     /// </summary>
     /// <param name="stack">The layered view to modify.</param>
