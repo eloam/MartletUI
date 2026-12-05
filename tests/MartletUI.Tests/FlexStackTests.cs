@@ -9,6 +9,7 @@ using MartletUI.Tests.Probes;
 using MartletUI.Theming;
 using MartletUI.Views;
 using MartletUI.Widgets;
+using static MartletUI.AvaloniaViews;
 using static MartletUI.Views.Ui;
 
 namespace MartletUI.Tests;
@@ -18,6 +19,12 @@ namespace MartletUI.Tests;
 /// </summary>
 public class FlexStackTests
 {
+    // Taller than the window: a child of this height overflows unless the stack gives it a share.
+    private const double TallContent = 1000;
+
+    private const string LongSentence =
+        "A sentence much too long to fit in the row, which a growing text cuts short instead of letting it overflow.";
+
     [AvaloniaFact]
     public void A_spacer_pushes_the_following_views_to_the_end()
     {
@@ -35,6 +42,42 @@ public class FlexStackTests
         Controls spacers = t.Controls.OfType<FlexStack>().Single().Children;
         Assert.Equal(100, spacers[0].Bounds.Width);
         Assert.Equal(300, spacers[1].Bounds.Width);
+    }
+
+    [AvaloniaFact]
+    public void A_growing_child_is_measured_with_the_height_left_by_the_others()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() =>
+            VStack(Text("header"), Native(() => new ScrollViewer { Content = new Border { Height = TallContent } }).Grow())));
+
+        ScrollViewer scroll = t.Controls.OfType<ScrollViewer>().Single();
+        Rect bounds = t.BoundsOf(scroll);
+        Assert.Equal(t.BoundsOf(t.TextShowing("header")).Bottom + Theme.Light.Spacing, bounds.Y);
+        Assert.Equal(300, bounds.Bottom);
+        Assert.Equal(bounds.Height, scroll.Viewport.Height);
+        Assert.Equal(TallContent, scroll.Extent.Height);
+    }
+
+    [AvaloniaFact]
+    public void Growing_children_are_measured_with_their_share_of_the_height()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(
+            Native(() => new ScrollViewer { Content = new Border { Height = TallContent } }).Grow(1),
+            Native(() => new ScrollViewer { Content = new Border { Height = TallContent } }).Grow(3)).Spacing(0)));
+
+        ScrollViewer[] scrolls = [.. t.Controls.OfType<ScrollViewer>()];
+        Assert.Equal(75, scrolls[0].Bounds.Height);
+        Assert.Equal(225, scrolls[1].Bounds.Height);
+    }
+
+    [AvaloniaFact]
+    public void A_growing_text_is_cut_short_instead_of_overflowing()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() => HStack(Text("a"), Text(LongSentence).Grow())));
+
+        TextBlock text = t.TextShowing(LongSentence);
+        Assert.Equal(400, t.BoundsOf(text).Right);
+        Assert.True(text.TextLayout.TextLines.Single().HasCollapsed);
     }
 
     [AvaloniaFact]
