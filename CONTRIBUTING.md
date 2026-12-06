@@ -89,8 +89,9 @@ published version cannot be replaced: a fix is a new version.
 
 Before the tag, a pull request prepares the release:
 
-- [CHANGELOG.md](CHANGELOG.md) gets the section of the version, with its date, its changes and its known limitations;
-  the packages link to it (`PackageReleaseNotes`).
+- [CHANGELOG.md](CHANGELOG.md) gets the section of the version, preview or stable, with its date, its changes and its
+  known limitations, and the link that compares its tag with the previous one; the packages link to it
+  (`PackageReleaseNotes`).
 - For a stable version, the diagnostics move from `AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md` (in
   `src/MartletUI.Generators`), under `## Release <version>` with the number alone (RS2007 refuses a suffix such as
   `preview.1`): the analyzers of Roslyn then report a later change to a rule that users already have. Previews leave
