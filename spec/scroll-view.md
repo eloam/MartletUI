@@ -135,8 +135,9 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
 3. **Lazy `ForEach` and `List`** (done on 2026-12-06), with `.Spacing`. Tests: the spike's (rows built, scrolling, a
    change in one row, an insertion above, focus, errors, lifecycle), and a list in a scroll view. The task list of the
    sample app becomes a `List`; `tests/MartletUI.Smoke` scrolls a long list in a real window and measures it. As
-   implemented: `ForEach` needed no change, and `.Alignment(…)` came with `.Spacing`. 32 tests (`ListTests`,
-   `RowCollectionTests`); the sample app draws the same image, to the byte, as with its stack.
+   implemented: `ForEach` needed no change, and `.Alignment(…)` came with `.Spacing`. 33 tests (`ListTests`,
+   `RowCollectionTests`, and in `LifetimeTests` a closed window with a list, which is released); the sample app draws
+   the same image, to the byte, as with its stack.
 4. **Scroll position** (proposed, to be validated before it is built): `.ScrollPosition(Bind.FirstVisible)`, the key of
    the first visible row, read and written, as SwiftUI's `.scrollPosition(id:)`; it covers "scroll to this row" and
    "scroll to the end".
