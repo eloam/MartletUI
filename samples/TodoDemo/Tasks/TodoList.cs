@@ -27,12 +27,12 @@ public sealed partial class TodoList(TaskStore store) : Component
         InputRow();
 
         // A local variable and an if decide which views are shown, as in a SwiftUI view builder. A list builds the rows
-        // in view only, however many tasks there are.
+        // in view only, however many tasks there are; its scroll position brings a new task into view.
         List<Todo> visible = [.. store.Todos.Where(IsVisible)];
         if (visible.Count == 0)
             Text("Nothing to show").Foreground(ColorRole.TextMuted).Padding(4, 8);
         else
-            List(visible, Row).Spacing(0);
+            List(visible, Row).Spacing(0).ScrollPosition(Bind.LastShown, Align.End);
 
         Divider();
         Footer();
@@ -41,6 +41,9 @@ public sealed partial class TodoList(TaskStore store) : Component
     [State] private partial string Draft { get; set; } = "";
 
     [State] private partial Filter Filter { get; set; }
+
+    // The identifier of the last task in view, which scrolling updates; setting it scrolls to that task.
+    [State] private partial int? LastShown { get; set; }
 
     private bool IsVisible(Todo todo) => Filter switch
     {
@@ -51,8 +54,11 @@ public sealed partial class TodoList(TaskStore store) : Component
 
     private void Add()
     {
-        if (store.Add(Draft))
+        if (store.Add(Draft) is { } todo)
+        {
             Draft = "";
+            LastShown = todo.Id;
+        }
     }
 
     private View InputRow() =>

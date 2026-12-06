@@ -32,4 +32,10 @@ internal sealed class RowEntry(Node list, string slot, ScopeView view)
     /// and another view is wrapped in one.
     /// </remarks>
     public ScopeView View { get; set; } = view;
+
+    /// <summary>
+    /// Gets or sets the key by which a scroll position names the row (see <see cref="ScrollPositionBinding.KeyOf"/>), or
+    /// <see langword="null"/>.
+    /// </summary>
+    public object? Key { get; set; }
 }

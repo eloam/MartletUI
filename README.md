@@ -82,6 +82,8 @@ public sealed partial class SignUp : Component
   scroll bars that take their colors from the theme.
 - **Long lists.** `List(Todos, TodoRow)` builds only the rows in view, as `List` in SwiftUI: about fifteen rows for
   10,000 items. Each row keeps its key, its scope and its lifecycle, as in a stack.
+- **Scroll position.** `.ScrollPosition(Bind.FirstVisible)` binds the key of the row at the top to a state: scrolling
+  writes it, and setting it scrolls to its row, even one not built yet.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".

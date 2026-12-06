@@ -36,6 +36,9 @@ internal sealed class ChildSlots(string parentId)
     private const char RankSeparator = '#';
     private const char PropertySeparator = '.';
 
+    // Separates the path of a container from the places of its children.
+    private const char PathSeparator = '/';
+
     private readonly HashSet<string> _taken = [];
     private readonly Dictionary<Type, int> _ranks = [];
 
@@ -49,7 +52,7 @@ internal sealed class ChildSlots(string parentId)
     {
         if (view.Key is { } key)
         {
-            string keyed = $"{parentId}/{KeyPrefix}{key}";
+            string keyed = $"{parentId}{PathSeparator}{KeyPrefix}{key}";
             if (!_taken.Add(keyed))
             {
                 throw new InvalidOperationException(
@@ -61,7 +64,7 @@ internal sealed class ChildSlots(string parentId)
 
         if (IdentityOf(view) is { } identity)
         {
-            string identified = $"{parentId}/{IdentityPrefix}{identity}";
+            string identified = $"{parentId}{PathSeparator}{IdentityPrefix}{identity}";
             if (_taken.Add(identified))
             {
                 return identified;
@@ -71,10 +74,22 @@ internal sealed class ChildSlots(string parentId)
         Type type = view.GetType();
         _ranks.TryGetValue(type, out int rank);
         _ranks[type] = rank + 1;
-        string ranked = $"{parentId}/{RankPrefix}{type.Name}{RankSeparator}{rank.ToString(CultureInfo.InvariantCulture)}";
+        string ranked = $"{parentId}{PathSeparator}{RankPrefix}{type.Name}{RankSeparator}{rank.ToString(CultureInfo.InvariantCulture)}";
         _taken.Add(ranked);
         return ranked;
     }
+
+    /// <summary>
+    /// Returns whether a node displays the child at a place: the child itself, or a view of its content when the child
+    /// is a scope whose views take their places among the children of the container.
+    /// </summary>
+    /// <param name="place">The place of the child.</param>
+    /// <param name="slot">The place of the node.</param>
+    /// <returns><see langword="true"/> if the node displays the child; otherwise, <see langword="false"/>.</returns>
+    public static bool Displays(string place, string slot) =>
+        slot == place
+        || (slot.StartsWith(place, StringComparison.Ordinal)
+            && slot.AsSpan(place.Length).StartsWith($"{Reconciler.ScopeContentSuffix}{PathSeparator}", StringComparison.Ordinal));
 
     // A component by its instance, a view method by its name, a list item without a key by its value or its instance, a
     // bound control by the property of its binding.

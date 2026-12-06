@@ -1,6 +1,6 @@
 # Scroll views and lists
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Date**: 2026-12-04
 - **Spike**: done (see [Spike results](#spike-results))
 
@@ -122,6 +122,42 @@ As implemented: when the bars hide (`AutoHide`, the default), they float over th
 width, and a hidden bar keeps a thin thumb (`CollapsedThickness`) at its outer edge, as on macOS; the thumb never gets
 shorter than `MinThumbLength`. With `AutoHide = false`, the bars keep their full thickness beside the content.
 
+### Scroll position
+
+```csharp
+[State] public partial int? FirstVisible { get; set; }
+
+List(Todos, TodoRow).ScrollPosition(Bind.FirstVisible)        // the key of the first row in view, read and written
+
+void Add(Todo todo)
+{
+    Todos.Add(todo);
+    LastAdded = todo.Id;                                        // scrolls to the new row, at the bottom
+}
+List(Todos, TodoRow).ScrollPosition(Bind.LastAdded, Align.End)
+
+ScrollView(Intro(), Details().Key("details"), Footer())
+    .ScrollPosition(Bind.Section)                               // Section = "details" scrolls to the details
+```
+
+- `.ScrollPosition(binding, anchor)` on a `List` or a `ScrollView`, as SwiftUI's `.scrollPosition(id:anchor:)`. The
+  binding holds the key of a row: the key given to `ForEach`, the `Id` of an `IIdentifiable` item, or the `.Key(…)` of
+  a child (a `string`). Rows whose key is of another type, or that have none, are not counted; a nullable type holds
+  `null` when no such row is in view.
+- **Reading**: when the rows move under the anchor (scrolling, or a change of the content), the binding gets the key of
+  the row there: with `Align.Start` (the default), the first row in view, even partly; with `Align.End`, the last; with
+  `Align.Center`, the row at the center, or the first one after it. The state changes once per row, not once per pixel.
+- **Writing**: setting the state to the key of a row scrolls to it, aligned with the anchor as far as the content allows;
+  in a list, the row is built first if it was out of view. The scroll applies before the next frame, once the update
+  that set the key has applied the rows. A key that no row has does not scroll, and the binding names the row at the
+  anchor again. A key set while the user scrolls wins over the row that scrolling reached.
+- A hidden list keeps its key: it neither writes the binding nor scrolls, and scrolls to the key when it shows.
+- The binding is read in a scope of its own, as the drawing of a `Canvas`: a `Body` that does not read the state is not
+  re-evaluated when the user scrolls.
+- The position moves the nearest scroll view that scrolls on the axis: a `List` in a `ScrollView` scrolls the
+  `ScrollView`.
+- `Align.Stretch` is not an anchor: the modifier throws `ArgumentOutOfRangeException`.
+
 ### Delivery order
 
 Each step is its own change, with its tests, and updates the sample app, `docs/` and the README:
@@ -138,9 +174,13 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
    implemented: `ForEach` needed no change, and `.Alignment(…)` came with `.Spacing`. 33 tests (`ListTests`,
    `RowCollectionTests`, and in `LifetimeTests` a closed window with a list, which is released); the sample app draws
    the same image, to the byte, as with its stack.
-4. **Scroll position** (proposed, to be validated before it is built): `.ScrollPosition(Bind.FirstVisible)`, the key of
-   the first visible row, read and written, as SwiftUI's `.scrollPosition(id:)`; it covers "scroll to this row" and
-   "scroll to the end".
+4. **Scroll position** (done on 2026-12-06, see [Scroll position](#scroll-position)):
+   `.ScrollPosition(Bind.FirstVisible)`, the key of the row at an anchor, read and written, as SwiftUI's
+   `.scrollPosition(id:anchor:)`; it covers "scroll to this row" and "scroll to the new row at the bottom". Tests: the
+   key read while scrolling, each anchor, a row out of view, a list in a scroll view, a scroll view, the scope of the
+   binding. The sample app scrolls to the task just added. As implemented: 22 tests (`ScrollPositionTests`, and in
+   `LifetimeTests` a closed window whose state lives on), each guard checked by a mutation; Tab and Shift+Tab go
+   through the rows of a list, and the arrow keys no longer scroll it (5 tests in `ListTests`).
 
 ## Strengths
 
@@ -164,6 +204,10 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
 - **The extent is an estimate** when rows have different heights: the scroll bar can change size while scrolling.
 - **Two ways to scroll a collection**: `ScrollView(ForEach(…))` builds everything; the documentation says to use `List`
   for a long or unbounded collection.
+- **The scroll position names a row by its key only**: no edge ("scroll to the bottom") and no offset; "the new row at
+  the bottom" is written as the key of that row with `Align.End`.
+- **Tab looks ahead as far as the view shows**: past that many rows without a control to focus, the focus leaves the
+  list, where a stack would go on to the next control in it.
 
 ## Risks
 
@@ -185,7 +229,13 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
   tests.
 - **Hot reload** must re-evaluate the realized rows, which are roots of their own. Resolved: their scopes are marked
   with the others (a test).
-- **Keyboard**: Tab and the arrow keys between rows, and Tab towards a row that is not realized: to verify.
+- **Keyboard**: Tab and the arrow keys between rows, and Tab towards a row that is not realized. Resolved on 2026-12-06,
+  where three defects showed: Tab from the last row in view left the list; after recycling, Shift+Tab jumped to rows
+  below, since Avalonia follows the order of the containers; and an arrow key scrolled the list to its end without
+  moving the focus, as `ItemsControl` built every row looking for a container that takes the focus. `MartletList`
+  now moves the focus from the last stop of a row to the first stop of the next row that has one, built and brought
+  into view first (a workaround in a named method, with tests), and leaves the arrows to the controls of the rows, as
+  in a stack.
 
 ## Alternatives
 
@@ -198,6 +248,8 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
 | Lazy stacks by default | Every `VStack` virtualized | A stack must measure all its children to size itself; SwiftUI and Compose keep both kinds |
 | A modifier (Compose's `verticalScroll`) | `VStack(a, b).Scrollable()` | Longer than `ScrollView(a, b)`, and a modifier would change what the view is |
 | The axis as a modifier | `ScrollView(Cards()).Axis(Axis.Horizontal)` | Follows "children first", but SwiftUI writes the axis first, and it says what the container is (decided on 2026-12-04) |
+| A proxy to scroll (SwiftUI's `ScrollViewReader`) | `ScrollViewReader(proxy => … proxy.ScrollTo(id))` | A command, not a state: the view cannot read where it is, and the proxy must reach the action that scrolls |
+| A position type (SwiftUI's `ScrollPosition`, iOS 18) | `[State] ScrollPosition Position` holding a key, an edge or an offset | A type to learn for the common case, which needs the key only; an edge or an offset can come later, as other overloads |
 
 ## Unresolved questions
 
@@ -205,6 +257,9 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
   has no value for both (a stack cannot have it), so the first argument would take another type, as SwiftUI's `Axis.Set`.
 - Separators, selection and sections with sticky headers, as SwiftUI's `List` has: later, or never in `List`?
 - Should the controls of rows be pooled by shape, if real applications find scrolling slow?
+- Scrolling to an edge or to an offset, as SwiftUI's `ScrollPosition` and `defaultScrollAnchor(.bottom)` do: a chat
+  that stays at its bottom, or a position saved in pixels.
+- Animated scrolling, when the key changes inside an animation (once animations exist).
 
 ## Spike results
 
@@ -252,6 +307,9 @@ Measured on 2026-12-06 (Avalonia 12.2.1, .NET 10, macOS, Apple silicon), three r
 | Sample app in a real window (Debug), 1,000 tasks added through the field | 1.3 to 1.4 ms per task; 14 rows built for 1,003 tasks |
 | Scrolling the sample app, five times down and up | 4.6 to 5.4 ms per page (worst 15 to 20 ms), at most 26 rows built; the managed heap grows by 100 to 500 bytes per page, the noise (64 bytes leaked per row built give 4,200 to 4,600) |
 | Image of the sample app | The same, to the byte, as with the stack of rows |
+| Sample app with its scroll position (real window, Debug), 1,000 tasks added | 4.6 to 5.1 ms per task, against 1.4 ms without: each task scrolls into view |
+| Scrolling the sample app with its scroll position, which writes a state on each page | 4.1 to 4.7 ms per page, as without; no leak over 15 passes (395 and −1,376 bytes per page), but some runs end with about 1 MiB more, held once (origin not found) |
+| Tab from a field followed by 10,000 rows of text (headless, Release) | 13 ms, the rows in view looked at; 3.5 s when every row was built |
 
 Lessons from the implementation:
 
@@ -261,3 +319,20 @@ Lessons from the implementation:
   within a second (headless: at the next tick of the render timer). A measurement of leaks waits for it.
 - `AffectsParentMeasure` registers the properties of the children of a `Panel` only: the container of a row, a
   `Decorator`, listens itself to the flexibility of its row (`.Grow()`, `.FillWidth()`).
+
+Lessons from the scroll position:
+
+- One scroll is enough, even for a row far from the rows measured, with rows of different heights, forward and back,
+  for each anchor: `ScrollIntoView` measures the row, and the panel keeps it in place while it measures the rows
+  around it. A second step, planned against the estimated extent, was removed (a test of each anchor covers it).
+- The key at the anchor is written after the queued updates, and the key of a new row is read after them too: a key
+  set by code while the user scrolls arrived after the write of the row that scrolling reached, and lost. The write now
+  gives up when the binding changed since it was last read.
+- A hidden control keeps its arrange: `IsArrangeValid` stays true with `IsVisible = false`, and a hidden list wrote
+  `null` to the binding (no row in view). The tracker tests `IsEffectivelyVisible` before it writes or scrolls.
+- A scroll viewer puts its content on whole pixels: a quarter of a pixel of a row above the anchor does not show, so a
+  row counts when more than half a pixel of it shows. In a `List`, Avalonia does not even build that row.
+- The keyboard: Avalonia's `FindNextElement(Previous)` from the first control of the window wraps around and enters the
+  list at its active row, so it cannot tell whether Tab stays in a row; `MartletList` compares the focused control with
+  the first and last stops of its row instead (`FocusManager.FindFirstFocusableElement`). Looking for the next stop
+  row by row through 10,000 rows of text took 3.5 s; bounded by the rows in view, 13 ms.

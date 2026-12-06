@@ -49,14 +49,15 @@ public sealed partial class TaskStore
     /// Adds a task.
     /// </summary>
     /// <param name="title">The title of the task; a blank title adds nothing.</param>
-    /// <returns><see langword="true"/> if the task was added; otherwise, <see langword="false"/>.</returns>
-    public bool Add(string title)
+    /// <returns>The task added, or <see langword="null"/> if the title is blank.</returns>
+    public Todo? Add(string title)
     {
         if (string.IsNullOrWhiteSpace(title))
-            return false;
+            return null;
 
-        _todos.Add(new(title.Trim()));
-        return true;
+        Todo todo = new(title.Trim());
+        _todos.Add(todo);
+        return todo;
     }
 
     /// <summary>

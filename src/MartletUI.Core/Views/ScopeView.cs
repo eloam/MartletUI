@@ -35,6 +35,15 @@ public sealed record ScopeView(Func<View> Build) : View
     internal string? ItemIdentity { get; init; }
 
     /// <summary>
+    /// Gets the key of the item of a <c>ForEach</c> row as its key function or its identifier gave it, before
+    /// <see cref="View.Key"/> turned it into text.
+    /// </summary>
+    /// <remarks>
+    /// A scroll position names its rows by this key, in the type of its binding (<c>.ScrollPosition(Bind.FirstVisible)</c>).
+    /// </remarks>
+    internal object? ItemKey { get; init; }
+
+    /// <summary>
     /// Gets the values that the content depends on besides the state it reads: the arguments of a view method.
     /// </summary>
     /// <remarks>
@@ -54,7 +63,7 @@ public sealed record ScopeView(Func<View> Build) : View
     /// <returns>The wrapper, or <see langword="null"/> if the scope has no modifier.</returns>
     internal ZStackView? ModifierWrapper()
     {
-        var plain = new ScopeView(Build) { Identity = Identity, Inputs = Inputs, ItemIdentity = ItemIdentity };
+        var plain = new ScopeView(Build) { Identity = Identity, Inputs = Inputs, ItemIdentity = ItemIdentity, ItemKey = ItemKey };
         if (this with { Key = null } == plain)
         {
             return null;

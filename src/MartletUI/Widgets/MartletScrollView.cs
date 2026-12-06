@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using MartletUI.Views;
 
 namespace MartletUI.Widgets;
 
@@ -32,6 +33,7 @@ internal sealed class MartletScrollView : ScrollViewer
 
     private MartletScrollBar? _horizontalBar;
     private MartletScrollBar? _verticalBar;
+    private ScrollPositionTracker? _position;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MartletScrollView"/> class.
@@ -82,6 +84,29 @@ internal sealed class MartletScrollView : ScrollViewer
         }
 
         AlignContent();
+    }
+
+    /// <summary>
+    /// Binds the scroll position of the scroll view to the key of the child at an anchor, or removes the binding.
+    /// </summary>
+    /// <param name="binding">The scroll position that the view binds, or <see langword="null"/>.</param>
+    /// <param name="targets">The children that the position names.</param>
+    /// <param name="run">The function that runs an action of the view, then updates the interface.</param>
+    public void BindPosition(ScrollPositionBinding? binding, IScrollTargets targets, Action<Action?> run)
+    {
+        if (binding is null)
+        {
+            _position?.Release();
+            _position = null;
+        }
+        else if (_position is null)
+        {
+            _position = new ScrollPositionTracker(this, () => this, binding, Axis, targets, run);
+        }
+        else
+        {
+            _position.Apply(binding, Axis, targets, run);
+        }
     }
 
     /// <inheritdoc/>

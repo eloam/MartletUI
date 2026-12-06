@@ -66,6 +66,7 @@ scopes, and delegates the rest:
 | `ControlTree` | Moves controls between parents without recreating them |
 | `RowCollection` | The rows of a `List`, as Avalonia sees them: each update inserts, removes and moves rows by key |
 | `RowRoots` | The rows that Avalonia built for the lists in view: each is a root of the reconciler, applied after the tree |
+| `RowTargets`, `KeyedChildren` | The rows that a scroll position names, by key: the rows of a `List`, or the children of a `ScrollView` |
 
 ## Projects
 
@@ -104,11 +105,12 @@ src/MartletUI/
   Hosting/         MartletHost (updates, errors, zoom, shortcuts), MartletApplication, AppSession (services, root,
                    window), ErrorReporter
   Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, RowCollection
-                   and RowRoots (the rows of lists), one adapter per view type (TextAdapter, ButtonAdapter…)
+                   and RowRoots (the rows of lists), RowTargets and KeyedChildren (the rows of a scroll position), one
+                   adapter per view type (TextAdapter, ButtonAdapter…)
   Panels/          FlexStack (stacks), LayerStack (ZStack)
   Menus/           drawn bar (Avalonia Menu) or system bar, synchronization with the views
   Widgets/         MartletButton, MartletCheckBox, MartletTextBox, MartletScrollView, MartletList and its RowHost,
-                   their look (MartletThemes), Surface, DrawingCanvas
+                   ScrollPositionTracker (.ScrollPosition), their look (MartletThemes), Surface, DrawingCanvas
 samples/TodoDemo/
   Program.cs       MartletApp.Run<TodoApp>(app => { … }), with the services of the sample
   App/             TodoApp (the root: it receives the shared state from the services and creates the components), AppMenu, Header, AboutCard

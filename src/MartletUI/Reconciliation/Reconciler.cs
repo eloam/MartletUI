@@ -43,11 +43,13 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     /// </summary>
     public const int NeverVisited = 0;
 
+    /// <summary>
+    /// The suffix of the path of the content of a scope, below the path of the scope.
+    /// </summary>
+    public const string ScopeContentSuffix = ".";
+
     // The path of the root view.
     private const string RootId = "r";
-
-    // The suffix of the path of the content of a scope, below the path of the scope.
-    private const string ScopeContentSuffix = ".";
 
     // The suffix of the path of the view of a template, below the path of its control.
     private const string TemplateSuffix = "~";
