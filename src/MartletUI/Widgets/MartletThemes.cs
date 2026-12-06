@@ -27,12 +27,11 @@ namespace MartletUI.Widgets;
 internal static class MartletThemes
 {
     // The names of the template parts that the Avalonia base classes look up (Button, TextBox, ScrollViewer, ScrollBar,
-    // ItemsControl), and of the frame.
+    // ItemsControl).
     private const string ContentPresenterPart = "PART_ContentPresenter";
     private const string ItemsPresenterPart = "PART_ItemsPresenter";
     private const string ScrollViewerPart = "PART_ScrollViewer";
     private const string TextPresenterPart = "PART_TextPresenter";
-    private const string FramePart = "PART_Frame";
     private const string PageUpButtonPart = "PART_PageUpButton";
     private const string PageDownButtonPart = "PART_PageDownButton";
 
@@ -105,11 +104,11 @@ internal static class MartletThemes
             new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Ibeam)),
             new Setter(Control.FocusAdornerProperty, null),
             new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletTextBox>((_, scope) =>
-                Named(scope, FramePart, new Border { Child = EditingArea(scope).Bound(Layoutable.MarginProperty, TemplatedControl.PaddingProperty) }
+                new Border { Child = EditingArea(scope).Bound(Layoutable.MarginProperty, TemplatedControl.PaddingProperty) }
                     .Bound(Border.BackgroundProperty, TemplatedControl.BackgroundProperty)
                     .Bound(Border.BorderBrushProperty, TemplatedControl.BorderBrushProperty)
                     .Bound(Border.BorderThicknessProperty, TemplatedControl.BorderThicknessProperty)
-                    .Bound(Border.CornerRadiusProperty, TemplatedControl.CornerRadiusProperty)))),
+                    .Bound(Border.CornerRadiusProperty, TemplatedControl.CornerRadiusProperty))),
         },
     };
 
