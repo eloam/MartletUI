@@ -4,6 +4,63 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/): until 1.0, a minor version (0.2, 0.3) can change the API.
 
+## [0.2.0-preview.3] - 2026-12-06
+
+The third preview of 0.2: long lists.
+
+### Added
+
+- `List`, which scrolls its rows and builds only those in view, as `List` in SwiftUI and `LazyColumn` in Compose: about
+  fifteen rows for 10,000 items ([Long lists](docs/views.md#long-lists)). Its children come as arguments or as a block,
+  or from items with a row function and an optional key, with the axis as an optional first argument; `.Spacing(…)` and
+  `.Alignment(…)` work as on a stack.
+- Each row of a list keeps its key, its scope and its lifecycle: a change to an item re-evaluates its row only, a row
+  that scrolls out of view runs its `.OnDisappear` and cancels its `.Task`, and the row that has the focus stays built.
+- A `List` inside a `ScrollView` still builds only the rows in view of the scroll view.
+
+### Known limitations
+
+- Each evaluation of the parent of a list computes the key of every item: 11 to 17 ms for 10,000 items.
+- Tab and the arrow keys between the rows of a list are not verified yet.
+- The other limitations of 0.1.0 remain, apart from scrolling.
+
+## [0.2.0-preview.2] - 2026-12-05
+
+The second preview of 0.2: scrolling.
+
+### Added
+
+- `ScrollView`, which stacks its children like `VStack` and scrolls them when they do not fit, as in SwiftUI
+  ([Scrolling](docs/views.md#scrolling)). Its children come as arguments or as a block, with `Axis.Horizontal` as an
+  optional first argument; `.Spacing(…)` and `.Alignment(…)` work as on a stack.
+- `ScrollBarTheme` (`Theme.ScrollBar`, `Theme.WithScrollBar`): the colors of the thumb at rest, on hover and while
+  dragged, the track, the thickness, the thickness while hidden, the minimum length of the thumb, the radius, and
+  whether the bars hide ([Theming](docs/theming.md)).
+
+### Changed
+
+- A stack whose length is known measures the children that stretch (`Spacer()`, `.Grow()`, `.FillWidth()`) with their
+  share of the space left by the others, as SwiftUI does: a long text that grows now ends with "…" at the edge of its
+  row instead of overflowing it.
+- Scroll bars, those of text fields included, have our look instead of Fluent's: they float over the content and stay
+  thin until the pointer rests on them. The Fluent theme remains for the window and the opened menus.
+
+### Known limitations
+
+- No lazy list yet: `ScrollView(ForEach(…))` builds every row.
+- The other limitations of 0.1.0 remain, apart from scrolling.
+
+## [0.2.0-preview.1] - 2026-12-04
+
+The first preview of 0.2.
+
+### Fixed
+
+- A `ForEach` without a key function, over items that are not `IIdentifiable`, failed as soon as two items were equal
+  (two equal strings, a structure without `ToString`, the same object twice): the list showed its previous content, or
+  its error in Debug. The item now identifies its row, and equal items fall back to their rank. A key function or an
+  identifier must still be unique.
+
 ## [0.1.0] - 2026-12-04
 
 The first version, to try the framework in real applications. Its API can still change in 0.2.
@@ -40,5 +97,8 @@ The first preview: components and `[State]` with generated bindings, view builde
 and control templates, menu bars, the lifecycle of views (`.OnAppear`, `.OnDisappear`, `.Task`), the application
 builder with dependency injection, the diagnostics MVU001 to MVU018 with their code fixes, and hot reload.
 
+[0.2.0-preview.3]: https://github.com/eloam/MartletUI/compare/v0.2.0-preview.2...v0.2.0-preview.3
+[0.2.0-preview.2]: https://github.com/eloam/MartletUI/compare/v0.2.0-preview.1...v0.2.0-preview.2
+[0.2.0-preview.1]: https://github.com/eloam/MartletUI/compare/v0.1.0...v0.2.0-preview.1
 [0.1.0]: https://github.com/eloam/MartletUI/compare/v0.1.0-preview.1...v0.1.0
 [0.1.0-preview.1]: https://github.com/eloam/MartletUI/tree/v0.1.0-preview.1
