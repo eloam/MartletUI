@@ -52,7 +52,8 @@ public class ApplicationMenuTests
         Assert.Equal("About Avalonia", Header(menu.Items[0]));
     }
 
-    [Fact]
+    // A menu item is an Avalonia object: it must be created on the thread of the headless session.
+    [AvaloniaFact]
     public void An_application_menu_of_another_layout_is_left_alone() =>
         Assert.Null(ApplicationMenu.TakeOver([new NativeMenuItem("Quit")]));
 
