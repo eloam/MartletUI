@@ -17,7 +17,8 @@ namespace MartletUI.Smoke;
 
 /// <summary>
 /// Drives the window of the sample app from a background thread: it waits for the window, saves an image of it, clicks
-/// the "+" button of the counter many times, and measures the memory of the process along the way.
+/// the "+" button of the counter many times, scrolls through a long task list, and measures the memory of the process
+/// along the way.
 /// </summary>
 /// <param name="output">The folder where the image and the report are written.</param>
 internal sealed class SmokeRun(string output)
@@ -62,16 +63,18 @@ internal sealed class SmokeRun(string output)
         {
             Window window = WaitForWindow();
             Thread.Sleep(s_settleTime);
-            Ui(CheckThread);
-            string image = Ui(() => SaveImage(window));
-            MemorySample started = Measure();
-            (Button increment, TextBlock[] zeros) = Ui(() => FindCounter(window));
+            UiThread.Invoke(CheckThread);
+            string image = UiThread.Invoke(() => SaveImage(window));
+            var started = MemorySample.Take();
+            (Button increment, TextBlock[] zeros) = UiThread.Invoke(() => FindCounter(window));
             ClickIncrement(increment, zeros, WarmUpUpdates, WarmUpUpdates);
-            MemorySample warmedUp = Measure();
+            var warmedUp = MemorySample.Take();
             ClickIncrement(increment, zeros, Updates, WarmUpUpdates + Updates);
-            MemorySample updated = Measure();
+            var updated = MemorySample.Take();
             double growthPerUpdate = (double)(updated.ManagedBytes - warmedUp.ManagedBytes) / Updates;
-            Report(image, started, warmedUp, updated, growthPerUpdate);
+            var tasks = new TaskListRun(window, s_settleTime);
+            tasks.Drive();
+            Report(image, started, warmedUp, updated, growthPerUpdate, tasks);
             if (growthPerUpdate > MaxGrowthPerUpdateBytes)
             {
                 throw new InvalidOperationException(string.Create(
@@ -79,6 +82,7 @@ internal sealed class SmokeRun(string output)
                     $"The managed heap grows by {growthPerUpdate:F1} bytes per update, more than {MaxGrowthPerUpdateBytes}: an update leaks memory."));
             }
 
+            tasks.CheckGrowth();
             Succeeded = true;
         }
         catch (Exception exception) when (exception is TimeoutException or InvalidOperationException)
@@ -98,7 +102,7 @@ internal sealed class SmokeRun(string output)
         while (clock.Elapsed < s_startTimeout)
         {
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: Window window }
-                && Ui(() => window.IsVisible && window.Bounds.Width > 0))
+                && UiThread.Invoke(() => window.IsVisible && window.Bounds.Width > 0))
             {
                 return window;
             }
@@ -160,29 +164,20 @@ internal sealed class SmokeRun(string output)
     private static void ClickIncrement(Button increment, TextBlock[] zeros, int clicks, int expectedCount)
     {
         for (int click = 0; click < clicks; click++)
-            Ui(() => increment.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            UiThread.Invoke(() => increment.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
 
         // At a lower priority than the updates, so that any update still queued runs first.
         string expected = expectedCount.ToString(CultureInfo.InvariantCulture);
-        if (Ui(() => zeros.Count(text => text.Text == expected), DispatcherPriority.Background) != 1)
+        if (UiThread.Invoke(() => zeros.Count(text => text.Text == expected), DispatcherPriority.Background) != 1)
             throw new InvalidOperationException($"The counter does not show '{expected}' after {expectedCount} clicks on '{IncrementLabel}'.");
 
         Thread.Sleep(s_settleTime);
     }
 
-    // A full collection first, so that the managed heap holds only what is still in use.
-    private static MemorySample Measure()
+    private void Report(
+        string image, MemorySample started, MemorySample warmedUp, MemorySample updated, double growthPerUpdate, TaskListRun tasks)
     {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-        using var process = Process.GetCurrentProcess();
-        return new MemorySample(GC.GetTotalMemory(forceFullCollection: true), process.WorkingSet64);
-    }
-
-    private void Report(string image, MemorySample started, MemorySample warmedUp, MemorySample updated, double growthPerUpdate)
-    {
-        string report = new StringBuilder()
+        StringBuilder builder = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"### Sample app on {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture}), {RuntimeInformation.FrameworkDescription}")
             .AppendLine()
             .AppendLine("| Moment | Managed heap | Working set |")
@@ -192,6 +187,9 @@ internal sealed class SmokeRun(string output)
             .AppendLine(Row($"After {WarmUpUpdates + Updates} updates", updated))
             .AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"Growth of the managed heap over the last {Updates} updates: {growthPerUpdate:F1} bytes per update (at most {MaxGrowthPerUpdateBytes}).")
+            .AppendLine();
+        tasks.AppendReport(builder);
+        string report = builder
             .AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"Image of the window: `{Path.GetFileName(image)}`.")
             .ToString();
@@ -211,7 +209,7 @@ internal sealed class SmokeRun(string output)
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)
         {
-            Ui(MartletApp.Quit);
+            UiThread.Invoke(MartletApp.Quit);
             return;
         }
 
@@ -219,9 +217,4 @@ internal sealed class SmokeRun(string output)
         Console.Error.WriteLine("The sample app did not start.");
         Environment.Exit(Program.Failure);
     }
-
-    private static T Ui<T>(Func<T> function, DispatcherPriority? priority = null) =>
-        Dispatcher.UIThread.Invoke(function, priority ?? DispatcherPriority.Send);
-
-    private static void Ui(Action action) => Dispatcher.UIThread.Invoke(action);
 }

@@ -26,12 +26,13 @@ public sealed partial class TodoList(TaskStore store) : Component
         // A view method called in a block has its own scope, like a SwiftUI subview: typing re-evaluates this row only.
         InputRow();
 
-        // A local variable and an if decide which views are shown, as in a SwiftUI view builder.
+        // A local variable and an if decide which views are shown, as in a SwiftUI view builder. A list builds the rows
+        // in view only, however many tasks there are.
         List<Todo> visible = [.. store.Todos.Where(IsVisible)];
         if (visible.Count == 0)
             Text("Nothing to show").Foreground(ColorRole.TextMuted).Padding(4, 8);
         else
-            VStack(ForEach(visible, Row)).Spacing(0);
+            List(visible, Row).Spacing(0);
 
         Divider();
         Footer();

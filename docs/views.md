@@ -14,6 +14,7 @@ enables implicit usings imports the factories and the namespaces of the framewor
 | `Checkbox(Bind.Done, "Label")` | A checkbox with an optional label |
 | `VStack(…)`, `HStack(…)` | Vertical and horizontal stacks; children as arguments or as a [block](#blocks) |
 | `ScrollView(…)` | Views stacked along an axis that [scroll](#scrolling) when they do not fit |
+| `List(items, row)` | A scrolling list that builds only the rows in view (see [Long lists](#long-lists)) |
 | `ZStack(…)` | Layers; the last child is on top and receives the clicks |
 | `Group(…)` | Several views where one is expected; unfolded in place inside a stack, its modifiers applied to each child |
 | `ForEach(items, row)` | One view per item, mixed freely with the other children (see [Lists](#lists)) |
@@ -57,8 +58,8 @@ ScrollView(Axis.Horizontal, ForEach(Photos, PhotoTile))     // side by side, as 
   default.
 - **`.Spacing(n)` and `.Alignment(…)`** work as on a stack. Modifiers such as `.Padding(16)` apply around the scroll
   view; to pad the content, so that the padding scrolls with it, pad a stack inside: `ScrollView(VStack(…).Padding(16))`.
-- **Every child is built**, visible or not. A long or unbounded collection needs a list that builds only the rows in
-  view: it comes later in 0.2.
+- **Every child is built**, visible or not. For a long or unbounded collection, use a [`List`](#long-lists), which builds
+  only the rows in view.
 - **Scroll bars** float over the content and stay thin until the pointer rests on them. Their colors, thickness and
   behavior come from the theme (`ScrollBarTheme`, see [Theming](theming.md)).
 
@@ -193,6 +194,40 @@ and `Tags.Bind[2]` the third item of a list.
 
 When an item is removed, the rows that follow show the items that moved up. A list of objects edits their `[State]`
 properties instead: `Checkbox(todo.Bind.Done)`.
+
+### Long lists
+
+`List` scrolls its rows and builds only those in view, as `List` in SwiftUI and `LazyColumn` in Compose: for 10,000
+items, a window builds about fifteen rows, and scrolling builds the rows that come into view. Its rows follow the rules of
+`ForEach`: keys, bindings, and one scope per row, so a change to an item re-evaluates its row only.
+
+```csharp
+List(Todos, TodoRow)                     // one row per item, keyed as in ForEach
+List(Todos, TodoRow, todo => todo.Id)    // an explicit key
+List(() =>                               // a block: each ForEach gives one row per item, any other view is one row
+{
+    Text("Today").Font(TextStyle.Headline);
+    ForEach(Today, TodoRow);
+    Text("Later").Font(TextStyle.Headline);
+    ForEach(Later, TodoRow);
+})
+List(Axis.Horizontal, Photos, PhotoTile) // rows side by side, as tall as its rows
+```
+
+- **It fills the space it is given**, like `ScrollView`: below a header, it takes the height that is left.
+- **`.Spacing(n)` and `.Alignment(…)`** work as on a stack: the space between rows (the spacing of the theme by
+  default), and the place of the rows across the list, as for the children of a stack.
+- **In a `ScrollView`**, between a header and a footer, a list still builds only the rows in view of the scroll view; it
+  takes the height of all its rows, estimated from those measured so far.
+- **A row that scrolls out of view is released**: its `.OnDisappear` runs, its `.Task` is cancelled, and its controls are
+  built again when it comes back. What must survive (a check mark, a draft) belongs to the item, as a `[State]` property,
+  not to the row. The row that has the focus stays built while it scrolls away, so typing still reaches its field.
+- **A row that throws** shows nothing (its error, in Debug); the other rows are shown.
+- **The whole collection is read** each time the parent of the list is evaluated: every item gets its key, 10 to 17 ms
+  for 10,000 items; only the rows in view are computed and applied to controls.
+
+`List` and `List<T>` of `System.Collections.Generic` live side by side: `List<Todo> visible = [.. Todos]` declares a list,
+`List(visible, Row)` shows one.
 
 ## Modifiers
 

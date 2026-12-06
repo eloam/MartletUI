@@ -192,6 +192,101 @@ public static class Ui
         ScrollView(axis, ViewCollector.Collect(content, content));
 
     /// <summary>
+    /// Creates rows that scroll vertically and are built only while they are in view, as <c>List</c> does in SwiftUI
+    /// and <c>LazyColumn</c> in Jetpack Compose.
+    /// </summary>
+    /// <remarks>
+    /// Each child is a row, and a <c>ForEach</c> gives one row per item: a list of 10,000 items builds the few rows that
+    /// the window shows, and the next ones as they scroll into view. The rows follow the rules of the children of
+    /// <see cref="VStack(View[])"/>, at their natural height; the list fills the space it is given. A row that scrolls
+    /// out of view is released: its <c>OnDisappear</c> runs and its task is cancelled, unless it has the focus.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// List(Text("Today"), ForEach(Today, TodoRow), Text("Later"), ForEach(Later, TodoRow))
+    /// </code>
+    /// </example>
+    /// <param name="children">The rows, from top to bottom.</param>
+    /// <returns>The list view.</returns>
+    public static ListView List(params View?[] children) => List(Axis.Vertical, children);
+
+    /// <summary>
+    /// Creates rows that scroll along an axis and are built only while they are in view (see <see cref="List(View[])"/>).
+    /// </summary>
+    /// <remarks>
+    /// Along <see cref="Axis.Horizontal"/>, the rows follow the rules of the children of <see cref="HStack(View[])"/>, and
+    /// the list fills the width it is given and takes the height of its rows.
+    /// </remarks>
+    /// <param name="axis">The direction in which the rows are stacked and scrolled.</param>
+    /// <param name="children">The rows, from the start of the axis to its end.</param>
+    /// <returns>The list view.</returns>
+    public static ListView List(Axis axis, params View?[] children) =>
+        new(axis, Flatten(children)) { CrossAlign = CrossAlignOf(axis) };
+
+    /// <summary>
+    /// Creates rows that scroll vertically and are built only while they are in view, from the views of a block (see
+    /// <see cref="VStack(Action)"/> and <see cref="List(View[])"/>).
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// List(() =&gt;
+    /// {
+    ///     Text("Today");
+    ///     ForEach(Today, TodoRow);
+    ///     if (ShowLater)
+    ///         ForEach(Later, TodoRow);
+    /// })
+    /// </code>
+    /// </example>
+    /// <param name="content">The block, whose views are the rows, from top to bottom.</param>
+    /// <returns>The list view.</returns>
+    public static ListView List([ViewBuilder] Action content) => List(Axis.Vertical, ViewCollector.Collect(content, content));
+
+    /// <summary>
+    /// Creates rows that scroll along an axis and are built only while they are in view, from the views of a block (see
+    /// <see cref="VStack(Action)"/> and <see cref="List(Axis, View[])"/>).
+    /// </summary>
+    /// <param name="axis">The direction in which the rows are stacked and scrolled.</param>
+    /// <param name="content">The block, whose views are the rows, from the start of the axis to its end.</param>
+    /// <returns>The list view.</returns>
+    public static ListView List(Axis axis, [ViewBuilder] Action content) => List(axis, ViewCollector.Collect(content, content));
+
+    /// <summary>
+    /// Creates one row per item, which scroll vertically and are built only while they are in view:
+    /// <c>List(items, row, key)</c> is <c>List(ForEach(items, row, key))</c>.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// List(Todos, TodoRow)   // 10,000 items: the rows in view are built
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the items.</typeparam>
+    /// <param name="items">The items.</param>
+    /// <param name="row">The function that builds the row of an item.</param>
+    /// <param name="key">The function that identifies an item (see <see cref="ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>).</param>
+    /// <returns>The list view.</returns>
+    public static ListView List<T>(IEnumerable<T> items, Func<T, View> row, Func<T, object>? key = null) =>
+        List(Axis.Vertical, items, row, key);
+
+    /// <summary>
+    /// Creates one row per item, which scroll along an axis and are built only while they are in view:
+    /// <c>List(axis, items, row, key)</c> is <c>List(axis, ForEach(items, row, key))</c>.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// List(Axis.Horizontal, Photos, PhotoTile)   // tiles from left to right
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the items.</typeparam>
+    /// <param name="axis">The direction in which the rows are stacked and scrolled.</param>
+    /// <param name="items">The items.</param>
+    /// <param name="row">The function that builds the row of an item.</param>
+    /// <param name="key">The function that identifies an item (see <see cref="ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>).</param>
+    /// <returns>The list view.</returns>
+    public static ListView List<T>(Axis axis, IEnumerable<T> items, Func<T, View> row, Func<T, object>? key = null) =>
+        List(axis, ForEach(items, row, key));
+
+    /// <summary>
     /// Creates layers, the last child on top, centered unless <c>.Alignment(…)</c> is set.
     /// </summary>
     /// <param name="children">The layers, from bottom to top.</param>

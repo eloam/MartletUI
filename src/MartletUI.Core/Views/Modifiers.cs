@@ -390,6 +390,22 @@ public static class Modifiers
     public static ScrollViewView Alignment(this ScrollViewView scrollView, Align align) => scrollView with { CrossAlign = align };
 
     /// <summary>
+    /// Sets the space between the rows of a list.
+    /// </summary>
+    /// <param name="list">The list to modify.</param>
+    /// <param name="spacing">The space between the rows.</param>
+    /// <returns>A copy of the list with the spacing.</returns>
+    public static ListView Spacing(this ListView list, float spacing) => list with { Spacing = spacing };
+
+    /// <summary>
+    /// Sets the alignment of the rows of a list on its cross axis.
+    /// </summary>
+    /// <param name="list">The list to modify.</param>
+    /// <param name="align">The alignment of the rows.</param>
+    /// <returns>A copy of the list with the alignment.</returns>
+    public static ListView Alignment(this ListView list, Align align) => list with { CrossAlign = align };
+
+    /// <summary>
     /// Sets the position of the layers that are smaller than the stack.
     /// </summary>
     /// <param name="stack">The layered view to modify.</param>

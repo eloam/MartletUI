@@ -80,6 +80,8 @@ public sealed partial class SignUp : Component
 - **Control templates.** Replace the whole look of a button, checkbox or text field with a view, keeping its behavior.
 - **Scrolling.** `ScrollView(Header(), Form())` stacks its children and scrolls them when they do not fit, with thin
   scroll bars that take their colors from the theme.
+- **Long lists.** `List(Todos, TodoRow)` builds only the rows in view, as `List` in SwiftUI: about fifteen rows for
+  10,000 items. Each row keeps its key, its scope and its lifecycle, as in a stack.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".
@@ -187,8 +189,7 @@ edited freely). Tests open real Avalonia windows without a screen (Avalonia.Head
 
 ## Roadmap
 
-Virtualized lists, navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`,
-multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
+Navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`, multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
 milestones and what has shipped, and the [changelog](CHANGELOG.md) the changes of each version.
 
 ## Contributing

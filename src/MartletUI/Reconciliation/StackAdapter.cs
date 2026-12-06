@@ -27,13 +27,7 @@ internal sealed class StackAdapter : ViewAdapter<StackView, FlexStack>
         stack.Spacing = view.Spacing ?? theme.Spacing;
         stack.CrossAlign = view.CrossAlign;
 
-        // The children inherit the text style of the stack (.Font and .Foreground set on it).
-        ViewEnvironment children = environment with
-        {
-            Font = environment.FontFor(view),
-            Foreground = environment.ForegroundFor(view),
-        };
-        ControlTree.Arrange(stack.Children, reconciler.ReconcileChildren(node, view.Children, children));
+        ControlTree.Arrange(stack.Children, reconciler.ReconcileChildren(node, view.Children, environment.ForContentOf(view)));
     }
 
     /// <summary>

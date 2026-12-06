@@ -64,6 +64,8 @@ scopes, and delegates the rest:
 | `Placement` | The size and flexibility of a control, which its container reads |
 | `LifecycleTracker` | `OnAppear`, `OnDisappear` and `Task`, which follow the nodes, after each update |
 | `ControlTree` | Moves controls between parents without recreating them |
+| `RowCollection` | The rows of a `List`, as Avalonia sees them: each update inserts, removes and moves rows by key |
+| `RowRoots` | The rows that Avalonia built for the lists in view: each is a root of the reconciler, applied after the tree |
 
 ## Projects
 
@@ -101,11 +103,12 @@ src/MartletUI/
   MartletApp.cs    entry point, MartletAppBuilder, WindowSettings, AvaloniaViews (Native)
   Hosting/         MartletHost (updates, errors, zoom, shortcuts), MartletApplication, AppSession (services, root,
                    window), ErrorReporter
-  Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, one adapter
-                   per view type (TextAdapter, ButtonAdapter…)
+  Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, RowCollection
+                   and RowRoots (the rows of lists), one adapter per view type (TextAdapter, ButtonAdapter…)
   Panels/          FlexStack (stacks), LayerStack (ZStack)
   Menus/           drawn bar (Avalonia Menu) or system bar, synchronization with the views
-  Widgets/         MartletButton, MartletCheckBox, MartletTextBox, their look (MartletThemes), Surface, DrawingCanvas
+  Widgets/         MartletButton, MartletCheckBox, MartletTextBox, MartletScrollView, MartletList and its RowHost,
+                   their look (MartletThemes), Surface, DrawingCanvas
 samples/TodoDemo/
   Program.cs       MartletApp.Run<TodoApp>(app => { … }), with the services of the sample
   App/             TodoApp (the root: it receives the shared state from the services and creates the components), AppMenu, Header, AboutCard
@@ -117,7 +120,8 @@ samples/TodoDemo/
 tests/MartletUI.Tests/
   *Tests.cs        one file per topic; Probes/ holds the small test components
 tests/MartletUI.Smoke/
-  SmokeRun.cs      drives the sample app in a real window: image, clicks, memory (see its README)
+  SmokeRun.cs      drives the sample app in a real window: image, clicks, a long task list (TaskListRun), memory
+                   (see its README)
 tests/PackageConsumer/
   Program.cs       an application built from the packages alone, outside the solution (see its README)
 ```

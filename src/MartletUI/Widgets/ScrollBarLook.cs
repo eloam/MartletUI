@@ -1,6 +1,8 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
+using MartletUI.Theming;
+
 namespace MartletUI.Widgets;
 
 /// <summary>
@@ -22,4 +24,24 @@ internal sealed record ScrollBarLook(
     double Thickness,
     double CollapsedThickness,
     double MinThumbLength,
-    double Radius);
+    double Radius)
+{
+    /// <summary>
+    /// Returns the look of the scroll bars of a branch, from its theme (<see cref="Theme.ScrollBar"/>).
+    /// </summary>
+    /// <param name="theme">The resolved theme of the branch.</param>
+    /// <returns>The look of the scroll bars.</returns>
+    public static ScrollBarLook Of(Theme theme)
+    {
+        ScrollBarTheme bars = theme.ScrollBar;
+        return new(
+            theme[bars.Thumb],
+            theme[bars.ThumbHover],
+            theme[bars.ThumbPressed],
+            theme[bars.Track],
+            bars.Thickness,
+            bars.CollapsedThickness,
+            bars.MinThumbLength,
+            bars.Radius);
+    }
+}

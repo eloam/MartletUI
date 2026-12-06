@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using MartletUI.State;
 using MartletUI.Theming;
 using MartletUI.Views;
+using MartletUI.Widgets;
 
 namespace MartletUI.Reconciliation;
 
@@ -25,13 +26,17 @@ namespace MartletUI.Reconciliation;
 /// <para>
 /// The reconciler walks the views and the scopes; the rest is delegated: one adapter per type of view
 /// (<see cref="ViewAdapter"/>), the decorations (<see cref="Decorations"/>), the size and flexibility
-/// (<see cref="Placement"/>), the lifecycles (<see cref="LifecycleTracker"/>) and the moves of controls
-/// (<see cref="ControlTree"/>).
+/// (<see cref="Placement"/>), the lifecycles (<see cref="LifecycleTracker"/>), the moves of controls
+/// (<see cref="ControlTree"/>) and the rows of the lists (<see cref="RowRoots"/>).
+/// </para>
+/// <para>
+/// The rows of a list are built only while Avalonia realizes them: each realized row is a root of its own, built when
+/// Avalonia realizes it during its layout, then visited at every update, after the tree.
 /// </para>
 /// </remarks>
 /// <param name="host">The host that displays the tree.</param>
 /// <param name="run">The function that runs the action of a control, then updates the interface.</param>
-internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
+internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRealizer
 {
     /// <summary>
     /// The number of no update: updates are numbered from 1.
@@ -57,11 +62,13 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
     private readonly Dictionary<Scope, IReadOnlyList<Node>> _content = [];
     private readonly Stack<List<Scope>> _collectors = new();
     private readonly Stack<Scope> _owners = new();
+    private readonly RowRoots _rows = new();
     private Node? _root;
     private int _pass;
     private int _depth;
     private int _evaluated;
     private int _reused;
+    private bool _updating;
 
     /// <summary>
     /// Gets the outcome of the last update: scopes re-evaluated, scopes kept, total.
@@ -132,7 +139,16 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
         _evaluated = 0;
         _reused = 0;
         _depth = 0;
-        _root = Reconcile(_root, root, ViewEnvironment.Root(themes), RootId);
+        _updating = true;
+        try
+        {
+            _root = Reconcile(_root, root, ViewEnvironment.Root(themes), RootId);
+            ReconcileRows();
+        }
+        finally
+        {
+            _updating = false;
+        }
 
         // The scopes that left the tree unsubscribe from their state.
         foreach (Scope gone in _scopes.Values.Where(s => s.LastVisit != _pass).ToList())
@@ -153,6 +169,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
     public void Release()
     {
         _lifecycles.Release();
+        _rows.Clear();
         foreach (Scope scope in _scopes.Values)
         {
             Release(scope);
@@ -223,12 +240,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
     /// <returns>The control to display in the templated control.</returns>
     public Control RenderTemplate(Node owner, View template)
     {
-        ViewEnvironment environment = owner.Environment with
-        {
-            Font = owner.Environment.FontFor(owner.View),
-            Foreground = owner.Environment.ForegroundFor(owner.View),
-        };
-        owner.Template = Reconcile(owner.Template, template, environment, owner.Id + TemplateSuffix);
+        owner.Template = Reconcile(owner.Template, template, owner.Environment.ForContentOf(owner.View), owner.Id + TemplateSuffix);
         return owner.Template.Root;
     }
 
@@ -266,6 +278,83 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
 
         parent.Children = result;
         return result;
+    }
+
+    /// <summary>
+    /// Applies the children of a list: each one is a row, which Avalonia realizes when it comes into view.
+    /// </summary>
+    /// <remarks>
+    /// The rows that Avalonia realized are applied after the tree, with their new views.
+    /// </remarks>
+    /// <param name="list">The node of the list.</param>
+    /// <param name="children">The children of the list.</param>
+    /// <returns>The rows of the list, for Avalonia.</returns>
+    /// <exception cref="InvalidOperationException">Two rows have the same key.</exception>
+    public RowCollection UpdateRows(Node list, IReadOnlyList<View> children)
+    {
+        RowCollection rows = _rows.Visit(list, _owners.TryPeek(out Scope? owner) ? owner : null, _pass);
+        rows.Update(children);
+        return rows;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Avalonia realizes a row during its layout: the row is built at once, so that it shows in this frame, and the next
+    /// update runs its lifecycles. During an update, the row is built after the tree.
+    /// </remarks>
+    void IRowRealizer.Realize(RowHost container, object row)
+    {
+        RowRoot root = _rows.Add(container, (RowEntry)row);
+        if (!_updating)
+        {
+            ReconcileRow(root);
+            _host.RequestUpdate();
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The next update releases the scopes of the row and runs its <c>OnDisappear</c> actions.
+    /// </remarks>
+    void IRowRealizer.Recycle(RowHost container)
+    {
+        if (_rows.Remove(container))
+        {
+            container.Child = null;
+            if (!_updating)
+            {
+                _host.RequestUpdate();
+            }
+        }
+    }
+
+    // Applies a realized row as a root, in the environment of the content of its list, and shows it in its container.
+    private void ReconcileRow(RowRoot row)
+    {
+        Node list = row.Entry.List;
+        row.Node = Reconcile(row.Node, row.Entry.View, list.Environment.ForContentOf(list.View), row.Entry.Slot);
+        row.LastVisit = _pass;
+        Control control = row.Node.Root;
+        if (!ReferenceEquals(row.Host.Child, control))
+        {
+            ControlTree.Detach(control);
+            row.Host.Child = control;
+        }
+    }
+
+    // After the tree, the realized rows of the lists still in the tree, with the views of the last update of their lists;
+    // the rows of a list in a row wait for that row. The rows of the lists that left the tree are released.
+    private void ReconcileRows()
+    {
+        for (List<RowRoot> rows = _rows.Unvisited(_pass, IsKept); rows.Count > 0; rows = _rows.Unvisited(_pass, IsKept))
+        {
+            rows.ForEach(ReconcileRow);
+        }
+
+        foreach (RowRoot gone in _rows.Sweep(_pass, IsKept))
+        {
+            gone.Host.Child = null;
+        }
     }
 
     // A scope in a place that holds one control (the root, a decoration, a template): a content made of several views is
@@ -448,6 +537,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
         var inner = new List<Scope>();
         int depth = _depth;
         long visits = _lifecycles.Visits;
+        long lists = _rows.Visits;
         _collectors.Push(inner);
         _owners.Push(scope);
         try
@@ -466,6 +556,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run)
             }
 
             _lifecycles.Discard(visits);
+            _rows.Discard(lists);
             scope.Descendants = [];
             Report(exception);
             failure = exception;
