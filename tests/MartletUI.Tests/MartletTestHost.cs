@@ -15,6 +15,7 @@ using Avalonia.VisualTree;
 using MartletUI.Hosting;
 using MartletUI.State;
 using MartletUI.Theming;
+using MartletUI.Widgets;
 
 namespace MartletUI.Tests;
 
@@ -67,11 +68,11 @@ internal sealed class MartletTestHost : IDisposable
 
     /// <summary>
     /// Gets the texts displayed by <c>Text</c> views (not the labels of buttons, checkboxes and fields), including those
-    /// that scroll.
+    /// that scroll and those of the rows of lists.
     /// </summary>
     public IReadOnlyList<TextBlock> Texts =>
         [.. Controls.OfType<TextBlock>().Where(t =>
-            !t.GetVisualAncestors().TakeWhile(a => a != Host).Any(a => a is TemplatedControl and not ScrollViewer))];
+            !t.GetVisualAncestors().TakeWhile(a => a != Host).Any(a => a is TemplatedControl and not (ScrollViewer or MartletList)))];
 
     public TextBlock TextShowing(string text) => Texts.Single(t => t.Text == text);
 

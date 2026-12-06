@@ -26,9 +26,10 @@ namespace MartletUI.Widgets;
 /// </remarks>
 internal static class MartletThemes
 {
-    // The names of the template parts that the Avalonia base classes look up (Button, TextBox, ScrollViewer, ScrollBar), and
-    // of the frame.
+    // The names of the template parts that the Avalonia base classes look up (Button, TextBox, ScrollViewer, ScrollBar,
+    // ItemsControl), and of the frame.
     private const string ContentPresenterPart = "PART_ContentPresenter";
+    private const string ItemsPresenterPart = "PART_ItemsPresenter";
     private const string ScrollViewerPart = "PART_ScrollViewer";
     private const string TextPresenterPart = "PART_TextPresenter";
     private const string FramePart = "PART_Frame";
@@ -156,6 +157,27 @@ internal static class MartletThemes
                             .InCell(row: 0, column: 1),
                     },
                 })),
+        },
+    };
+
+    /// <summary>
+    /// Gets the look of a list: our scroll view, whose content presents the rows in the panel of the list.
+    /// </summary>
+    /// <remarks>
+    /// The presenter takes the panel of the list (<see cref="ItemsControl.ItemsPanel"/>) through a template binding: it
+    /// has no panel of its own, and would otherwise stack every row in a panel that does not virtualize.
+    /// </remarks>
+    public static ControlTheme List { get; } = new(typeof(MartletList))
+    {
+        Setters =
+        {
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletList>((_, scope) =>
+            {
+                MartletScrollView scrollView = Named(scope, MartletList.ScrollViewPart, new MartletScrollView());
+                scrollView.Show(Named(scope, ItemsPresenterPart, new ItemsPresenter())
+                    .Bound(ItemsPresenter.ItemsPanelProperty, ItemsControl.ItemsPanelProperty));
+                return scrollView;
+            })),
         },
     };
 

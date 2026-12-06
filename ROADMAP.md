@@ -39,7 +39,9 @@ Make the framework usable outside this repository.
 The controls that every non-trivial application needs.
 
 - [x] `ScrollView` ([specification](spec/scroll-view.md))
-- [ ] Virtualized lists: `List` ([specification](spec/scroll-view.md))
+- [x] Virtualized lists: `List` ([specification](spec/scroll-view.md))
+- [ ] Scroll position: `.ScrollPosition(Bind.FirstVisible)`, to read and set the first visible row
+  ([proposal](spec/scroll-view.md#delivery-order))
 - [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/README.md) first)
 - [ ] Context menu declared in the view
 - [ ] Cancellation token for asynchronous actions ([proposal](spec/lifecycle.md#cancelling-actions))

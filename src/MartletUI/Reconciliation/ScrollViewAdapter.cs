@@ -25,28 +25,11 @@ internal sealed class ScrollViewAdapter : ViewAdapter<ScrollViewView, MartletScr
     /// <inheritdoc/>
     protected override void Update(Reconciler reconciler, Node node, MartletScrollView scroll, ScrollViewView view, ViewEnvironment environment)
     {
-        Theme theme = environment.Theme;
-        ScrollBarTheme bars = theme.ScrollBar;
         scroll.Axis = view.Axis;
-        scroll.AllowAutoHide = bars.AutoHide;
-        scroll.BarLook = new ScrollBarLook(
-            theme[bars.Thumb],
-            theme[bars.ThumbHover],
-            theme[bars.ThumbPressed],
-            theme[bars.Track],
-            bars.Thickness,
-            bars.CollapsedThickness,
-            bars.MinThumbLength,
-            bars.Radius);
-
-        // The content inherits the text style of the scroll view (.Font and .Foreground set on it).
-        ViewEnvironment content = environment with
-        {
-            Font = environment.FontFor(view),
-            Foreground = environment.ForegroundFor(view),
-        };
+        scroll.AllowAutoHide = environment.Theme.ScrollBar.AutoHide;
+        scroll.BarLook = ScrollBarLook.Of(environment.Theme);
         StackView stack = new(view.Axis, view.Children) { Spacing = view.Spacing, CrossAlign = view.CrossAlign };
-        scroll.Show(reconciler.ReconcileChildren(node, [stack], content)[0].Root);
+        scroll.Show(reconciler.ReconcileChildren(node, [stack], environment.ForContentOf(view))[0].Root);
     }
 
     /// <summary>

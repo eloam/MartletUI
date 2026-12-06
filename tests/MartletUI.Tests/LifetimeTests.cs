@@ -2,6 +2,8 @@
 // Licensed under the MIT License.
 
 using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -16,6 +18,9 @@ namespace MartletUI.Tests;
 /// </summary>
 public class LifetimeTests
 {
+    // A list many windows tall.
+    private const int ListItems = 1000;
+
     [AvaloniaFact]
     public void Closing_the_window_detaches_the_components_and_keeps_their_state()
     {
@@ -48,6 +53,37 @@ public class LifetimeTests
         Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive."));
         GC.KeepAlive(themes);
         GC.KeepAlive(component);
+    }
+
+    [AvaloniaFact]
+    public void A_closed_window_with_a_list_is_released_although_its_items_live_on()
+    {
+        // The items outlive the windows: their signals, which the rows read, must not keep the rows.
+        var component = new LazyListProbe(ListItems);
+
+        var hosts = Enumerable.Range(0, 5).Select(_ => OpenScrollAndClose(component)).ToList();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by its list."));
+        GC.KeepAlive(component);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenScrollAndClose(LazyListProbe component)
+    {
+        using var t = new MartletTestHost(component);
+        // Rows are built, recycled when they scroll away, then one of them follows its item.
+        ScrollViewer scroller = t.Controls.OfType<ScrollViewer>().First();
+        scroller.Offset = new Vector(0, scroller.Extent.Height / 2);
+        t.Settle();
+        t.Settle();
+        ListItem item = component.Items[ListItems / 2];
+        item.Done = !item.Done;
+        t.Settle();
+        return new WeakReference(t.Host);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

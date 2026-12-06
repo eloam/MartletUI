@@ -129,6 +129,14 @@ internal readonly record struct ViewEnvironment(
     /// <returns>The resolved text color.</returns>
     public Color ForegroundFor(View view) => view.Foreground?.Resolve(Theme.Palette) ?? Foreground;
 
+    /// <summary>
+    /// Returns the environment of the content of a container: it inherits the text style of the container
+    /// (<c>.Font</c> and <c>.Foreground</c> set on it).
+    /// </summary>
+    /// <param name="view">The container.</param>
+    /// <returns>The environment of its content.</returns>
+    public ViewEnvironment ForContentOf(View view) => this with { Font = FontFor(view), Foreground = ForegroundFor(view) };
+
     private static Font BaseFont(Theme theme) =>
         new(theme.Typography.Family, theme.Typography.Body.Size, theme.Typography.Body.Weight);
 }
