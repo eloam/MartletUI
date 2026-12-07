@@ -71,6 +71,37 @@ public class LifetimeTests
         GC.KeepAlive(component);
     }
 
+    [AvaloniaFact]
+    public void A_closed_window_with_a_scroll_position_is_released_although_its_state_lives_on()
+    {
+        // The state of the position outlives the windows: its signal, which the list reads, must not keep the list.
+        var component = new ScrollPositionProbe(ListItems);
+
+        var hosts = Enumerable.Range(0, 5).Select(_ => OpenPositionAndClose(component)).ToList();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by its scroll position."));
+        GC.KeepAlive(component);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenPositionAndClose(ScrollPositionProbe component)
+    {
+        using var t = new MartletTestHost(component);
+        // The list scrolls to a row, then the scrolling writes the position.
+        component.Position = ListItems / 2;
+        t.Settle();
+        t.Settle();
+        ScrollViewer scroller = t.Controls.OfType<ScrollViewer>().First();
+        scroller.Offset = new Vector(0, scroller.Offset.Y + scroller.Viewport.Height);
+        t.Settle();
+        t.Settle();
+        return new WeakReference(t.Host);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference OpenScrollAndClose(LazyListProbe component)
     {

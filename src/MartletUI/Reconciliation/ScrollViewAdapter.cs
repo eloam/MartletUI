@@ -29,7 +29,9 @@ internal sealed class ScrollViewAdapter : ViewAdapter<ScrollViewView, MartletScr
         scroll.AllowAutoHide = environment.Theme.ScrollBar.AutoHide;
         scroll.BarLook = ScrollBarLook.Of(environment.Theme);
         StackView stack = new(view.Axis, view.Children) { Spacing = view.Spacing, CrossAlign = view.CrossAlign };
-        scroll.Show(reconciler.ReconcileChildren(node, [stack], environment.ForContentOf(view))[0].Root);
+        Node content = reconciler.ReconcileChildren(node, [stack], environment.ForContentOf(view))[0];
+        scroll.Show(content.Root);
+        scroll.BindPosition(view.Position, KeyedChildren.Of(content, view.Children), reconciler.Run);
     }
 
     /// <summary>

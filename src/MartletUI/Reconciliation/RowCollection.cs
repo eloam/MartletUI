@@ -69,12 +69,14 @@ internal sealed class RowCollection(Node list) : ObservableCollection<RowEntry>
     {
         var slots = new ChildSlots(List.Id);
         var wanted = new (string Slot, ScopeView View)[children.Count];
+        object?[] keys = new object?[children.Count];
         var targets = new Dictionary<string, int>(children.Count);
         for (int index = 0; index < children.Count; index++)
         {
             View child = children[index];
             string slot = slots.Of(child);
             wanted[index] = (slot, child as ScopeView ?? new ScopeView(() => child));
+            keys[index] = ScrollPositionBinding.KeyOf(child);
             targets.Add(slot, index);
         }
 
@@ -89,10 +91,30 @@ internal sealed class RowCollection(Node list) : ObservableCollection<RowEntry>
             Apply(wanted, targets, moved);
         }
 
-        foreach ((string slot, ScopeView view) in wanted)
+        for (int index = 0; index < wanted.Length; index++)
         {
-            _bySlot[slot].View = view;
+            RowEntry entry = _bySlot[wanted[index].Slot];
+            entry.View = wanted[index].View;
+            entry.Key = keys[index];
         }
+    }
+
+    /// <summary>
+    /// Returns the position of the row that a scroll position names by a key.
+    /// </summary>
+    /// <param name="key">The key of the row.</param>
+    /// <returns>The position of the row, or -1 if no row has the key.</returns>
+    public int IndexOfKey(object key)
+    {
+        for (int index = 0; index < Count; index++)
+        {
+            if (Equals(this[index].Key, key))
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     // Marks a longest strictly increasing run of the values, not necessarily contiguous (patience sorting, n log n).

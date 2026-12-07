@@ -15,10 +15,11 @@ public class TaskStoreTests
     {
         var store = new TaskStore();
 
-        Assert.True(store.Add("  Publish the release "));
-        Assert.False(store.Add("   "));
+        Todo? added = store.Add("  Publish the release ");
+        Assert.Null(store.Add("   "));
 
-        Assert.Equal("Publish the release", store.Todos[^1].Title);
+        Assert.Same(store.Todos[^1], added);
+        Assert.Equal("Publish the release", added?.Title);
         Assert.Equal(4, store.Todos.Count);
         Assert.Equal(2, store.Left);
     }

@@ -29,7 +29,9 @@ internal sealed class ListAdapter : ViewAdapter<ListView, MartletList>
         list.CrossAlign = view.CrossAlign;
         list.AllowAutoHide = environment.Theme.ScrollBar.AutoHide;
         list.BarLook = ScrollBarLook.Of(environment.Theme);
-        list.ItemsSource = reconciler.UpdateRows(node, view.Children);
+        RowCollection rows = reconciler.UpdateRows(node, view.Children);
+        list.ItemsSource = rows;
+        list.BindPosition(view.Position, new RowTargets(list, rows), reconciler.Run);
     }
 
     /// <summary>

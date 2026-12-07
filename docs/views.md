@@ -222,12 +222,47 @@ List(Axis.Horizontal, Photos, PhotoTile) // rows side by side, as tall as its ro
 - **A row that scrolls out of view is released**: its `.OnDisappear` runs, its `.Task` is cancelled, and its controls are
   built again when it comes back. What must survive (a check mark, a draft) belongs to the item, as a `[State]` property,
   not to the row. The row that has the focus stays built while it scrolls away, so typing still reaches its field.
+- **Tab goes from row to row** as in a stack, building the next row and scrolling it into view; Shift+Tab goes back.
+  Rows without a control to focus are skipped, as many as the view shows at most: past them, the focus leaves the
+  list. The arrow keys are left to the controls of the rows.
 - **A row that throws** shows nothing (its error, in Debug); the other rows are shown.
 - **The whole collection is read** each time the parent of the list is evaluated: every item gets its key, 10 to 17 ms
   for 10,000 items; only the rows in view are computed and applied to controls.
 
 `List` and `List<T>` of `System.Collections.Generic` live side by side: `List<Todo> visible = [.. Todos]` declares a list,
 `List(visible, Row)` shows one.
+
+### Scroll position
+
+`.ScrollPosition(binding)` binds the key of the row at the top of a `List` or a `ScrollView` to a state, as
+`scrollPosition(id:)` in SwiftUI: scrolling writes the key, and setting the key scrolls to its row, even one that is
+not built yet.
+
+```csharp
+[State] public partial int? FirstVisible { get; set; }
+
+List(Todos, TodoRow).ScrollPosition(Bind.FirstVisible)            // FirstVisible = 42 scrolls task 42 to the top
+
+void Add(Todo todo) { Todos.Add(todo); LastShown = todo.Id; }     // in an action: the list shows the new task
+List(Todos, TodoRow).ScrollPosition(Bind.LastShown, Align.End)    // at the bottom of the list
+
+ScrollView(Intro(), Details().Key("details"), Footer())
+    .ScrollPosition(Bind.Section)                                 // a string: the .Key(…) of a child
+```
+
+- **The key of a row** is the key given to `ForEach`, the `Id` of an `IIdentifiable` item, or the `.Key(…)` of another
+  child. The binding has the type of the keys; the rows whose key is of another type, or that have none, are not counted.
+  A nullable type holds `null` when no such row is in view.
+- **The anchor** says which row the position names, and where a row goes: `Align.Start` (the default), the first row in
+  view, even partly, scrolled to the top; `Align.Center`, the row at the center; `Align.End`, the last row in view,
+  scrolled to the bottom. A row goes as far as the content allows: the last rows cannot reach the top.
+- **Scrolling writes the key once per row** that reaches the anchor, not once per pixel. The binding is read on its own,
+  as the drawing of a `Canvas`: a view that does not read the state is not computed again when the user scrolls.
+- **Setting the key** in an action scrolls before the next frame, once the rows of the action are applied; from
+  asynchronous code, after the updates already queued. A key set while the user scrolls wins over the row that scrolling
+  reached. A key that no row has is ignored: the binding names the row at the anchor again.
+- **A hidden list** has no row in view: it keeps its key, and scrolls to it when it shows.
+- **In a `ScrollView`**, a list scrolls the scroll view: the position moves the nearest scroll view that scrolls.
 
 ## Modifiers
 

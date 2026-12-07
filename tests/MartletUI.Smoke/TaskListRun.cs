@@ -32,12 +32,15 @@ internal sealed class TaskListRun(Window window, TimeSpan settleTime)
     // allocates once (compiled code, caches of text) is not counted as a leak.
     private const int WarmUpPasses = 1;
 
-    // The passes over which the leak is measured.
-    private const int MeasuredPasses = 5;
+    // The passes over which the leak is measured. Since the task list binds its scroll position, which scrolling writes
+    // on each page, some runs end with about 1 MiB more on the managed heap, held once and not per page: over 5 passes
+    // (410 pages), it gave 2,400 bytes per page in two runs out of three; over 15, 395 and -1,376 bytes per page.
+    private const int MeasuredPasses = 15;
 
-    // The managed heap may grow by this much per page scrolled at most. Its noise is 100 to 500 bytes per page; a leak of
-    // 64 bytes per row built, injected to check this limit, gives 4,200 to 4,600 bytes per page. A row whose controls or
-    // nodes are never released is a few kibibytes.
+    // The managed heap may grow by this much per page scrolled at most. Its noise is -1,400 to 800 bytes per page over 15
+    // passes; a leak of 1,000 bytes per row built, injected to check this limit, gives 23,000 bytes per page, while 64
+    // bytes per row (680 bytes per page) stays in the noise. A row whose controls or nodes are never released is a few
+    // kibibytes.
     private const double MaxGrowthPerPageBytes = 1024;
 
     // The directions of scrolling, as a factor of the height of a page.

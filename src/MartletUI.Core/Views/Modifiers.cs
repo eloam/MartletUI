@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using MartletUI.Primitives;
+using MartletUI.State;
 using MartletUI.Theming;
 
 namespace MartletUI.Views;
@@ -404,6 +405,67 @@ public static class Modifiers
     /// <param name="align">The alignment of the rows.</param>
     /// <returns>A copy of the list with the alignment.</returns>
     public static ListView Alignment(this ListView list, Align align) => list with { CrossAlign = align };
+
+    /// <summary>
+    /// Binds the scroll position of a list to the key of the row at an anchor: scrolling writes the key, and setting it
+    /// scrolls to its row, as <c>scrollPosition(id:anchor:)</c> in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The key of a row is the key given to <c>ForEach</c>, the identifier of an <see cref="IIdentifiable{TId}"/> item,
+    /// or the <c>.Key(…)</c> of another row. Rows whose key is of another type, or that have none, are not counted.
+    /// </para>
+    /// <para>
+    /// Scrolling writes the key once per row that reaches the anchor, not once per pixel. Setting the key scrolls the row
+    /// to the anchor, as far as the content allows, building it first if it is out of view; a key that no row has is
+    /// ignored. The binding is read on its own: a view that does not read the state is not computed again when the list
+    /// scrolls. In a scroll view, the list scrolls the scroll view.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// List(Todos, TodoRow).ScrollPosition(Bind.LastAdded, Align.End)   // LastAdded = todo.Id shows the new task
+    /// </code>
+    /// </example>
+    /// <typeparam name="TKey">The type of the keys of the rows; nullable, to hold <see langword="null"/> when no row
+    /// with such a key is in view.</typeparam>
+    /// <param name="list">The list to modify.</param>
+    /// <param name="position">The binding of the key of the row at the anchor.</param>
+    /// <param name="anchor">The point of the viewport whose row the position names: <see cref="Align.Start"/>, the first
+    /// row in view, even partly; <see cref="Align.Center"/>, the row at the center; or <see cref="Align.End"/>, the last
+    /// row in view.</param>
+    /// <returns>A copy of the list with the scroll position.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="anchor"/> is neither <see cref="Align.Start"/>,
+    /// <see cref="Align.Center"/> nor <see cref="Align.End"/>.</exception>
+    public static ListView ScrollPosition<TKey>(this ListView list, Binding<TKey?> position, Align anchor = Align.Start) =>
+        list with { Position = ScrollPositionBinding.Of(position, anchor) };
+
+    /// <summary>
+    /// Binds the scroll position of a scroll view to the key of the child at an anchor: scrolling writes the key, and
+    /// setting it scrolls to its child, as <c>scrollPosition(id:anchor:)</c> in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// The children that the position names are those with a key: the <c>.Key(…)</c> of a child (a <see cref="string"/>),
+    /// the key given to <c>ForEach</c> or the identifier of an <see cref="IIdentifiable{TId}"/> item. The binding works as
+    /// that of a list (see <see cref="ScrollPosition{TKey}(ListView, Binding{TKey}, Align)"/>).
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// ScrollView(Intro(), Details().Key("details"), Footer()).ScrollPosition(Bind.Section)   // Section = "details"
+    /// </code>
+    /// </example>
+    /// <typeparam name="TKey">The type of the keys of the children; nullable, to hold <see langword="null"/> when no
+    /// child with such a key is in view.</typeparam>
+    /// <param name="scrollView">The scroll view to modify.</param>
+    /// <param name="position">The binding of the key of the child at the anchor.</param>
+    /// <param name="anchor">The point of the viewport whose child the position names: <see cref="Align.Start"/>,
+    /// <see cref="Align.Center"/> or <see cref="Align.End"/>.</param>
+    /// <returns>A copy of the scroll view with the scroll position.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="anchor"/> is neither <see cref="Align.Start"/>,
+    /// <see cref="Align.Center"/> nor <see cref="Align.End"/>.</exception>
+    public static ScrollViewView ScrollPosition<TKey>(
+        this ScrollViewView scrollView, Binding<TKey?> position, Align anchor = Align.Start) =>
+        scrollView with { Position = ScrollPositionBinding.Of(position, anchor) };
 
     /// <summary>
     /// Sets the position of the layers that are smaller than the stack.

@@ -24,4 +24,9 @@ public sealed record ListView(Axis Axis, IReadOnlyList<View> Children) : View
     /// Gets the alignment of the rows on the cross axis.
     /// </summary>
     public Align CrossAlign { get; init; }
+
+    /// <summary>
+    /// Gets the scroll position that the list binds, or <see langword="null"/>.
+    /// </summary>
+    internal ScrollPositionBinding? Position { get; init; }
 }

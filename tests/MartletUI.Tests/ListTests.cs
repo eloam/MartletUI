@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using MartletUI.Runtime;
 using MartletUI.State;
@@ -27,6 +28,9 @@ public class ListTests
 
     // A window shows a few dozen rows at most, whatever the number of items.
     private const int MaxRowsInView = 40;
+
+    // The rows of a list with a field every few rows.
+    private const int RowsPerField = 4;
 
     private static readonly int[] s_numbers = [.. Enumerable.Range(0, ManyItems)];
 
@@ -174,6 +178,93 @@ public class ListTests
         Assert.DoesNotContain(0, probe.Disappeared);
         t.Type("!");
         Assert.Contains("!", probe.Items[0].Title, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void A_focused_field_in_a_list_in_a_row_keeps_the_row_of_the_outer_list_when_it_scrolls_away()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() => List(ForEach(
+            Enumerable.Range(0, ManyItems),
+            group => List(Primitives.Axis.Horizontal, TextField($"{group}", onChange: null))))));
+        MartletList outer = t.Controls.OfType<MartletList>().First();
+        MartletScrollView scroller = outer.GetVisualDescendants().OfType<MartletScrollView>().First();
+        TextBox first = t.Controls.OfType<TextBox>().First(box => box.Text == "0");
+        t.Click(first);
+
+        scroller.Offset = new Vector(0, scroller.Extent.Height / 2);
+        SettleRows(t);
+
+        // The outer list kept the row of the inner list, not its own row that holds it.
+        Assert.True(first.IsFocused);
+    }
+
+    [AvaloniaFact]
+    public void Tab_and_shift_tab_move_the_focus_through_the_rows_out_of_view_and_bring_them_into_view()
+    {
+        var probe = new LazyListProbe(ManyItems, fields: true);
+        using var t = new MartletTestHost(probe);
+        t.Click(FieldOf(t, 0));
+
+        // Each row has a check box and a field: Tab stops twice per row, past the rows in view.
+        PressTab(t, 2 * MaxRowsInView);
+
+        Assert.True(FieldOf(t, MaxRowsInView).IsFocused);
+        AssertInView(t, FieldOf(t, MaxRowsInView));
+
+        PressTab(t, 2 * MaxRowsInView, RawInputModifiers.Shift);
+
+        Assert.True(FieldOf(t, 0).IsFocused);
+        AssertInView(t, FieldOf(t, 0));
+    }
+
+    [AvaloniaFact]
+    public void Tab_skips_the_rows_without_a_control_to_focus()
+    {
+        // A field every few rows, the others texts: the rows in view end long before the last field reached.
+        using var t = new MartletTestHost(new ViewProbe(() => List(ForEach(
+            Enumerable.Range(0, ManyItems),
+            item => item % RowsPerField == 0 ? TextField($"{ItemPrefix}{item}", onChange: null) : Text($"{item}")))));
+        t.Click(FieldOf(t, 0));
+
+        PressTab(t, MaxRowsInView);
+
+        Assert.True(FieldOf(t, MaxRowsInView * RowsPerField).IsFocused);
+        AssertInView(t, FieldOf(t, MaxRowsInView * RowsPerField));
+    }
+
+    [AvaloniaFact]
+    public void Tab_from_the_last_row_with_a_control_leaves_the_list_without_building_every_row_after_it()
+    {
+        int built = 0;
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(
+            List(ForEach(Enumerable.Range(0, ManyItems), item =>
+            {
+                built++;
+                return item == 0 ? TextField($"{ItemPrefix}{item}", onChange: null) : Text($"{item}");
+            })),
+            Button("After", () => { }))));
+        t.Click(FieldOf(t, 0));
+        int builtBefore = built;
+
+        PressTab(t, 1);
+
+        Assert.True(t.ButtonLabeled("After").IsFocused);
+        Assert.InRange(built - builtBefore, 0, MaxRowsInView);
+    }
+
+    [AvaloniaFact]
+    public void The_arrows_leave_the_list_where_it_is()
+    {
+        var probe = new LazyListProbe(ManyItems, fields: true);
+        using var t = new MartletTestHost(probe);
+        CheckBox check = t.Controls.OfType<CheckBox>().First();
+        check.Focus();
+
+        t.Press(Key.Down, PhysicalKey.ArrowDown);
+
+        // The rows do not take the focus: the items control looked for one that does down to the end of the list.
+        Assert.Equal(0, ScrollerOf(t).Offset.Y);
+        Assert.True(check.IsFocused);
     }
 
     [AvaloniaFact]
@@ -392,6 +483,25 @@ public class ListTests
         ListIn(t).GetVisualDescendants().OfType<MartletScrollView>().First();
 
     private static int RealizedRows(MartletTestHost t) => t.Controls.OfType<RowHost>().Count(host => host.Child is not null);
+
+    // The field of an item whose row is built.
+    private static TextBox FieldOf(MartletTestHost t, int item) =>
+        t.Controls.OfType<TextBox>().Single(box => box.Text == $"{ItemPrefix}{item}");
+
+    private static void PressTab(MartletTestHost t, int times, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        for (int press = 0; press < times; press++)
+        {
+            t.Press(Key.Tab, PhysicalKey.Tab, modifiers);
+        }
+    }
+
+    private static void AssertInView(MartletTestHost t, Control control)
+    {
+        Rect view = t.BoundsOf(ScrollerOf(t));
+        Rect bounds = t.BoundsOf(control);
+        Assert.True(bounds.Top >= view.Top && bounds.Bottom <= view.Bottom, $"The control at {bounds} is not in the view at {view}.");
+    }
 
     // The numbers of the items whose titles are shown.
     private static int[] ShownItems(MartletTestHost t) =>

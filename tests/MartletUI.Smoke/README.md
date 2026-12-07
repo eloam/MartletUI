@@ -15,9 +15,9 @@ It calls the entry point of the sample, with the configuration of the sample, th
    each series, and fails if the managed heap grows by more than 32 bytes per update over the second series: each
    update would leak memory;
 5. adds 1,000 tasks through the field and the **Add** button, scrolls the window through the task list page by page,
-   down then up, once then five times, and checks that the list builds only the rows in view (at most 50) and shows the
-   last task at the end; it fails if the managed heap grows by more than 1,024 bytes per page over the five passes: the
-   rows that scroll away would not be released;
+   down then up, once then fifteen times, and checks that the list builds only the rows in view (at most 50) and shows
+   the last task at the end; it fails if the managed heap grows by more than 1,024 bytes per page over the fifteen
+   passes: the rows that scroll away would not be released;
 6. writes the measurements to `sample-app-<platform>.md` (and to the summary of the job on GitHub Actions), then closes
    the app.
 

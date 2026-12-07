@@ -546,12 +546,13 @@ public static class Ui
     {
         if (key is not null)
         {
-            return new ScopeView(build) { Key = key(item)?.ToString() };
+            object? itemKey = key(item);
+            return new ScopeView(build) { Key = itemKey?.ToString(), ItemKey = itemKey };
         }
 
         if (item is IIdentifiable identifiable)
         {
-            return new ScopeView(build) { Key = identifiable.Key.ToString() };
+            return new ScopeView(build) { Key = identifiable.Key.ToString(), ItemKey = identifiable.Key };
         }
 
         return new ScopeView(build) { ItemIdentity = IdentityOf(item) };

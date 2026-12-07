@@ -9,6 +9,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
+using MartletUI.Views;
 
 namespace MartletUI.Widgets;
 
@@ -30,6 +31,7 @@ internal sealed class MartletList : ItemsControl
     public const string ScrollViewPart = "PART_ScrollViewer";
 
     private MartletScrollView? _scrollView;
+    private ScrollPositionTracker? _position;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MartletList"/> class.
@@ -126,6 +128,29 @@ internal sealed class MartletList : ItemsControl
     /// </summary>
     public IRowRealizer? Realizer { get; set; }
 
+    /// <summary>
+    /// Binds the scroll position of the list to the key of the row at an anchor, or removes the binding.
+    /// </summary>
+    /// <param name="binding">The scroll position that the view binds, or <see langword="null"/>.</param>
+    /// <param name="targets">The rows that the position names.</param>
+    /// <param name="run">The function that runs an action of the view, then updates the interface.</param>
+    public void BindPosition(ScrollPositionBinding? binding, IScrollTargets targets, Action<Action?> run)
+    {
+        if (binding is null)
+        {
+            _position?.Release();
+            _position = null;
+        }
+        else if (_position is null)
+        {
+            _position = new ScrollPositionTracker(this, () => _scrollView, binding, Axis, targets, run);
+        }
+        else
+        {
+            _position.Apply(binding, Axis, targets, run);
+        }
+    }
+
     /// <inheritdoc/>
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
@@ -170,8 +195,30 @@ internal sealed class MartletList : ItemsControl
         KeepFocusedRowRealized(e.Source);
     }
 
+    /// <summary>
+    /// Moves the focus with Tab from row to row, as in a stack, building the rows out of view; the other keys are left to
+    /// the controls of the rows.
+    /// </summary>
+    /// <param name="e">The data of the event.</param>
+    /// <remarks>
+    /// The base method, which this one does not call, moves the focus with the arrows from container to container. The
+    /// containers of our rows do not take the focus: looking for one that does, it built every row up to the end of the
+    /// list and scrolled there.
+    /// </remarks>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Tab && !e.Handled && e.Source is InputElement focused)
+        {
+            e.Handled = TabToNextRow(focused, e.KeyModifiers);
+        }
+    }
+
     private static Orientation OrientationOf(Primitives.Axis axis) =>
         axis == Primitives.Axis.Vertical ? Orientation.Vertical : Orientation.Horizontal;
+
+    // The first control of a row that Tab stops at, or its last one.
+    private static IInputElement? TabStopIn(Control row, bool first) =>
+        first ? FocusManager.FindFirstFocusableElement(row) : FocusManager.FindLastFocusableElement(row);
 
     // Workaround for Avalonia 12.2: its virtualizing panel keeps the container of a row that scrolls out of view only if
     // that container is the "tab once active element" of the items control, but the items control declares the focused
@@ -181,11 +228,48 @@ internal sealed class MartletList : ItemsControl
     // container itself.
     private void KeepFocusedRowRealized(object? source)
     {
-        if (source is Visual visual && visual.FindAncestorOfType<RowHost>(includeSelf: true) is { } row)
+        if (RowOf(source) is { } row)
         {
             KeyboardNavigation.SetTabOnceActiveElement(this, row);
         }
     }
+
+    // Workaround for Avalonia 12.2: Tab goes from row to row among the rows that the virtualizing panel has built, in the
+    // order of their containers, which recycling mixes up. From the last row in view, the focus left the list; going
+    // back, it jumped to rows below. Tab from the last stop of a row (Shift+Tab from the first) goes to the first stop of
+    // the next row that has one (the last stop of the previous one), built and brought into view first. Rows without a
+    // stop are skipped, as many as the view shows at most: past them, the focus leaves the list, as from its last row,
+    // rather than build every row to the end (3.5 s for 10,000 rows of text). Covered by ListTests (Tab_and_shift_tab_…,
+    // Tab_skips_…, Tab_from_the_last_…); remove it when Avalonia moves the focus in the order of the items and builds the
+    // rows out of view.
+    private bool TabToNextRow(InputElement focused, KeyModifiers modifiers)
+    {
+        bool backward = modifiers.HasFlag(KeyModifiers.Shift);
+        if (RowOf(focused) is not { } row
+            || !Equals(TabStopIn(row, first: backward), focused)
+            || TopLevel.GetTopLevel(this)?.FocusManager is not { } focus)
+        {
+            return false;
+        }
+
+        int step = backward ? -1 : 1;
+        int start = IndexFromContainer(row);
+        int rowsInView = GetRealizedContainers().Count();
+        for (int index = start + step; index >= 0 && index < ItemCount && Math.Abs(index - start) <= rowsInView; index += step)
+        {
+            ScrollIntoView(index);
+            if (ContainerFromIndex(index) is { } container && TabStopIn(container, first: !backward) is { } stop)
+            {
+                return focus.Focus(stop, NavigationMethod.Tab, modifiers);
+            }
+        }
+
+        return false;
+    }
+
+    // The row of this list that holds a control, and not that of a list in one of its rows.
+    private RowHost? RowOf(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<RowHost>().FirstOrDefault(row => IndexFromContainer(row) >= 0);
 
     // The axis and the alignment of a row, and the space before it.
     private void Place(RowHost row, int index)
