@@ -1,8 +1,11 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
+using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using MartletUI.Menus;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
 using MartletUI.Widgets;
@@ -19,6 +22,9 @@ namespace MartletUI.Tests;
 /// </summary>
 public class TodoDemoTests
 {
+    // The zoom steps by 0.1 in the View menu, which adds up rounding: 1.2000000000000002.
+    private const int ZoomPrecision = 10;
+
     private static MartletTestHost Demo() => new(new TodoApp(new AppSettings(), new TaskStore()), 560, 720, DemoThemes.Create());
 
     [AvaloniaFact]
@@ -183,5 +189,37 @@ public class TodoDemoTests
 
         Assert.DoesNotContain(t.Texts, text => text.Text?.StartsWith("Open for", StringComparison.Ordinal) == true);
         Assert.Empty(t.Errors);
+    }
+    [AvaloniaFact]
+    public void The_View_menu_zooms_the_interface_and_its_title_shows_the_zoom()
+    {
+        var settings = new AppSettings();
+        using var t = new MartletTestHost(new TodoApp(settings, new TaskStore()), 560, 720, DemoThemes.Create());
+
+        // Ctrl+= is Zoom In, an item of the View menu.
+        t.Press(Key.OemPlus, PhysicalKey.Equal, MartletTestHost.Command);
+        t.Press(Key.OemPlus, PhysicalKey.Equal, MartletTestHost.Command);
+
+        Assert.Equal(1.2, settings.Zoom, ZoomPrecision);
+        Assert.Equal(settings.Zoom, t.Host.Zoom);
+        Assert.Contains(ZoomMenuTitle(1.2), MenuHeaders(t));
+
+        // Ctrl 0 is Actual Size.
+        t.Press(Key.D0, PhysicalKey.Digit0, MartletTestHost.Command);
+
+        Assert.Equal(1, settings.Zoom);
+        Assert.Contains(ZoomMenuTitle(1), MenuHeaders(t));
+    }
+
+    // The title of the Zoom submenu, with the access key of Avalonia.
+    private static string ZoomMenuTitle(double zoom) => string.Format(CultureInfo.CurrentCulture, "_Zoom ({0:P0})", zoom);
+
+    // The headers of the drawn menu bar, submenus included, open or not.
+    private static IEnumerable<object?> MenuHeaders(MartletTestHost t)
+    {
+        static IEnumerable<Avalonia.Controls.MenuItem> Items(ItemsControl parent) =>
+            parent.Items.OfType<Avalonia.Controls.MenuItem>().SelectMany(item => Items(item).Prepend(item));
+
+        return Items(t.Controls.OfType<MartletMenuBar>().Single()).Select(item => item.Header);
     }
 }

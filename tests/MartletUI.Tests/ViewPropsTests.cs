@@ -16,9 +16,7 @@ public class ViewPropsTests
     [Fact]
     public void CopyFrom_copies_every_View_property()
     {
-        var properties = typeof(View).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.DeclaringType == typeof(View) && p.CanWrite)
-            .ToList();
+        var properties = ModifierProperties().ToList();
 
         View source = new BoxView();
         foreach (PropertyInfo? p in properties)
@@ -36,9 +34,7 @@ public class ViewPropsTests
     public void Inherit_fills_every_View_property_that_the_child_does_not_set()
     {
         // The key is the exception: the key of the group is placed above the key of the child (see the next test).
-        var properties = typeof(View).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.DeclaringType == typeof(View) && p.CanWrite && p.Name != nameof(View.Key))
-            .ToList();
+        var properties = ModifierProperties().Where(p => p.Name != nameof(View.Key)).ToList();
 
         View group = new BoxView();
         foreach (PropertyInfo? p in properties)
@@ -61,6 +57,14 @@ public class ViewPropsTests
     }
 
     /// <summary>
+    /// Returns the properties of <see cref="View"/> that modifiers set, internal ones included: all but the property that
+    /// a bound control reads and writes, which identifies the control rather than modifying it.
+    /// </summary>
+    private static IEnumerable<PropertyInfo> ModifierProperties() =>
+        typeof(View).GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Where(p => p.DeclaringType == typeof(View) && p.CanWrite && p.Name != nameof(View.BindingTarget));
+
+    /// <summary>
     /// Returns a non-default value for each property type of <see cref="View"/>.
     /// </summary>
     private static object SampleFor(PropertyInfo p) => (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) switch
@@ -77,6 +81,7 @@ public class ViewPropsTests
         var t when t == typeof(ColorScheme) => ColorScheme.Dark,
         var t when t == typeof(Action) => (Action)(() => { }),
         var t when t == typeof(Func<CancellationToken, Task>) => (Func<CancellationToken, Task>)(_ => Task.CompletedTask),
+        var t when t == typeof(ZoomSetting) => ZoomSetting.Fixed(1.5),
         var t when t == typeof(object) => 42,
         var t => throw new InvalidOperationException(
             $"New property 'View.{p.Name}' of type '{t.Name}'. Add a sample value for it to this test."),

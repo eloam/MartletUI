@@ -253,6 +253,51 @@ public static class Modifiers
         where T : View => (T)(AsView(view) with { Scheme = scheme });
 
     /// <summary>
+    /// Binds the zoom of the window to a state: Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) write it, and setting it zooms the
+    /// window.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Only the root view zooms the window: the view that the <c>Body</c> of the root component returns. On another view,
+    /// the modifier is reported as an error and ignored.
+    /// </para>
+    /// <para>
+    /// The zoom goes from 0.5 to 3 (1 is 100 %), on top of the scale factor of the display: the layout is computed again
+    /// at the new size, and text stays sharp. A value outside these bounds zooms to the nearest one, which is written back
+    /// to the state; a value that is not a number counts as 1. The shortcuts step by 0.1, and Ctrl 0 writes 1; a menu item
+    /// with the same shortcut takes it over.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// [State] private partial double Zoom { get; set; } = 1;
+    ///
+    /// public override View Body =&gt; VStack(Toolbar(), Content()).Zoom(Bind.Zoom);   // Zoom += 0.1 zooms in
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the view.</typeparam>
+    /// <param name="view">The root view.</param>
+    /// <param name="zoom">The binding of the zoom; 1 is 100 %.</param>
+    /// <returns>A copy of the view with the zoom.</returns>
+    public static T Zoom<T>(this T view, Binding<double> zoom)
+        where T : View => (T)(AsView(view) with { ZoomSetting = ZoomSetting.Bound(zoom) });
+
+    /// <summary>
+    /// Sets a fixed zoom of the window: the zoom shortcuts do nothing, and <c>.Zoom(1)</c> turns zooming off.
+    /// </summary>
+    /// <remarks>
+    /// Only the root view zooms the window: the view that the <c>Body</c> of the root component returns. The zoom goes
+    /// from 0.5 to 3 (1 is 100 %), on top of the scale factor of the display; a value outside these bounds zooms to the
+    /// nearest one.
+    /// </remarks>
+    /// <typeparam name="T">The type of the view.</typeparam>
+    /// <param name="view">The root view.</param>
+    /// <param name="zoom">The zoom; 1 is 100 %.</param>
+    /// <returns>A copy of the view with the zoom.</returns>
+    public static T Zoom<T>(this T view, double zoom)
+        where T : View => (T)(AsView(view) with { ZoomSetting = ZoomSetting.Fixed(zoom) });
+
+    /// <summary>
     /// Makes the view clickable, with the hover and pressed overlays of the theme.
     /// </summary>
     /// <typeparam name="T">The type of the view.</typeparam>

@@ -17,6 +17,9 @@ namespace TodoDemo.App;
 /// <param name="showAbout">The binding that shows the About card.</param>
 public sealed class AppMenu(AppSettings settings, TaskStore tasks, Binding<bool> showCounter, Binding<bool> showAbout) : Component
 {
+    // The step of Zoom In and Zoom Out, as the zoom shortcuts of the window (10 %).
+    private const double ZoomStep = 0.1;
+
     /// <inheritdoc/>
     public override View Body =>
         MenuBar(
@@ -32,6 +35,11 @@ public sealed class AppMenu(AppSettings settings, TaskStore tasks, Binding<bool>
                     MenuItem("&System", () => settings.Scheme = null).Checked(settings.Scheme is null),
                     MenuItem("&Light", () => settings.Scheme = ColorScheme.Light).Checked(settings.Scheme == ColorScheme.Light),
                     MenuItem("&Dark", () => settings.Scheme = ColorScheme.Dark).Checked(settings.Scheme == ColorScheme.Dark)),
+                // The title shows the zoom: Ctrl + and Ctrl − change it too, and the title follows.
+                Menu($"&Zoom ({settings.Zoom:P0})",
+                    MenuItem("Zoom &In", () => settings.Zoom += ZoomStep).Shortcut("Ctrl+="),
+                    MenuItem("Zoom &Out", () => settings.Zoom -= ZoomStep).Shortcut("Ctrl+-"),
+                    MenuItem("&Actual Size", () => settings.Zoom = 1).Shortcut("Ctrl+0")),
                 Divider(),
                 MenuItem("&Counter", showCounter).Shortcut("Ctrl+K")),
             Menu("&Help",

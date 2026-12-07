@@ -95,6 +95,12 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     public Theme? RootTheme => _root?.Environment.Theme;
 
     /// <summary>
+    /// Gets the zoom that the root view declared at the last update (<c>.Zoom(…)</c>), which zooms the window, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public ZoomSetting? RootZoom => _root?.View.ZoomSetting;
+
+    /// <summary>
     /// Sets properties on the control of a node, so that the events they raise (text, check state) are known to come from
     /// the view and do not go back to the state.
     /// </summary>
@@ -210,10 +216,15 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         }
 
         // A group that no container unfolded (alone, as the content of a component or a row) stacks its children
-        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack.
+        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack, and its zoom is
+        // that of the stack, which zooms the window once when the group is the root view.
         if (view is GroupView group)
         {
-            view = Ui.VStack([.. Ui.Unfold(group)]) with { Key = group.Key };
+            view = Ui.VStack([.. Ui.Unfold(group with { ZoomSetting = null })]) with
+            {
+                Key = group.Key,
+                ZoomSetting = group.ZoomSetting,
+            };
         }
 
         environment = environment.Enter(view);
@@ -223,6 +234,11 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
             : new Node(id, adapter, view, n => adapter.Create(this, n));
         node.View = view;
         node.Environment = environment;
+        if (view.ZoomSetting is not null && !IsRootPlace(id))
+        {
+            ReportMisplacedZoom(node);
+        }
+
         _lifecycles.Track(node, view, _owners.TryPeek(out Scope? owner) ? owner : null, _pass, _depth);
         _depth++;
         Apply(node, () => adapter.Update(this, node, view, environment));
@@ -357,6 +373,24 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         {
             gone.Host.Child = null;
         }
+    }
+
+    // The place of the root view: that of the root, followed by the suffix of the content of each component that returns
+    // the next one ("r.", "r.."). A component with modifiers keeps the place of its wrapper, and a group that of its stack.
+    private static bool IsRootPlace(string id) => id.AsSpan().TrimEnd(ScopeContentSuffix) is RootId;
+
+    // The zoom of the window belongs to the root view (spec/zoom.md): elsewhere, '.Zoom' is reported once and ignored.
+    private void ReportMisplacedZoom(Node node)
+    {
+        if (node.MisplacedZoomReported)
+        {
+            return;
+        }
+
+        node.MisplacedZoomReported = true;
+        Report(new InvalidOperationException(
+            $"The modifier '.Zoom' was set on a '{node.View.GetType().Name}' that is not the root view, so it is ignored. " +
+            "Set it on the view that the 'Body' of the root component returns."));
     }
 
     // A scope in a place that holds one control (the root, a decoration, a template): a content made of several views is

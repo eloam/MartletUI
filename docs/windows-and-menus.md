@@ -18,8 +18,7 @@ MartletApp.Run<App>(app =>
     app.Window.Title = "My app";
     app.Window.Width = 1024;    // also Height, MinWidth, MinHeight
     app.Window.Resizable = true;  // also Borderless, Maximized, Fullscreen
-    app.Window.Zoom = 1.25;     // interface zoom (0.5 to 3), on top of the display scale
-    app.Window.ZoomShortcuts = true;  // Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS), in 10 % steps
+    app.Window.ZoomShortcuts = true;  // Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) zoom the interface (see Zoom)
 
     app.Services.AddSingleton<TaskStore>();   // dependency injection of .NET
     app.OnError(error => Log(error));         // the errors that the application does not catch
@@ -48,9 +47,45 @@ The container is disposed when the window closes, with the services that it crea
 > To publish a trimmed application (`<PublishTrimmed>true</PublishTrimmed>`), set the publish options in the project
 > file: passed on the command line, they also apply to the generators of the framework, and the publish fails.
 
-- - `MartletApp.Quit()` closes the application, for example from a **Quit** menu item.
+- `MartletApp.Quit()` closes the application, for example from a **Quit** menu item.
 - `Theme.WithFont("Inter")` names a font installed on the system.
 - When idle, the window does no layout work: it only works when some state changes.
+
+## Zoom
+
+The root view declares the zoom of the interface, as it declares its theme: bind it to a state, and the application can
+show it, change it from a menu or a toolbar, and save it.
+
+```csharp
+public sealed partial class App : Component
+{
+    [State] private partial double Zoom { get; set; } = 1;
+
+    public override View Body =>
+        VStack(
+                MenuBar(
+                    Menu("&View",
+                        Menu($"&Zoom ({Zoom:P0})",
+                            MenuItem("Zoom &In", () => Zoom += 0.1).Shortcut("Ctrl+="),
+                            MenuItem("Zoom &Out", () => Zoom -= 0.1).Shortcut("Ctrl+-"),
+                            MenuItem("&Actual Size", () => Zoom = 1).Shortcut("Ctrl+0")))),
+                Content())
+            .Zoom(Bind.Zoom);
+}
+```
+
+- 1 is 100 %, on top of the scale factor of the display, from 0.5 to 3. The layout is computed again at the new size,
+  and text stays sharp.
+- Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) write the state, in steps of 10 %. A menu item that declares one of these
+  shortcuts takes it over, as Zoom In does above for Ctrl+=.
+- A value outside 0.5–3 zooms to the nearest bound, which is written back to the state: `Zoom += 0.1` at 300 % stays
+  at 3. A value that is not a number counts as 1.
+- `.Zoom(1.25)` fixes the zoom: the shortcuts do nothing, and `.Zoom(1)` turns zooming off.
+  `app.Window.ZoomShortcuts = false` turns the shortcuts off and leaves the zoom to the code.
+- Without `.Zoom`, the shortcuts still zoom the window, from 100 %; the application cannot read that zoom.
+- Only the root view zooms the window: the view that the `Body` of the root component returns, or a component that it
+  returns. On another view, `.Zoom` is reported as an error (`app.OnError`) and ignored.
+- The zoom is your state: to keep it from one run to the next, save and load it like any other setting.
 
 ## Menu bar
 

@@ -4,6 +4,29 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/): until 1.0, a minor version (0.2, 0.3) can change the API.
 
+## [Unreleased]
+
+### Added
+
+- `.Zoom(Bind.Zoom)` on the root view binds the zoom of the interface to a state, as the theme is declared by the
+  view ([Zoom](docs/windows-and-menus.md#zoom)): Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) write the state, and setting
+  it zooms the window, without computing the root view again. A value outside 0.5–3 zooms to the nearest bound, which
+  is written back to the state. `.Zoom(1.25)` fixes the zoom, and the shortcuts do nothing.
+- A menu item that declares a zoom shortcut (`.Shortcut("Ctrl+=")`) takes it over from the window.
+
+### Removed
+
+- **Breaking**: `WindowSettings.Zoom` (`app.Window.Zoom`). The initial zoom is the initial value of the bound state:
+
+  ```csharp
+  // Before
+  MartletApp.Run<App>(app => app.Window.Zoom = 1.25);
+
+  // After, in the root component
+  [State] private partial double Zoom { get; set; } = 1.25;
+  public override View Body => VStack(…).Zoom(Bind.Zoom);
+  ```
+
 ## [0.2.0-preview.3] - 2026-12-06
 
 The third preview of 0.2: long lists.
@@ -97,6 +120,7 @@ The first preview: components and `[State]` with generated bindings, view builde
 and control templates, menu bars, the lifecycle of views (`.OnAppear`, `.OnDisappear`, `.Task`), the application
 builder with dependency injection, the diagnostics MVU001 to MVU018 with their code fixes, and hot reload.
 
+[Unreleased]: https://github.com/eloam/MartletUI/compare/v0.2.0-preview.3...HEAD
 [0.2.0-preview.3]: https://github.com/eloam/MartletUI/compare/v0.2.0-preview.2...v0.2.0-preview.3
 [0.2.0-preview.2]: https://github.com/eloam/MartletUI/compare/v0.2.0-preview.1...v0.2.0-preview.2
 [0.2.0-preview.1]: https://github.com/eloam/MartletUI/compare/v0.1.0...v0.2.0-preview.1

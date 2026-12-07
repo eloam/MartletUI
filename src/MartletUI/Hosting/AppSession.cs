@@ -67,7 +67,6 @@ internal sealed class AppSession : IDisposable
         WindowSettings settings = _builder.Window;
         var host = new MartletHost(Root, _builder.Themes ?? Themes.Default)
         {
-            Zoom = settings.Zoom,
             ZoomShortcuts = settings.ZoomShortcuts,
             ShowErrors = _builder.ShowErrors,
         };

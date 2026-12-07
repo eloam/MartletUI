@@ -87,6 +87,22 @@ public class LifetimeTests
         GC.KeepAlive(component);
     }
 
+    [AvaloniaFact]
+    public void A_closed_window_with_a_bound_zoom_is_released_although_its_state_lives_on()
+    {
+        // The state of the zoom outlives the windows: the scope that reads it must not keep them.
+        var component = new ZoomProbe();
+
+        var hosts = Enumerable.Range(0, 5).Select(_ => OpenZoomAndClose(component)).ToList();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by its zoom."));
+        GC.KeepAlive(component);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference OpenPositionAndClose(ScrollPositionProbe component)
     {
@@ -98,6 +114,14 @@ public class LifetimeTests
         ScrollViewer scroller = t.Controls.OfType<ScrollViewer>().First();
         scroller.Offset = new Vector(0, scroller.Offset.Y + scroller.Viewport.Height);
         t.Settle();
+        return new WeakReference(t.Host);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenZoomAndClose(ZoomProbe component)
+    {
+        using var t = new MartletTestHost(component);
+        component.Zoom += 0.1;
         t.Settle();
         return new WeakReference(t.Host);
     }

@@ -5,7 +5,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -33,42 +32,19 @@ namespace MartletUI.Hosting;
 /// <para>
 /// An error in an action, or later on the user interface thread (the continuation of an <see langword="async"/>
 /// <see langword="void"/> method), is reported without closing the application. The host also applies the zoom of the
-/// interface (Ctrl + / Ctrl − / Ctrl 0, Cmd on macOS).
+/// interface (<see cref="WindowZoom"/>).
 /// </para>
 /// </remarks>
 internal sealed class MartletHost : Border, IScopeHost
 {
-    /// <summary>
-    /// The smallest zoom of the interface (50 %).
-    /// </summary>
-    internal const double MinZoom = 0.5;
-
-    /// <summary>
-    /// The largest zoom of the interface (300 %).
-    /// </summary>
-    internal const double MaxZoom = 3;
-
-    /// <summary>
-    /// The step of the zoom shortcuts (10 %).
-    /// </summary>
-    internal const double ZoomStep = 0.1;
-
-    private static readonly Primitives.KeyGesture[] s_zoomInGestures =
-    [
-        new(KeyCode.Plus, Primitives.KeyModifiers.Ctrl),
-        new(KeyCode.Equal, Primitives.KeyModifiers.Ctrl),
-    ];
-
-    private static readonly Primitives.KeyGesture s_zoomOutGesture = new(KeyCode.Minus, Primitives.KeyModifiers.Ctrl);
-    private static readonly Primitives.KeyGesture s_zoomResetGesture = new(KeyCode.D0, Primitives.KeyModifiers.Ctrl);
-
     private readonly View _root;
     private readonly Reconciler _reconciler;
     private readonly Action _themesChanged;
     private readonly EventHandler<PlatformColorValues> _systemColorsChanged;
     private readonly EventHandler<KeyEventArgs> _keyDown;
     private readonly DispatcherUnhandledExceptionEventHandler _dispatcherError;
-    private readonly LayoutTransformControl _zoom = new();
+    private readonly LayoutTransformControl _transform = new();
+    private readonly WindowZoom _zoom;
     private readonly ThemeVariantScope _variant = new();
     private IPlatformSettings? _platform;
     private TopLevel? _window;
@@ -89,8 +65,9 @@ internal sealed class MartletHost : Border, IScopeHost
         _systemColorsChanged = (_, colors) => Themes.SystemScheme = SchemeOf(colors);
         _keyDown = OnKeyDown;
         _dispatcherError = OnDispatcherError;
-        _zoom.Child = _variant;
-        Child = _zoom;
+        _zoom = new WindowZoom(_transform, RequestUpdate);
+        _transform.Child = _variant;
+        Child = _transform;
     }
 
     /// <summary>
@@ -105,30 +82,20 @@ internal sealed class MartletHost : Border, IScopeHost
     public Themes Themes { get; }
 
     /// <summary>
-    /// Gets or sets the zoom of the interface, from <see cref="MinZoom"/> to <see cref="MaxZoom"/> (1 is 100 %), on top
-    /// of the scale factor of the display: the layout is computed again at the new size and text stays sharp.
+    /// Gets the zoom of the interface, from <see cref="WindowZoom.Min"/> to <see cref="WindowZoom.Max"/> (1 is 100 %), on
+    /// top of the scale factor of the display: the layout is computed again at the new size and text stays sharp.
     /// </summary>
-    public double Zoom
-    {
-        get;
-        set
-        {
-            double zoom = Math.Clamp(value, MinZoom, MaxZoom);
-            if (zoom == field)
-            {
-                return;
-            }
-
-            field = zoom;
-            _zoom.LayoutTransform = zoom == 1 ? null : new ScaleTransform(zoom, zoom);
-        }
-    } = 1;
+    public double Zoom => _zoom.Value;
 
     /// <summary>
     /// Gets or sets a value indicating whether Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) zoom in, zoom out and reset the
     /// zoom.
     /// </summary>
-    public bool ZoomShortcuts { get; set; } = true;
+    public bool ZoomShortcuts
+    {
+        get => _zoom.ShortcutsEnabled;
+        set => _zoom.ShortcutsEnabled = value;
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether a view whose code throws shows its error in its place.
@@ -227,6 +194,7 @@ internal sealed class MartletHost : Border, IScopeHost
         Dispatcher.UIThread.UnhandledException -= _dispatcherError;
         _window = null;
         _platform = null;
+        _zoom.Release();
         _reconciler.Release();
     }
 
@@ -267,19 +235,25 @@ internal sealed class MartletHost : Border, IScopeHost
             _variant.Child = content;
         }
 
-        if (_reconciler.RootTheme is not { } theme)
+        bool zoomWrittenBack = _zoom.Apply(_reconciler.RootZoom);
+        if (_reconciler.RootTheme is { } theme)
         {
-            return;
+            this.SetBrush(BackgroundProperty, theme.Palette.Page);
+
+            // What Fluent still draws (scroll bars, the window) follows the mode of the root view.
+            _variant.RequestedThemeVariant = theme.Scheme == ColorScheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         }
 
-        this.SetBrush(BackgroundProperty, theme.Palette.Page);
-
-        // What Fluent still draws (scroll bars, the window) follows the mode of the root view.
-        _variant.RequestedThemeVariant = theme.Scheme == ColorScheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        // A bound zoom outside the bounds was written back to its state: the views that show it follow in this frame.
+        if (zoomWrittenBack)
+        {
+            Update();
+        }
     }
 
     // Window shortcuts, received after the focused control (a field keeps its editing keys): those of the menu bar, even
-    // with the menus closed (the system menu bar, when shown, runs its own), then the zoom.
+    // with the menus closed, then the zoom. A menu item takes over the zoom gesture that it declares. The system menu
+    // bar, when shown, runs its own items: a key that the window receives as well does nothing more.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || KeyMap.ToKeyCode(e.Key) is not { } key)
@@ -288,20 +262,15 @@ internal sealed class MartletHost : Border, IScopeHost
         }
 
         Primitives.KeyModifiers modifiers = KeyMap.ToModifiers(e.KeyModifiers);
-        e.Handled = MenuShortcut(key, modifiers) || ZoomShortcut(key, modifiers);
-    }
-
-    private bool MenuShortcut(KeyCode key, Primitives.KeyModifiers modifiers)
-    {
-        if (_reconciler.MenuBar is not { View: MenuBarView bar, Content: MartletMenuBar { UsesSystemBar: false } })
+        if (MenuItemFor(key, modifiers) is not var (item, menuBar))
         {
-            return false;
+            e.Handled = _zoom.Shortcut(key, modifiers, Run);
+            return;
         }
 
-        bool editing = _window?.FocusManager?.GetFocusedElement() is TextBox;
-        if (MenuShortcuts.Find(bar, key, modifiers, editing) is not { } item)
+        if (menuBar.UsesSystemBar)
         {
-            return false;
+            return;
         }
 
         if (item.IsEnabled)
@@ -309,34 +278,19 @@ internal sealed class MartletHost : Border, IScopeHost
             Run(item.Action);
         }
 
-        return true;
+        e.Handled = true;
     }
 
-    private bool ZoomShortcut(KeyCode key, Primitives.KeyModifiers modifiers)
+    // The item of the menu bar whose shortcut is the key, with the bar that shows it.
+    private (MenuItemView Item, MartletMenuBar MenuBar)? MenuItemFor(KeyCode key, Primitives.KeyModifiers modifiers)
     {
-        if (!ZoomShortcuts)
+        if (_reconciler.MenuBar is not { View: MenuBarView bar, Content: MartletMenuBar menuBar })
         {
-            return false;
+            return null;
         }
 
-        if (s_zoomInGestures.Any(g => g.Matches(key, modifiers)))
-        {
-            Zoom = Math.Round(Zoom + ZoomStep, 1);
-        }
-        else if (s_zoomOutGesture.Matches(key, modifiers))
-        {
-            Zoom = Math.Round(Zoom - ZoomStep, 1);
-        }
-        else if (s_zoomResetGesture.Matches(key, modifiers))
-        {
-            Zoom = 1;
-        }
-        else
-        {
-            return false;
-        }
-
-        return true;
+        bool editing = _window?.FocusManager?.GetFocusedElement() is TextBox;
+        return MenuShortcuts.Find(bar, key, modifiers, editing) is { } item ? (item, menuBar) : null;
     }
 
     // An exception thrown later on the user interface thread, outside Run: the continuation of an async void action,

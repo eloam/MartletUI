@@ -56,8 +56,10 @@ public sealed partial class TodoApp : Component
             .Background(ColorRole.Page)
             // The whole screen in the chosen family…
             .Theme(_settings.ThemeName)
-            // …in light, in dark, or following the system.
-            .ColorScheme(_settings.Scheme);
+            // …in light, in dark, or following the system…
+            .ColorScheme(_settings.Scheme)
+            // …at the zoom of the settings, which Ctrl + / Ctrl − / Ctrl 0 and the View menu write.
+            .Zoom(_settings.Bind.Zoom);
 
     [State] private partial bool ShowCounter { get; set; } = true;
 
