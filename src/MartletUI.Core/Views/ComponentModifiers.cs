@@ -205,6 +205,23 @@ public static class ComponentModifiers
     public static View ColorScheme(this Component component, ColorScheme? scheme) => AsView(component).ColorScheme(scheme);
 
     /// <summary>
+    /// Binds the zoom of the window to a state, when the component is the root view: Ctrl + / Ctrl − / Ctrl 0 (Cmd on
+    /// macOS) write it, and setting it zooms the window.
+    /// </summary>
+    /// <param name="component">The component that the <c>Body</c> of the root component returns.</param>
+    /// <param name="zoom">The binding of the zoom; 1 is 100 %.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    public static View Zoom(this Component component, Binding<double> zoom) => AsView(component).Zoom(zoom);
+
+    /// <summary>
+    /// Sets a fixed zoom of the window, when the component is the root view: the zoom shortcuts do nothing.
+    /// </summary>
+    /// <param name="component">The component that the <c>Body</c> of the root component returns.</param>
+    /// <param name="zoom">The zoom; 1 is 100 %.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    public static View Zoom(this Component component, double zoom) => AsView(component).Zoom(zoom);
+
+    /// <summary>
     /// Makes the component clickable, with the hover and pressed overlays of the theme.
     /// </summary>
     /// <param name="component">The component to modify.</param>

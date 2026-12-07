@@ -64,14 +64,12 @@ public sealed class WindowSettings
     public bool Fullscreen { get; set; }
 
     /// <summary>
-    /// Gets or sets the initial zoom of the interface, from 0.5 to 3 (1 is 100 %), on top of the scale factor of the
-    /// display.
+    /// Gets or sets a value indicating whether Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) zoom in, zoom out and restore the
+    /// actual size of the interface.
     /// </summary>
-    public double Zoom { get; set; } = 1;
-
-    /// <summary>
-    /// Gets or sets a value indicating whether Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) zoom in, zoom out and reset the
-    /// zoom.
-    /// </summary>
+    /// <remarks>
+    /// The zoom itself is declared by the root view: <c>.Zoom(Bind.Zoom)</c> binds it to a state, which the shortcuts
+    /// write. Without it, the shortcuts zoom the window from 100 %.
+    /// </remarks>
     public bool ZoomShortcuts { get; set; } = true;
 }

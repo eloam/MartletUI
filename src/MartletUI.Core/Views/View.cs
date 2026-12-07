@@ -114,6 +114,12 @@ public abstract record View
     public ColorScheme? Scheme { get; init; }
 
     /// <summary>
+    /// Gets the zoom of the window that the view declares (<c>.Zoom(Bind.Zoom)</c>), or <see langword="null"/>; only the
+    /// root view zooms the window.
+    /// </summary>
+    internal ZoomSetting? ZoomSetting { get; init; }
+
+    /// <summary>
     /// Gets the action run when the view is clicked, or <see langword="null"/> if the view is not clickable.
     /// </summary>
     public Action? TapAction { get; init; }

@@ -77,6 +77,8 @@ public sealed partial class SignUp : Component
   next, so focus, text selection, input methods and scrolling inside fields come from Avalonia.
 - **Themes declared by the view.** Light and dark families that follow the system, named colors and styles, and
   `.Theme("Sable")` on any view or component. No visual value is hard-coded.
+- **Interface zoom declared by the view.** `.Zoom(Bind.Zoom)` on the root view binds the zoom to a state: Ctrl + /
+  Ctrl − / Ctrl 0 write it, and the application shows it, changes it from a menu and saves it.
 - **Control templates.** Replace the whole look of a button, checkbox or text field with a view, keeping its behavior.
 - **Scrolling.** `ScrollView(Header(), Form())` stacks its children and scrolls them when they do not fit, with thin
   scroll bars that take their colors from the theme.

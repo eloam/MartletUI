@@ -10,6 +10,7 @@ code, and is updated as the feature moves on.
 | [View lifecycle](lifecycle.md) | Accepted |
 | [Application builder](application-builder.md) | Implemented |
 | [Scroll views and lists](scroll-view.md) | Implemented |
+| [Interface zoom](zoom.md) | Implemented |
 
 ## Format
 

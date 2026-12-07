@@ -102,8 +102,8 @@ src/MartletUI.Core/
   Runtime/         HotReload, ViewCollector (the views of view builder blocks)
 src/MartletUI/
   MartletApp.cs    entry point, MartletAppBuilder, WindowSettings, AvaloniaViews (Native)
-  Hosting/         MartletHost (updates, errors, zoom, shortcuts), MartletApplication, AppSession (services, root,
-                   window), ErrorReporter
+  Hosting/         MartletHost (updates, errors, shortcuts), WindowZoom (the zoom of the root view and its
+                   shortcuts), MartletApplication, AppSession (services, root, window), ErrorReporter
   Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, RowCollection
                    and RowRoots (the rows of lists), RowTargets and KeyedChildren (the rows of a scroll position), one
                    adapter per view type (TextAdapter, ButtonAdapter…)

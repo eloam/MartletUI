@@ -4,7 +4,7 @@
 namespace TodoDemo.Settings;
 
 /// <summary>
-/// Represents the look chosen by the user: shared state, read and changed by the header, the menu bar and the root view.
+/// Represents the look chosen by the user (theme, mode, zoom): shared state, read and changed by the header, the menu bar and the root view.
 /// </summary>
 /// <remarks>
 /// The chosen theme is state like any other: the views derive from it, nothing is called to apply it. An object with
@@ -23,4 +23,11 @@ public sealed partial class AppSettings
     /// </summary>
     [State]
     public partial ColorScheme? Scheme { get; set; }
+
+    /// <summary>
+    /// Gets or sets the zoom of the interface, which the root view binds; 1 is 100 %. Ctrl + / Ctrl − / Ctrl 0 and the
+    /// View menu change it.
+    /// </summary>
+    [State]
+    public partial double Zoom { get; set; } = 1;
 }

@@ -111,4 +111,10 @@ internal sealed class Node
     /// Gets or sets the share of the remaining space on the axis of the parent stack.
     /// </summary>
     public float Grow { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the <c>.Zoom</c> of the view, which is not the root view, was reported:
+    /// it is reported once.
+    /// </summary>
+    public bool MisplacedZoomReported { get; set; }
 }
