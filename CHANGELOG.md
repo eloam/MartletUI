@@ -13,6 +13,16 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   it zooms the window, without computing the root view again. A value outside 0.5–3 zooms to the nearest bound, which
   is written back to the state. `.Zoom(1.25)` fixes the zoom, and the shortcuts do nothing.
 - A menu item that declares a zoom shortcut (`.Shortcut("Ctrl+=")`) takes it over from the window.
+- `Button`, `MenuItem` and `.OnTap` take an asynchronous action that receives a cancellation token, cancelled when the
+  window closes ([Asynchronous code](docs/views.md#asynchronous-code)):
+  `Button("Load", async cancellation => Items = await api.GetItemsAsync(cancellation))`. A method whose only parameter
+  is a token, optional or not, receives it too: `Button("Load", store.LoadAsync)`. The `OperationCanceledException`
+  that follows is not reported.
+
+### Changed
+
+- With two overloads, `LoadAsync()` and `LoadAsync(CancellationToken)`, passing `LoadAsync` to `Button`, `MenuItem` or
+  `.OnTap` is now ambiguous (CS0121): write a lambda that calls the one you mean.
 
 ### Removed
 
@@ -26,6 +36,10 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   [State] private partial double Zoom { get; set; } = 1.25;
   public override View Body => VStack(…).Zoom(Bind.Zoom);
   ```
+
+### Fixed
+
+- A closed window is no longer kept in memory while an asynchronous action that it started runs on.
 
 ## [0.2.0-preview.3] - 2026-12-06
 

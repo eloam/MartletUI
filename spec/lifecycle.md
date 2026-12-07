@@ -1,7 +1,7 @@
 # View lifecycle
 
-- **Status**: Accepted
-- **Date**: 2026-11-21
+- **Status**: Implemented
+- **Date**: 2026-11-21 (cancelling actions: 2026-12-07)
 - **Spike**: done (see [Spike results](#spike-results))
 
 ## Summary
@@ -99,9 +99,16 @@ view whose sibling appears before it: by its key, its component or its binding, 
 
 ### Cancelling actions
 
-*Proposed, to be validated before it is built.* An asynchronous action has no token: a loop started by a button keeps
-running until it ends, and keeps the closed window in memory meanwhile (the action holds its host to report its
-errors). An overload gives the action a token, cancelled when the window closes:
+*Validated and built on 2026-12-07.* Before, an asynchronous action had no token: a loop started by a button kept
+running until it ended, and kept the closed window in memory meanwhile (the action held its host to report its
+errors). The three factories that take an asynchronous action get an overload whose action receives a token, cancelled
+when the window closes:
+
+```csharp
+public static ButtonView Button(string label, Func<CancellationToken, Task> action);
+public static MenuItemView MenuItem(string label, Func<CancellationToken, Task> action);
+public static T OnTap<T>(this T view, Func<CancellationToken, Task> action) where T : View;   // and ComponentModifiers
+```
 
 ```csharp
 Button("Refresh", async cancellation =>
@@ -112,10 +119,27 @@ Button("Refresh", async cancellation =>
         await Task.Delay(TimeSpan.FromMinutes(1), cancellation);
     }
 })
+
+Button("Idea", store.SuggestAsync)   // Task SuggestAsync(CancellationToken cancellation = default)
 ```
 
-The token belongs to the host, not to the view: an action may outlive the view that started it, such as a dialog that
-closes while its action saves. Work tied to a view belongs in `.Task(…)`.
+- **Which factories**: those that also take a `Func<Task>`. Text fields (`onSubmit`), checkboxes and bound menu items
+  take synchronous actions only and get none. A method whose only parameter is a token, optional or not, picks the new
+  overload, as `store.SuggestAsync` above.
+- **When**: the token is cancelled when the window that ran the action closes (its host leaves the visual tree), after
+  its views have disappeared; a host attached again gives a new token. The token belongs to the host, not to the view:
+  an action may outlive the view that started it, such as a dialog that closes while its action saves, or a button in
+  a `List` row that scrolls out of view while its action runs. Work tied to a view belongs in `.Task(…)`; work to stop
+  on demand links its own source to the token (`CancellationTokenSource.CreateLinkedTokenSource(cancellation)`).
+- **Exceptions**: an `OperationCanceledException` after the token is cancelled is expected and not reported, as for
+  `.Task`; another exception is reported, as for any action, to the error handler of the application.
+- **Memory**: the action no longer holds its host. It takes what it needs when it starts, the token and the error
+  handler of the application, neither of which references the window: a closed window is released even while an action
+  that ignores its token, or takes none (`Func<Task>`), runs on.
+- **Outside an action** (a test that calls the delegate itself), the token is `CancellationToken.None` and an exception
+  propagates.
+- **No diagnostic**: an action that does not need the token takes the overload without one; MVU017 stays specific to
+  `.Task`, whose only overload takes a token.
 
 ### Diagnostics
 
@@ -137,8 +161,14 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
    key changes, an exception reported (`MartletTestHost.Errors`). **Done.**
 3. The sample app shows a clock or a search that uses them. **Done**: the About card counts the seconds while it is
    open.
-4. A cancellation token for asynchronous actions (see [Cancelling actions](#cancelling-actions)): proposed, to be
-   validated before it is built.
+4. A cancellation token for asynchronous actions (see [Cancelling actions](#cancelling-actions)). **Done** on
+   2026-12-07: `Ui.Async` takes an `ActionContext` (error handler and token) from `RunningAction`, and `MartletHost`
+   creates a token source each time it is attached. Tests (`ActionCancellationTests`, `LifetimeTests`,
+   `TaskStoreTests`): the token is cancelled when the window closes and not when the view that started the action
+   disappears; the `OperationCanceledException` that follows is not reported, an exception of the action is, even its
+   own cancellation; a closed window is released while an action runs on, with and without a token (the test fails
+   when the action holds its host again: checked); `MenuItem` and `.OnTap` on a view and on a component; the overload
+   in a view builder block. The sample app's idea button and menu item pass the token.
 
 ## Strengths
 
@@ -157,6 +187,9 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
   has the same rule).
 - **`Task` is also a type name**: `.Task(…)` may read as a type at first sight (a method does not hide the type, which
   stays usable in the lambda).
+- **A method group with two overloads becomes ambiguous**: with `LoadAsync()` and `LoadAsync(CancellationToken)`,
+  `Button("Load", LoadAsync)` gives CS0121 once actions take a token (checked with the .NET SDK 10); a lambda chooses
+  (`async c => await LoadAsync(c)`). A single method with an optional token, the usual form in .NET, now compiles.
 
 ## Risks
 
@@ -175,12 +208,15 @@ Each step is its own change, with its tests, and updates the sample app, `docs/`
 | Avalonia's visual tree events | `AttachedToVisualTree` on the control | Raised again when a control moves into a decoration or within a panel |
 | Methods to override | `protected override void OnAppear()` on `Component` | Only for components; could come later, on top of the modifiers |
 | `.OnChange(value, action)` | `.OnChange(Query, Search)`, like SwiftUI's `.onChange(of:)` | `.Task(Query, …)` covers it, with cancellation: a second way to react to a change |
+| Action token cancelled when its view disappears | As a coroutine launched from `rememberCoroutineScope()` in Compose | Cancels what the user did not cancel: a dialog that closes while it saves, a `List` row scrolled out of view |
+| Ambient token | `Button("Sync", async () => await SyncAsync(Closing))`, a property of `Component` | Implicit, and `.Task` already passes its token as a parameter |
+| Token only, the host still held | The action captures its host, as before | A closed window stays in memory while an action that ignores its token runs |
 
 ## Unresolved questions
 
 - Should an analyzer suggest a key when a task reads a state before its first `await`?
-- Should the token of an action be cancelled when the view that started it disappears, rather than when the window
-  closes?
+- A `.Task` that ignores its token (MVU017) still keeps the closed window in memory until it ends: its lifecycle holds
+  its node. Should it take what it needs when it starts, as actions do?
 
 ## Spike results
 

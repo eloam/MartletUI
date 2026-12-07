@@ -354,6 +354,23 @@ async Task Load()
 }
 ```
 
+An asynchronous action of `Button`, `MenuItem` or `.OnTap` can also take a **cancellation token**, cancelled when the
+window closes. A method whose only parameter is a token, optional or not, receives it too:
+
+```csharp
+Button("Load", async cancellation => Items = await api.GetItemsAsync(cancellation))
+Button("Load", store.LoadAsync)            // Task LoadAsync(CancellationToken cancellation = default)
+```
+
+- The token belongs to the window, not to the view: the action runs on when the view that started it disappears, such
+  as a dialog that closes while it saves, or a row of a `List` that scrolls out of view. To stop an action on demand,
+  link your own source to it: `CancellationTokenSource.CreateLinkedTokenSource(cancellation)`.
+- Pass the token to what the action awaits. An `OperationCanceledException` after the window closed is expected and not
+  reported; another exception is reported, as for any action.
+- A closed window is released even while an action runs on, with or without a token.
+- With two overloads, `LoadAsync()` and `LoadAsync(CancellationToken)`, `Button("Load", store.LoadAsync)` is ambiguous
+  (CS0121): choose with a lambda, `async cancellation => await store.LoadAsync(cancellation)`.
+
 ## Errors
 
 An exception thrown by an action — synchronous, `async Task` or even `async void` — does not close the application.

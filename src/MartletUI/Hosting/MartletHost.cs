@@ -1,6 +1,7 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -31,12 +32,20 @@ namespace MartletUI.Hosting;
 /// </para>
 /// <para>
 /// An error in an action, or later on the user interface thread (the continuation of an <see langword="async"/>
-/// <see langword="void"/> method), is reported without closing the application. The host also applies the zoom of the
-/// interface (<see cref="WindowZoom"/>).
+/// <see langword="void"/> method), is reported without closing the application. An asynchronous action receives a token
+/// that the host cancels when the window closes. The host also applies the zoom of the interface
+/// (<see cref="WindowZoom"/>).
 /// </para>
 /// </remarks>
+[SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "A control is not disposable: the token source is disposed when the host leaves the visual tree, where it releases everything else.")]
 internal sealed class MartletHost : Border, IScopeHost
 {
+    // The token of an action run while the host is detached: the window is closed already.
+    private static readonly CancellationToken s_closed = new(canceled: true);
+
     private readonly View _root;
     private readonly Reconciler _reconciler;
     private readonly Action _themesChanged;
@@ -48,6 +57,7 @@ internal sealed class MartletHost : Border, IScopeHost
     private readonly ThemeVariantScope _variant = new();
     private IPlatformSettings? _platform;
     private TopLevel? _window;
+    private CancellationTokenSource? _closing;
     private int _updatePending = 1;
     private bool _attached;
 
@@ -116,6 +126,10 @@ internal sealed class MartletHost : Border, IScopeHost
     /// </summary>
     internal Control? Content => _variant.Child;
 
+    // Where the errors go: the error handler of the application, else the standard error output. Neither references the
+    // host, so an action that keeps it does not keep the window in memory.
+    private Action<Exception> ErrorHandler => UnhandledException ?? ErrorReporter.WriteToStandardError;
+
     /// <inheritdoc/>
     public void RequestUpdate()
     {
@@ -128,16 +142,7 @@ internal sealed class MartletHost : Border, IScopeHost
     }
 
     /// <inheritdoc/>
-    public void Report(Exception error)
-    {
-        if (UnhandledException is { } handler)
-        {
-            handler(error);
-            return;
-        }
-
-        ErrorReporter.WriteToStandardError(error);
-    }
+    public void Report(Exception error) => ErrorHandler(error);
 
     /// <inheritdoc/>
     public void Reload() => Dispatcher.UIThread.Post(() =>
@@ -152,6 +157,7 @@ internal sealed class MartletHost : Border, IScopeHost
     {
         base.OnAttachedToVisualTree(e);
         _attached = true;
+        _closing = new CancellationTokenSource();
         Themes.Changed += _themesChanged;
         HotReload.Register(this);
         _window = TopLevel.GetTopLevel(this);
@@ -176,7 +182,8 @@ internal sealed class MartletHost : Border, IScopeHost
     /// <remarks>
     /// The scopes unsubscribe from their state, and the host from the theme catalog, hot reload, the platform settings,
     /// the dispatcher and the keyboard of the window; otherwise, state or a catalog that outlives the window would keep it
-    /// in memory. Components keep their state.
+    /// in memory. Components keep their state. Then the token of the asynchronous actions is cancelled, once the views
+    /// have disappeared.
     /// </remarks>
     /// <param name="e">The event data.</param>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -196,12 +203,28 @@ internal sealed class MartletHost : Border, IScopeHost
         _platform = null;
         _zoom.Release();
         _reconciler.Release();
+        CancelActions();
     }
 
     private static ColorScheme SchemeOf(PlatformColorValues colors) =>
         colors.ThemeVariant == PlatformThemeVariant.Dark ? ColorScheme.Dark : ColorScheme.Light;
 
-    // Runs the action of a control on behalf of this host, then updates the interface.
+    // The window closed: the asynchronous actions that run on are told to stop. A continuation that the cancellation
+    // runs at once changes state that no scope reads any more.
+    private void CancelActions()
+    {
+        if (_closing is null)
+        {
+            return;
+        }
+
+        _closing.Cancel();
+        _closing.Dispose();
+        _closing = null;
+    }
+
+    // Runs the action of a control on behalf of this host, then updates the interface. The action receives where its
+    // errors go and its token, not the host.
     private void Run(Action? action)
     {
         if (action is null)
@@ -211,7 +234,7 @@ internal sealed class MartletHost : Border, IScopeHost
 
         try
         {
-            RunningAction.Run(this, action);
+            RunningAction.Run(new ActionContext(ErrorHandler, _closing?.Token ?? s_closed), action);
         }
         catch (Exception exception)
         {

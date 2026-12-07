@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
@@ -103,6 +104,22 @@ public class LifetimeTests
         GC.KeepAlive(component);
     }
 
+    [AvaloniaFact]
+    public void A_closed_window_is_released_while_its_actions_run_on()
+    {
+        // The actions never end: one ignores its token, the other takes none.
+        var component = new OngoingActionProbe();
+
+        var hosts = Enumerable.Range(0, 5).Select(_ => OpenActAndClose(component)).ToList();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by an action that runs on."));
+        Assert.Equal(10, component.Running);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference OpenPositionAndClose(ScrollPositionProbe component)
     {
@@ -137,6 +154,17 @@ public class LifetimeTests
         t.Settle();
         ListItem item = component.Items[ListItems / 2];
         item.Done = !item.Done;
+        t.Settle();
+        return new WeakReference(t.Host);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenActAndClose(OngoingActionProbe component)
+    {
+        using var t = new MartletTestHost(component);
+        // Clicked without the pointer, for the reason given in OpenAndClose.
+        t.ButtonLabeled("Avec jeton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        t.ButtonLabeled("Sans jeton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         t.Settle();
         return new WeakReference(t.Host);
     }

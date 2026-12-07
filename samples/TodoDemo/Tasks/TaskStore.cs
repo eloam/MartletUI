@@ -76,15 +76,17 @@ public sealed partial class TaskStore
     /// </summary>
     /// <remarks>
     /// An asynchronous action: the interface updates before and after the await, with nothing more to do. An exception
-    /// here would be reported by the host, without closing the application.
+    /// here would be reported by the host, without closing the application. Given to a button or a menu item, the method
+    /// receives the token of the window: the call stops when the window closes.
     /// </remarks>
+    /// <param name="cancellation">The token that stops the call.</param>
     /// <returns>A task that completes when the suggestion is added.</returns>
-    public async Task SuggestAsync()
+    public async Task SuggestAsync(CancellationToken cancellation = default)
     {
         Thinking = true;
         try
         {
-            await Task.Delay(s_thinkingTime);
+            await Task.Delay(s_thinkingTime, cancellation);
             _todos.Add(new(s_ideas[Random.Shared.Next(s_ideas.Length)]));
         }
         finally
