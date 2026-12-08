@@ -312,31 +312,49 @@ public static class Ui
         List(axis, ForEach(items, row, key));
 
     /// <summary>
-    /// Creates a stack of screens: the root, then one screen per item of the path, drawn by the destination; the last
-    /// one is shown.
+    /// Creates a stack of screens that keeps its path: the root, then one screen per value pushed, drawn by the destination
+    /// of its type; the last one is shown.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The path belongs to the application: adding an item pushes its screen (<c>Path.Add(todo)</c>), removing the last
-    /// one goes back (<c>Path.RemoveAt(Path.Count - 1)</c>), and <c>Path.Clear()</c> goes back to the root. The path is
-    /// read by the stack, not by the view that declares it, which pushing a screen does not re-evaluate.
-    /// </para>
-    /// <para>
-    /// The screen of an item is drawn as a <c>ForEach</c> row: a scope re-evaluated when the state it reads changes,
-    /// whose state belongs to the item (<c>todo.Bind.Title</c>). A screen with state of its own is a component: see
-    /// <see cref="NavigationStack{T}(StateList{T}, View, Func{T, Component}, Func{T, object})"/>.
+    /// A <c>NavigationLink</c> pushes a value, <c>Navigation.Back()</c> goes back, from any action below the stack: no
+    /// path is passed by hand. The path is created with the stack and released with it: it survives the updates of the
+    /// view that declares the stack and a hot reload, and starts again from the root when a condition removes the stack
+    /// and shows it again. The application does not read it; one that needs to (a deep link, a test, saving where the
+    /// user is) gives its own: see <see cref="NavigationStack{T}(StateList{T}, View)"/>.
     /// </para>
     /// <para>
     /// The screens below the top one are kept, hidden, and come back as they were left: scroll position, caret, focus.
     /// They disappear when they are covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on
-    /// top.
+    /// top. A bar above the screen on top shows its title (<c>.NavigationTitle("Details")</c>) and, when a screen is
+    /// pushed, a back button labeled with the title of the screen below; the look comes from <c>Theme.NavigationBar</c>.
+    /// The back button, Alt+← (and Cmd+[ on macOS) and the back button of the mouse go back in the innermost visible
+    /// stack that can go back; a key that the focused field uses, such as Option+← on macOS, stays with the field.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// NavigationStack(List(store.Todos, todo =&gt; NavigationLink(todo.Title, todo)))
+    ///     .Destination&lt;Todo&gt;(todo =&gt; new TaskScreen(todo, store))
+    /// </code>
+    /// </example>
+    /// <param name="root">The screen at the bottom of the stack, shown when nothing is pushed.</param>
+    /// <returns>The navigation stack view.</returns>
+    public static NavigationStackView NavigationStack(View root) => new(root);
+
+    /// <summary>
+    /// Creates a stack of screens whose path belongs to the application: the root, then one screen per item of the path,
+    /// drawn by the destination of its type; the last one is shown.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The application reads where the user is, tests it and saves it. Adding an item pushes its screen
+    /// (<c>Path.Add(todo)</c>), removing the last one goes back, and <c>Path.Clear()</c> goes back to the root; a
+    /// <c>NavigationLink</c> and <c>Navigation</c> write the same path. The path is read by the stack, not by the view
+    /// that declares it, which pushing a screen does not compute again.
     /// </para>
     /// <para>
-    /// A bar above the screen on top shows its title (<c>.NavigationTitle("Details")</c>) and, when a screen is pushed,
-    /// a back button labeled with the title of the screen below; the look comes from <c>Theme.NavigationBar</c>. The back
-    /// button, Alt+← (and Cmd+[ on macOS) and the back button of the mouse remove the last item of the path, in the
-    /// innermost visible stack that can go back; a key that the focused field uses, such as Option+← on macOS, stays
-    /// with the field.
+    /// The rest is as in <see cref="NavigationStack(View)"/>.
     /// </para>
     /// </remarks>
     /// <example>
@@ -344,9 +362,40 @@ public static class Ui
     /// public StateList&lt;Todo&gt; Path { get; } = [];
     ///
     /// public override View Body =&gt;
-    ///     NavigationStack(Path,
-    ///         List(Todos, todo =&gt; Button(todo.Title, () =&gt; Path.Add(todo))),
-    ///         todo =&gt; TextField(todo.Bind.Title));
+    ///     NavigationStack(Path, List(store.Todos, todo =&gt; NavigationLink(todo.Title, todo)))
+    ///         .Destination&lt;Todo&gt;(todo =&gt; new TaskScreen(todo, store));
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the items of the path.</typeparam>
+    /// <param name="path">The items whose screens are pushed on the root, from the bottom to the top.</param>
+    /// <param name="root">The screen at the bottom of the stack, shown when the path is empty.</param>
+    /// <returns>The navigation stack view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    public static NavigationStackView NavigationStack<T>(StateList<T> path, View root)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return new NavigationStackView(root) { Path = new NavigationPath<T>(path) };
+    }
+
+    /// <summary>
+    /// Creates a stack of screens whose path belongs to the application, with the destination of its items:
+    /// <c>NavigationStack(path, root).Destination(destination, key)</c> in one call.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The screen of an item is drawn as a <c>ForEach</c> row: a scope computed again when the state it reads changes,
+    /// whose state belongs to the item (<c>todo.Bind.Title</c>). A screen with state of its own is a component: see
+    /// <see cref="NavigationStack{T}(StateList{T}, View, Func{T, Component}, Func{T, object})"/>.
+    /// </para>
+    /// <para>
+    /// The rest is as in <see cref="NavigationStack{T}(StateList{T}, View)"/>.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// NavigationStack(Path,
+    ///     List(Todos, todo =&gt; Button(todo.Title, () =&gt; Path.Add(todo))),
+    ///     todo =&gt; TextField(todo.Bind.Title))
     /// </code>
     /// </example>
     /// <typeparam name="T">The type of the items of the path.</typeparam>
@@ -359,29 +408,22 @@ public static class Ui
     /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="destination"/> is
     /// <see langword="null"/>.</exception>
     public static NavigationStackView NavigationStack<T>(
-        StateList<T> path, View root, Func<T, View> destination, Func<T, object>? key = null)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentNullException.ThrowIfNull(destination);
-        return new NavigationStackView(root)
-        {
-            Entries = new ScopeView(() => ForEach(path, destination, key)),
-            Back = () => GoBack(path),
-        };
-    }
+        StateList<T> path, View root, Func<T, View> destination, Func<T, object>? key = null) =>
+        NavigationStack(path, root).Destination(destination, key);
 
     /// <summary>
-    /// Creates a stack of screens whose destination creates a component per item: the component is created when its
-    /// item is pushed and keeps its state until the item leaves the path.
+    /// Creates a stack of screens whose path belongs to the application, with a destination that creates a component per
+    /// item: <c>NavigationStack(path, root).Destination(screen, key)</c> in one call.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The destination is called once per item, without recording the state it reads; the component follows its own
-    /// state. A covered screen keeps its state, a screen that leaves the path is released, and an item pushed again gets a
-    /// new screen. C# picks this overload for a destination that returns a component type.
+    /// The component is created when its item is pushed, without recording the state that the function reads, and keeps
+    /// its state until the item leaves the path: a covered screen keeps its state, a screen that leaves the path is
+    /// released, and an item pushed again gets a new screen. C# picks this overload for a function that returns a
+    /// component type.
     /// </para>
     /// <para>
-    /// The rest is as in <see cref="NavigationStack{T}(StateList{T}, View, Func{T, View}, Func{T, object})"/>.
+    /// The rest is as in <see cref="NavigationStack{T}(StateList{T}, View)"/>.
     /// </para>
     /// </remarks>
     /// <example>
@@ -400,16 +442,30 @@ public static class Ui
     /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="screen"/> is
     /// <see langword="null"/>.</exception>
     public static NavigationStackView NavigationStack<T>(
-        StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null)
+        StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null) =>
+        NavigationStack(path, root).Destination(screen, key);
+
+    /// <summary>
+    /// Creates a button that pushes a value on the nearest navigation stack: the destination of its type draws its screen.
+    /// </summary>
+    /// <remarks>
+    /// The stack is the nearest one above the button, found when the button is clicked: a link in a row of a list, in a
+    /// component or in a screen pushes on the stack that shows it. Any view pushes a value with
+    /// <c>.NavigationLink(value)</c>.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// List(store.Todos, todo =&gt; NavigationLink(todo.Title, todo))
+    /// </code>
+    /// </example>
+    /// <param name="label">The text of the button.</param>
+    /// <param name="value">The value pushed, such as the item that the screen shows.</param>
+    /// <returns>The button view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public static ButtonView NavigationLink(string label, object value)
     {
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentNullException.ThrowIfNull(screen);
-        return new NavigationStackView(root)
-        {
-            Entries = new ScopeView(() =>
-                new GroupView([.. path.Select(item => Row(item, key, () => screen(item)) with { BuildsOnce = true })])),
-            Back = () => GoBack(path),
-        };
+        ArgumentNullException.ThrowIfNull(value);
+        return Button(label, () => Navigation.Push(value));
     }
 
     /// <summary>
@@ -694,19 +750,20 @@ public static class Ui
     private static View[] MenuEntries(IEnumerable<View?> items) =>
         [.. Flatten(items).SelectMany(v => v is ScopeView scope ? Flatten([scope.Build()]) : [v])];
 
-    // Going back removes the last item of the path; a path emptied meanwhile has nothing to remove.
-    private static void GoBack<T>(StateList<T> path)
-    {
-        if (path.Count > 0)
-        {
-            path.RemoveAt(path.Count - 1);
-        }
-    }
-
-    // A row of ForEach. The key given to ForEach and the identifier of an item are keys: two rows that share one fail the
-    // list, as two siblings with the same key do. Without them, the item identifies its row, but equal items may repeat:
-    // the identity of a row falls back to its rank when another row of the container already has it.
-    private static ScopeView Row<T>(T item, Func<T, object>? key, Func<View> build)
+    /// <summary>
+    /// Creates a row of <c>ForEach</c>, or the screen of an entry of a navigation stack: a scope identified by its item.
+    /// </summary>
+    /// <remarks>
+    /// The key given to <c>ForEach</c> and the identifier of an item are keys: two rows that share one fail the list, as
+    /// two siblings with the same key do. Without them, the item identifies its row, but equal items may repeat: the
+    /// identity of a row falls back to its rank when another row of the container already has it.
+    /// </remarks>
+    /// <typeparam name="T">The type of the item.</typeparam>
+    /// <param name="item">The item.</param>
+    /// <param name="key">The function that identifies the item, or <see langword="null"/>.</param>
+    /// <param name="build">The function that builds the row.</param>
+    /// <returns>The scope of the row.</returns>
+    internal static ScopeView Row<T>(T item, Func<T, object>? key, Func<View> build)
     {
         if (key is not null)
         {

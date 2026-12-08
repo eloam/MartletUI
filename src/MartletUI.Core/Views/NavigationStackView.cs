@@ -4,32 +4,29 @@
 namespace MartletUI.Views;
 
 /// <summary>
-/// Represents a stack of screens: the root, then one screen per item of a path that the application owns; the screen
-/// on top is shown.
+/// Represents a stack of screens: the root, then one screen per item of its path, drawn by the destination of its type;
+/// the screen on top is shown.
 /// </summary>
 /// <remarks>
+/// <para>
+/// The path is the one that the application gives, or one that the stack keeps, created with it and released with it.
+/// The destinations are declared with <c>.Destination&lt;T&gt;(…)</c>, one per type.
+/// </para>
+/// <para>
 /// The screens below the top one are kept, hidden: they come back as they were left. They disappear when they are
 /// covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on top.
+/// </para>
 /// </remarks>
 /// <param name="Root">The screen at the bottom of the stack, shown when the path is empty.</param>
 public sealed record NavigationStackView(View Root) : View
 {
     /// <summary>
-    /// Gets the scope that reads the path and returns the screens of its items, from the bottom to the top, or
-    /// <see langword="null"/> when the stack has no path.
+    /// Gets the path that the application gives to the stack, or <see langword="null"/> when the stack keeps its own.
     /// </summary>
-    /// <remarks>
-    /// The path is read in this scope rather than in the view that declares the stack: pushing a screen does not
-    /// re-evaluate that view.
-    /// </remarks>
-    internal ScopeView? Entries { get; init; }
+    internal INavigationPath? Path { get; init; }
 
     /// <summary>
-    /// Gets the action that goes back, which removes the last item of the path, or <see langword="null"/> when the stack
-    /// has no path.
+    /// Gets the destinations of the stack, one per type of entry.
     /// </summary>
-    /// <remarks>
-    /// The back button of the bar runs it, and so does the host for the back keys and the back button of the mouse.
-    /// </remarks>
-    internal Action? Back { get; init; }
+    internal IReadOnlyList<NavigationDestination> Destinations { get; init; } = [];
 }

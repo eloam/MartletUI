@@ -37,6 +37,11 @@ namespace MartletUI.Hosting;
 /// (<see cref="WindowZoom"/>), and goes back in the navigation stacks for the back keys and the back button of the mouse
 /// (<see cref="BackNavigation"/>).
 /// </para>
+/// <para>
+/// An action acts on the navigation stack above its control (<c>Navigation.Back()</c>). An action declared outside any
+/// stack (a menu item, a shortcut) acts on the innermost visible stack, found when the action asks for it, through a weak
+/// reference to the host: an action that awaits does not keep a closed window.
+/// </para>
 /// </remarks>
 [SuppressMessage(
     "Design",
@@ -56,6 +61,7 @@ internal sealed class MartletHost : Border, IScopeHost
     private readonly EventHandler<PointerPressedEventArgs> _pointerPressed;
     private readonly DispatcherUnhandledExceptionEventHandler _dispatcherError;
     private readonly LayoutTransformControl _transform = new();
+    private readonly Func<NavigationHandle?> _findNavigation;
     private readonly WindowZoom _zoom;
     private readonly ThemeVariantScope _variant = new();
     private IPlatformSettings? _platform;
@@ -74,6 +80,8 @@ internal sealed class MartletHost : Border, IScopeHost
         _root = root;
         Themes = themes;
         _reconciler = new Reconciler(this, Run);
+        var host = new WeakReference<MartletHost>(this);
+        _findNavigation = () => host.TryGetTarget(out MartletHost? alive) ? alive.NearestNavigation() : null;
         _themesChanged = RequestUpdate;
         _systemColorsChanged = (_, colors) => Themes.SystemScheme = SchemeOf(colors);
         _keyDown = OnKeyDown;
@@ -143,7 +151,12 @@ internal sealed class MartletHost : Border, IScopeHost
             return;
         }
 
-        Dispatcher.UIThread.Post(Update);
+        // Without the context of the action that changed the state (after an await): the views are computed outside any
+        // action.
+        using (ExecutionContext.SuppressFlow())
+        {
+            Dispatcher.UIThread.Post(Update);
+        }
     }
 
     /// <inheritdoc/>
@@ -232,9 +245,13 @@ internal sealed class MartletHost : Border, IScopeHost
         _closing = null;
     }
 
+    // Runs an action declared outside any stack (a menu item, a shortcut of the window).
+    private void Run(Action? action) => Run(action, navigation: null);
+
     // Runs the action of a control on behalf of this host, then updates the interface. The action receives where its
-    // errors go and its token, not the host.
-    private void Run(Action? action)
+    // errors go, its token and the stack above its control, not the host; without a stack, the host finds one when the
+    // action asks for it.
+    private void Run(Action? action, NavigationHandle? navigation)
     {
         if (action is null)
         {
@@ -243,7 +260,9 @@ internal sealed class MartletHost : Border, IScopeHost
 
         try
         {
-            RunningAction.Run(new ActionContext(ErrorHandler, _closing?.Token ?? s_closed), action);
+            var context = new ActionContext(
+                ErrorHandler, _closing?.Token ?? s_closed, navigation, navigation is null ? _findNavigation : null);
+            RunningAction.Run(context, action);
         }
         catch (Exception exception)
         {
@@ -341,6 +360,10 @@ internal sealed class MartletHost : Border, IScopeHost
             e.Handled = true;
         }
     }
+
+    // The stack of an action declared outside any stack: the innermost visible one, while the window is open.
+    private NavigationHandle? NearestNavigation() =>
+        _window is null ? null : BackNavigation.Nearest(this, _window.FocusManager?.GetFocusedElement())?.Handle;
 
     // Goes back in the innermost visible stack that can, as the action of a control.
     private bool GoBack()

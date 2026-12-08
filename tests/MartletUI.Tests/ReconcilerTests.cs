@@ -72,7 +72,7 @@ public class ReconcilerTests
     public void Identifiable_items_keep_their_controls_without_a_key_function()
     {
         // Records rebuilt on every update: without their Id as the key, each row would get a new control.
-        var reconciler = new Reconciler(new StubHost(), _ => { });
+        var reconciler = new Reconciler(new StubHost(), (_, _) => { });
         var first = (FlexStack)reconciler.Update(Rows(new Item(1, "a"), new Item(2, "b")), Themes.Default);
         (Control a, Control b) = (first.Children[0], first.Children[1]);
 
@@ -101,7 +101,7 @@ public class ReconcilerTests
     [AvaloniaFact]
     public void Two_siblings_with_the_same_key_are_reported()
     {
-        var reconciler = new Reconciler(new StubHost(), _ => { });
+        var reconciler = new Reconciler(new StubHost(), (_, _) => { });
 
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(() =>
             reconciler.Update(VStack(Text("a").Key("k"), Text("b").Key("k")), Themes.Default));
@@ -113,7 +113,7 @@ public class ReconcilerTests
     public void A_key_that_looks_like_an_index_does_not_take_the_place_of_an_unkeyed_sibling()
     {
         // An unkeyed child takes the place of its index; a row keyed by an id equal to that index must not take it too.
-        var reconciler = new Reconciler(new StubHost(), _ => { });
+        var reconciler = new Reconciler(new StubHost(), (_, _) => { });
         int[] ids = [0, 1];
 
         var stack = (FlexStack)reconciler.Update(VStack(Text("Header"), ForEach(ids, id => Text($"Row {id}"), id => id)), Themes.Default);
@@ -125,7 +125,7 @@ public class ReconcilerTests
     public void A_row_identified_by_its_item_is_not_wrapped_when_it_has_no_modifier()
     {
         // The modifiers of a scope go to a wrapper; the identity of its item is not a modifier.
-        var reconciler = new Reconciler(new StubHost(), _ => { });
+        var reconciler = new Reconciler(new StubHost(), (_, _) => { });
         string[] letters = ["a"];
         View row = ForEach(letters, Text).Children[0];
 

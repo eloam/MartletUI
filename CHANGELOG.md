@@ -22,11 +22,18 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   `Button("Load", async cancellation => Items = await api.GetItemsAsync(cancellation))`. A method whose only parameter
   is a token, optional or not, receives it too: `Button("Load", store.LoadAsync)`. The `OperationCanceledException`
   that follows is not reported.
-- `NavigationStack(Path, root, destination)` shows the root, then one screen per item of a `StateList` path that the
-  application owns, the last one on top ([Navigation](docs/navigation.md)). A destination that returns a view is
+- `NavigationStack(root)` shows the root, then one screen per value pushed, the last one on top
+  ([Navigation](docs/navigation.md)). `NavigationLink(label, value)` or `.NavigationLink(value)` pushes a value, and
+  `Navigation.Push`, `Navigation.Back()` and `Navigation.BackToRoot()` act from any action, on the stack above its
+  control, also after an `await`: no path is passed by hand. The stack keeps its path across updates and hot reload.
+- `.Destination<T>(…)` draws the screens of the values of type `T`, or of a type derived from it
+  ([Several kinds of screens](docs/navigation.md#several-kinds-of-screens)). A destination that returns a view is
   computed like a `ForEach` row; one that returns a component creates the screen once per entry, which keeps its state
-  until the entry leaves the path. Pushing and going back read the path without computing the view that declares the
-  stack.
+  until the entry leaves the path. A value that no destination draws shows an error in place of its screen.
+- `NavigationStack(Path, root)` takes a `StateList` path that the application owns, reads and saves
+  ([A path of the application](docs/navigation.md#a-path-of-the-application)); `NavigationStack(Path, root,
+  destination)` adds the destination in one call. Pushing and going back read the path without computing the view that
+  declares the stack.
 - A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
   `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
   start again and its focus comes back when it is on top again.
@@ -36,7 +43,8 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   draw a bar of its own.
 - Alt+←, Cmd+[ on macOS and the back button of a mouse go back in the innermost visible navigation stack
   ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
-- The sample app opens a task in a screen of its own, where its title is edited, checked or deleted.
+- The sample app opens a task in a screen of its own, where its title is edited, checked or deleted: a link on each row
+  opens it, and Delete goes back with `Navigation.Back()`.
 
 ### Changed
 

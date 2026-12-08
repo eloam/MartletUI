@@ -24,7 +24,7 @@ internal sealed class BoxAdapter : ViewAdapter<BoxView, Surface>
 
     /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, Surface box) =>
-        box.TapAction = () => reconciler.Run(node.View.TapAction);
+        box.TapAction = () => reconciler.Run(node.View.TapAction, node);
 
     /// <inheritdoc/>
     protected override void Update(Reconciler reconciler, Node node, Surface box, BoxView view, ViewEnvironment environment) =>

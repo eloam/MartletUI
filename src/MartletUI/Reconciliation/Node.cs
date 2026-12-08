@@ -117,4 +117,14 @@ internal sealed class Node
     /// it is reported once.
     /// </summary>
     public bool MisplacedZoomReported { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a navigation stack keeps with its node (its handle, the path it keeps), or
+    /// <see langword="null"/> for another view.
+    /// </summary>
+    /// <remarks>
+    /// Created with the node of the stack and released with it: a stack that a condition removes and shows again starts
+    /// from its root.
+    /// </remarks>
+    public NavigationStackState? Stack { get; set; }
 }

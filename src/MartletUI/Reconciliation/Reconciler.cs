@@ -36,8 +36,9 @@ namespace MartletUI.Reconciliation;
 /// </para>
 /// </remarks>
 /// <param name="host">The host that displays the tree.</param>
-/// <param name="run">The function that runs the action of a control, then updates the interface.</param>
-internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRealizer
+/// <param name="run">The function that runs the action of a control, with the navigation stack above the control, then
+/// updates the interface.</param>
+internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHandle?> run) : IRowRealizer
 {
     /// <summary>
     /// The number of no update: updates are numbered from 1.
@@ -64,11 +65,8 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     // The content of a scope that cannot display anything.
     private static readonly GroupView s_nothing = new([]);
 
-    // The entries of a navigation stack without a path.
-    private static readonly ScopeView s_noEntries = new(() => s_nothing);
-
     private readonly IScopeHost _host = host;
-    private readonly Action<Action?> _run = run;
+    private readonly Action<Action?, NavigationHandle?> _run = run;
     private readonly LifecycleTracker _lifecycles = new(host, run);
     private readonly Dictionary<string, Scope> _scopes = [];
     private readonly Dictionary<Scope, IReadOnlyList<Node>> _content = [];
@@ -135,10 +133,24 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     }
 
     /// <summary>
+    /// Runs an action that belongs to no control (a scroll position, a zoom written back), then updates the interface.
+    /// </summary>
+    /// <remarks>
+    /// <c>Navigation</c> in such an action acts on the stack that the back keys use.
+    /// </remarks>
+    /// <param name="action">The action, or <see langword="null"/>.</param>
+    public void Run(Action? action) => _run(action, null);
+
+    /// <summary>
     /// Runs the action of a control (a click), then updates the interface.
     /// </summary>
+    /// <remarks>
+    /// The action acts on the navigation stack above the control (<c>Navigation.Back()</c>), read from the environment of
+    /// its node when it runs; outside any stack, on the stack that the back keys use.
+    /// </remarks>
     /// <param name="action">The action, or <see langword="null"/>.</param>
-    public void Run(Action? action) => _run(action);
+    /// <param name="node">The node of the control.</param>
+    public void Run(Action? action, Node node) => _run(action, node.Environment.Navigation);
 
     /// <summary>
     /// Reports an exception thrown by the code of the application, outside its actions.
@@ -274,9 +286,20 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     /// <param name="owner">The node of the templated control.</param>
     /// <param name="template">The view produced by the template.</param>
     /// <returns>The control to display in the templated control.</returns>
-    public Control RenderTemplate(Node owner, View template)
+    public Control RenderTemplate(Node owner, View template) =>
+        RenderTemplate(owner, template, owner.Environment.ForContentOf(owner.View));
+
+    /// <summary>
+    /// Applies the view produced by the template of a control in a given environment, such as the bar of a navigation
+    /// stack, built in the environment of its screens.
+    /// </summary>
+    /// <param name="owner">The node of the templated control.</param>
+    /// <param name="template">The view produced by the template.</param>
+    /// <param name="environment">The environment of the view of the template.</param>
+    /// <returns>The control to display in the templated control.</returns>
+    public Control RenderTemplate(Node owner, View template, ViewEnvironment environment)
     {
-        owner.Template = Reconcile(owner.Template, template, owner.Environment.ForContentOf(owner.View), owner.Id + TemplateSuffix);
+        owner.Template = Reconcile(owner.Template, template, environment, owner.Id + TemplateSuffix);
         return owner.Template.Root;
     }
 
@@ -343,12 +366,13 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     /// top again. Two items with the same key fail the path, which keeps its previous screens.
     /// </remarks>
     /// <param name="stack">The node of the stack.</param>
-    /// <param name="view">The view of the stack.</param>
+    /// <param name="entries">The scope that reads the path and returns the screens of its items.</param>
+    /// <param name="root">The screen at the bottom of the stack.</param>
     /// <param name="environment">The environment of the screens.</param>
     /// <returns>The nodes of the screens, from the bottom to the top.</returns>
-    public IReadOnlyList<Node> ReconcileScreens(Node stack, NavigationStackView view, ViewEnvironment environment) =>
-        ReconcileScopeContent(view.Entries ?? s_noEntries, environment, stack.Id + ScreensScopeSuffix, (entries, previous) =>
-            ReconcileScreens(stack, view.Root, entries, environment, previous));
+    public IReadOnlyList<Node> ReconcileScreens(Node stack, ScopeView entries, View root, ViewEnvironment environment) =>
+        ReconcileScopeContent(entries, environment, stack.Id + ScreensScopeSuffix, (scope, previous) =>
+            ReconcileScreens(stack, root, scope, environment, previous));
 
     /// <inheritdoc/>
     /// <remarks>

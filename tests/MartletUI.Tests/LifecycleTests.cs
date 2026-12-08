@@ -129,7 +129,7 @@ public class LifecycleTests
     public void Parents_appear_before_their_children_and_disappear_after_them()
     {
         var log = new List<string>();
-        var reconciler = new Reconciler(new StubHost(), action => action?.Invoke());
+        var reconciler = new Reconciler(new StubHost(), (action, _) => action?.Invoke());
         View tree = VStack(Text("child").OnAppear(() => log.Add("child appears")).OnDisappear(() => log.Add("child disappears")))
             .OnAppear(() => log.Add("parent appears"))
             .OnDisappear(() => log.Add("parent disappears"));
@@ -147,7 +147,7 @@ public class LifecycleTests
     {
         int appeared = 0;
         int disappeared = 0;
-        var reconciler = new Reconciler(new StubHost(), action => action?.Invoke());
+        var reconciler = new Reconciler(new StubHost(), (action, _) => action?.Invoke());
 
         reconciler.Update(VStack(Text("brief").OnAppear(() => appeared++).OnDisappear(() => disappeared++)), Themes.Default);
         reconciler.Update(VStack(), Themes.Default);
@@ -256,7 +256,7 @@ public class LifecycleTests
             }
         }
 
-        var reconciler = new Reconciler(new StubHost(), action => action?.Invoke());
+        var reconciler = new Reconciler(new StubHost(), (action, _) => action?.Invoke());
         string[] keys = ["a", "b", "c"];
         foreach (string key in keys)
             reconciler.Update(Text("x").Task(key, RunAsync), Themes.Default);

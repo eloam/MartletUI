@@ -16,8 +16,9 @@ namespace MartletUI.Reconciliation;
 /// next update instead of changing a <c>Body</c> being computed.
 /// </remarks>
 /// <param name="host">The host that reports the exceptions of the tasks.</param>
-/// <param name="run">The function that runs an action, then updates the interface.</param>
-internal sealed class LifecycleTracker(IScopeHost host, Action<Action?> run)
+/// <param name="run">The function that runs an action, with the navigation stack above its view, then updates the
+/// interface.</param>
+internal sealed class LifecycleTracker(IScopeHost host, Action<Action?, NavigationHandle?> run)
 {
     private readonly HashSet<Lifecycle> _lifecycles = [];
 
@@ -205,7 +206,7 @@ internal sealed class LifecycleTracker(IScopeHost host, Action<Action?> run)
         }
 
         lifecycle.AppearRan = true;
-        run(lifecycle.Node.View.AppearAction);
+        run(lifecycle.Node.View.AppearAction, lifecycle.Node.Environment.Navigation);
         StartTask(lifecycle);
     }
 
@@ -221,7 +222,7 @@ internal sealed class LifecycleTracker(IScopeHost host, Action<Action?> run)
         lifecycle.Cancellation?.Cancel();
         var cancellation = new CancellationTokenSource();
         lifecycle.Cancellation = cancellation;
-        run(() => _ = WatchAsync(lifecycle, task, cancellation));
+        run(() => _ = WatchAsync(lifecycle, task, cancellation), lifecycle.Node.Environment.Navigation);
     }
 
     // Runs the task until it ends. An OperationCanceledException after cancellation is expected; another exception is
@@ -257,7 +258,7 @@ internal sealed class LifecycleTracker(IScopeHost host, Action<Action?> run)
         if (lifecycle.AppearRan)
         {
             lifecycle.AppearRan = false;
-            run(lifecycle.Node.View.DisappearAction);
+            run(lifecycle.Node.View.DisappearAction, lifecycle.Node.Environment.Navigation);
         }
     }
 }
