@@ -8,6 +8,10 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 
 ### Added
 
+- `.ScrollPosition(Bind.X)` on a `List` or a `ScrollView` binds the key of the row at an anchor to a state, as
+  `scrollPosition(id:anchor:)` in SwiftUI ([Scroll position](docs/views.md#scroll-position)): scrolling writes the key
+  once per row, and setting the key scrolls to its row, built first if it was out of view. The anchor is `Align.Start`
+  (the default), `Align.Center` or `Align.End`. Scrolling does not compute the view that declares the list again.
 - `.Zoom(Bind.Zoom)` on the root view binds the zoom of the interface to a state, as the theme is declared by the
   view ([Zoom](docs/windows-and-menus.md#zoom)): Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) write the state, and setting
   it zooms the window, without computing the root view again. A value outside 0.5–3 zooms to the nearest bound, which
@@ -39,6 +43,11 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 
 ### Fixed
 
+- Tab from the last row in view of a `List` left the list, and once rows were recycled, Shift+Tab could jump to rows
+  below. Tab now goes to the next row with a tab stop, built and brought into view.
+- An arrow key in a `List` scrolled it to its end without moving the focus. The arrow keys are now left to the controls
+  of the rows, as in a stack.
+- A list nested in a row of another list no longer makes the outer list keep the wrong row built for the focus.
 - A closed window is no longer kept in memory while an asynchronous action that it started runs on.
 
 ## [0.2.0-preview.3] - 2026-12-06

@@ -42,6 +42,8 @@ The controls that every non-trivial application needs.
 - [x] Virtualized lists: `List` ([specification](spec/scroll-view.md))
 - [x] Scroll position: `.ScrollPosition(Bind.FirstVisible)`, to read and set the row at an anchor
   ([specification](spec/scroll-view.md#scroll-position))
+- [x] Interface zoom declared in the root view: `.Zoom(Bind.Zoom)`, which the zoom shortcuts write
+  ([specification](spec/zoom.md))
 - [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/README.md) first)
 - [ ] Context menu declared in the view
 - [x] Cancellation token for asynchronous actions, cancelled when the window closes
@@ -53,7 +55,7 @@ The controls that every non-trivial application needs.
 - [ ] Images
 - [ ] File dialogs
 - [ ] Embedded fonts
-- [ ] Save the theme chosen by the user
+- [ ] Save the theme and the zoom chosen by the user
 
 ### 0.4 — Programming model
 
