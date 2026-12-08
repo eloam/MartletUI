@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -66,6 +67,58 @@ public class MenuTests
         t.Press(Key.S, PhysicalKey.S, MartletTestHost.Command);
         Assert.Equal("nouveau", probe.Last);
         Assert.False(ItemAt(t.Controls.OfType<MartletMenuBar>().Single(), 0, 1).IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Alt_alone_opens_the_bar_and_Alt_with_an_access_key_opens_its_menu()
+    {
+        using var t = new MartletTestHost(new MenuProbe());
+        MartletMenuBar bar = t.Controls.OfType<MartletMenuBar>().Single();
+
+        t.HoldingAlt(() => { });
+        Assert.True(bar.IsOpen);
+        t.HoldingAlt(() => { });
+        Assert.False(bar.IsOpen);
+
+        // Avalonia finds the access key from the symbol of the key.
+        t.HoldingAlt(() => t.Press(Key.A, PhysicalKey.A, RawInputModifiers.Alt, "a"));
+        Assert.True(ItemAt(bar, 1).IsSubMenuOpen);
+    }
+
+    [AvaloniaFact]
+    public void Alt_released_after_a_key_the_window_took_leaves_the_bar_closed()
+    {
+        // A handler of the window, like the back key of a navigation stack, takes the key before Avalonia sees that
+        // Alt was not pressed alone.
+        using var t = new MartletTestHost(new MenuProbe());
+        MartletMenuBar bar = t.Controls.OfType<MartletMenuBar>().Single();
+        t.Window.AddHandler(InputElement.KeyDownEvent, (_, e) => e.Handled = e.Key == Key.Right, RoutingStrategies.Tunnel);
+
+        t.HoldingAlt(() => t.Press(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Alt));
+        Assert.False(bar.IsOpen);
+
+        // Once Alt is released, nothing holds the bar closed.
+        bar.Open();
+        Assert.True(bar.IsOpen);
+        t.Press(Key.Escape, PhysicalKey.Escape);
+        Assert.False(bar.IsOpen);
+        t.HoldingAlt(() => { });
+        Assert.True(bar.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void A_release_of_Alt_the_window_missed_does_not_keep_the_bar_closed()
+    {
+        using var t = new MartletTestHost(new MenuProbe());
+        MartletMenuBar bar = t.Controls.OfType<MartletMenuBar>().Single();
+        t.Window.AddHandler(InputElement.KeyDownEvent, (_, e) => e.Handled = e.Key == Key.Right, RoutingStrategies.Tunnel);
+
+        // Alt is released in another window: this one only sees it pressed, with another key.
+        t.Window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+        t.Press(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Alt);
+
+        t.HoldingAlt(() => { });
+        Assert.True(bar.IsOpen);
     }
 
     [AvaloniaFact]

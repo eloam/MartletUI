@@ -46,7 +46,7 @@ The controls that every non-trivial application needs.
   ([specification](spec/zoom.md))
 - [x] Navigation stack: `NavigationStack`, whose covered screens keep their state
   ([specification](spec/navigation.md))
-- [ ] Navigation bar, title and back: `.NavigationTitle`, the back button and the back gestures
+- [x] Navigation bar, title and back: `.NavigationTitle`, the back button and the back gestures
   ([specification](spec/navigation.md#title-and-bar))
 - [ ] Modal sheets ([specification](spec/navigation.md#sheets))
 - [ ] Context menu declared in the view

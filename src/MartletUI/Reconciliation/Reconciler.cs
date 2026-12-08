@@ -232,14 +232,16 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         }
 
         // A group that no container unfolded (alone, as the content of a component or a row) stacks its children
-        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack, and its zoom is
-        // that of the stack, which zooms the window once when the group is the root view.
+        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack, and its zoom and
+        // its title are those of the stack, which zooms the window once and names the screen once when the group is a
+        // root view.
         if (view is GroupView group)
         {
-            view = Ui.VStack([.. Ui.Unfold(group with { ZoomSetting = null })]) with
+            view = Ui.VStack([.. Ui.Unfold(group with { ZoomSetting = null, ScreenTitle = null })]) with
             {
                 Key = group.Key,
                 ZoomSetting = group.ZoomSetting,
+                ScreenTitle = group.ScreenTitle,
             };
         }
 

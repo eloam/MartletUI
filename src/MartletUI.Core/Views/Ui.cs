@@ -331,6 +331,13 @@ public static class Ui
     /// They disappear when they are covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on
     /// top.
     /// </para>
+    /// <para>
+    /// A bar above the screen on top shows its title (<c>.NavigationTitle("Details")</c>) and, when a screen is pushed,
+    /// a back button labeled with the title of the screen below; the look comes from <c>Theme.NavigationBar</c>. The back
+    /// button, Alt+← (and Cmd+[ on macOS) and the back button of the mouse remove the last item of the path, in the
+    /// innermost visible stack that can go back; a key that the focused field uses, such as Option+← on macOS, stays
+    /// with the field.
+    /// </para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -356,7 +363,11 @@ public static class Ui
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(destination);
-        return new NavigationStackView(root) { Entries = new ScopeView(() => ForEach(path, destination, key)) };
+        return new NavigationStackView(root)
+        {
+            Entries = new ScopeView(() => ForEach(path, destination, key)),
+            Back = () => GoBack(path),
+        };
     }
 
     /// <summary>
@@ -397,6 +408,7 @@ public static class Ui
         {
             Entries = new ScopeView(() =>
                 new GroupView([.. path.Select(item => Row(item, key, () => screen(item)) with { BuildsOnce = true })])),
+            Back = () => GoBack(path),
         };
     }
 
@@ -681,6 +693,15 @@ public static class Ui
     // immediately: a menu has no scope of its own and follows the state of the view that declares it.
     private static View[] MenuEntries(IEnumerable<View?> items) =>
         [.. Flatten(items).SelectMany(v => v is ScopeView scope ? Flatten([scope.Build()]) : [v])];
+
+    // Going back removes the last item of the path; a path emptied meanwhile has nothing to remove.
+    private static void GoBack<T>(StateList<T> path)
+    {
+        if (path.Count > 0)
+        {
+            path.RemoveAt(path.Count - 1);
+        }
+    }
 
     // A row of ForEach. The key given to ForEach and the identifier of an item are keys: two rows that share one fail the
     // list, as two siblings with the same key do. Without them, the item identifies its row, but equal items may repeat:

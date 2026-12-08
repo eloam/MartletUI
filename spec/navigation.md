@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-07 (proposed and accepted the same day)
 - **Spike**: done (see [Spike results](#spike-results))
-- **Implementation**: step 1 of 3 done (see [Implementation results](#implementation-results))
+- **Implementation**: steps 1 and 2 of 3 done (see [Implementation results](#implementation-results))
 
 ## Summary
 
@@ -270,7 +270,7 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 1. **`NavigationStack`** (done): the path read in its own scope, both destinations, covered screens kept with their lifecycles,
    the focus given back. Tests: the spike's, plus the rows of a `List` in a covered screen, a stack in a screen, a closed
    window (`LifetimeTests`).
-2. **Bar, title and back**: `.NavigationTitle`, `NavigationBarTheme` and its template, the back button,
+2. **Bar, title and back** (done): `.NavigationTitle`, `NavigationBarTheme` and its template, the back button,
    `BackRequested`, Cmd+[ on macOS, the innermost visible stack. The sample app opens a task in a screen of its own.
 3. **Sheets**: both bindings, both contents, the host's layer, modality, Escape, the focus, `SheetTheme`. The sample app's
    settings (theme, mode, zoom) move to a sheet opened from the View menu.
@@ -408,3 +408,59 @@ closing the window), one in `LifetimeTests` (a closed window with covered screen
 `GeneratorTests`. Each of these mutations fails at least one test: no covered rule, `OnDisappear` run twice, the build
 of a screen tracked, hot reload marking the screens built once, a stack not forgotten, the focus not given back, a
 screen re-evaluated, the path read by the declaring `Body`, every screen visible. The 455 tests of the repository pass on .NET 10 and .NET 11.
+
+### Step 2: bar, title and back (2026-12-08)
+
+As designed, with these choices of implementation and these findings:
+
+- **The bar is the template of the stack**: a view (the standard bar, or `Theme.NavigationBar.Template`) reconciled
+  below the place of the stack, as the template of a control, so it takes the theme of the stack like any view, and the
+  bar of a stack in a covered screen is covered with it. The titles are read from the root views of the screens once they
+  are reconciled (an internal `View.ScreenTitle`), so the title follows the state it reads, and so does the label of the
+  back button, which comes from a covered screen. A group returned as a screen keeps its title when it is shown as a
+  stack.
+- **`NavigationBarTheme`** has two properties more than planned: `Spacing` (between the back button and the title) and
+  `BackGlyph` (`‹`, before the label of the back button). The bar shows above the screen on top and takes its natural
+  height; the screens fill the rest of the stack.
+- **`TopLevel.BackRequested` is not used.** Measured (headless): Avalonia raises it while it pre-processes the input,
+  before the key goes down the tree, and without saying whether a key or the mouse raised it; handled, the key never
+  reaches the focused control. Going back there would take Option+← from the text fields of macOS. The host reads the
+  inputs itself:
+  - the back keys (`PlatformHotkeyConfiguration.Back`, Alt+← on every desktop, and Cmd+[ on macOS) **on their way
+    down**, because the window takes the arrows otherwise: with nothing focused, the XY focus navigation of Avalonia
+    moved the focus to a button on Alt+←, and the drawn menu bar took Alt+← to move into its menus;
+  - when a text field has the focus, **after the field**, so a key that the field uses stays with it (headless, the
+    field moves its caret on Alt+←), and Cmd+[ still goes back;
+  - the back button of the mouse (`XButton1`) on its way down, over any control.
+- **The stack that goes back** is the innermost visible stack that can go back; of two side by side, the one that holds
+  the focus. A stack in a covered screen is hidden, so it never goes back.
+- **A menu item that declares a back key keeps it.** Measured: the drawn menu bar of Avalonia keeps Alt+← to move
+  between its menus, so such an item runs from the system menu bar of macOS only.
+- **Releasing Alt after Alt+← opened the drawn menu bar.** Found headless once the step was done: Avalonia calls the
+  tunnel handlers of an element in the reverse order of their registration, so the back key, taken on its way down at
+  the window, never reached the access keys of Avalonia, which took the release of Alt for a lone Alt. A plain Avalonia
+  window does the same with any handler of the window that takes an Alt key. The drawn bar (`MartletMenuBar`) now stays
+  closed while Alt is held after another key, until Alt is released or pressed again.
+- **The sample app** opens a task in a screen of its own (`TaskScreen`, a component created once per entry) from a "›"
+  button on each row: its title, as typed, is the title of the bar and of the row below; Delete removes the task and
+  goes back.
+
+Tests: 23 in `NavigationBarTests` (no bar without a title, the title and the back label, both following their state,
+a component named by its modifier or by its `Body`, the layout, the label and height from the theme, a template, a
+back action at the root, Alt+←, a field that keeps it, Cmd+[ from a field, the back button of the mouse, the innermost
+stack, a covered stack, two stacks side by side, the drawn menu bar, Alt released after going back, a menu item that
+declares the key), 3 in `MenuTests` (Alt alone and an access key, Alt released after a key that the window took, a
+release of Alt that the window missed) and 2 in `TodoDemoTests`. Each of these 21 mutations fails at least one test:
+the bar always shown, the label of the theme ignored, the back label taken from the top screen, a stack at its root
+that can go back, a hidden stack that goes back, the outermost stack first, the focus ignored, a focused field that
+does not keep the back keys, a menu item that does not keep them, no back key after a field, no back button of the
+mouse, no back key on the way down, the screens under the bar, the title not copied by `CopyFrom`, the title of a group
+lost, a back action that fails at the root; and in the menu bar, no guard against the opening, no reset when Alt goes
+down, no reset when Alt is released, the release seen before the access keys, the keys that a handler took unseen.
+
+The mutations of step 1 were run again: the first runs restored each file with an older date than its build, so an
+incremental build could keep the previous mutation. On clean builds, each mutation of both steps fails its tests, and
+the unchanged code passes before and after them. The 483 tests of the repository pass on .NET 10 and .NET 11.
+
+Not checked in a real window: Option+← in a field on macOS, and Alt+← below the drawn menu bar on Windows and Linux,
+with the release of Alt after it.

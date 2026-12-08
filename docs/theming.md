@@ -79,6 +79,7 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `MenuTheme` | Drawn menu bar: background, bottom line, padding |
 | `ScrollBarTheme` | Thumb colors per state (rest, hover, drag), track, thickness, thin thickness while hidden, minimum thumb length, radius, auto-hide |
 | `ErrorTheme` | The error shown in place of a view that throws, in Debug: background, border, radius, padding, colors |
+| `NavigationBarTheme` | The bar of navigation stacks: background, separator, height, padding, title style, back button style, label and glyph, template ([Navigation](navigation.md#title-and-bar)) |
 | `Theme` | Default stack spacing, separator color and thickness, hover and pressed overlays |
 
 - **Views use roles**: `.Foreground(ColorRole.TextMuted)` adapts to every theme. A fixed color is still possible:

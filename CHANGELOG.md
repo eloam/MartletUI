@@ -30,6 +30,13 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
   `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
   start again and its focus comes back when it is on top again.
+- `.NavigationTitle("Details")` names a screen of a navigation stack, which draws a bar above the screen on top: a back
+  button labeled with the title of the screen below, then the title ([Title and bar](docs/navigation.md#title-and-bar)).
+  Its look comes from `Theme.NavigationBar` (`NavigationBarTheme`), whose `Template` receives a `NavigationBarState` to
+  draw a bar of its own.
+- Alt+←, Cmd+[ on macOS and the back button of a mouse go back in the innermost visible navigation stack
+  ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
+- The sample app opens a task in a screen of its own, where its title is edited, checked or deleted.
 
 ### Changed
 

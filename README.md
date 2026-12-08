@@ -88,7 +88,8 @@ public sealed partial class SignUp : Component
   writes it, and setting it scrolls to its row, even one not built yet.
 - **Navigation.** `NavigationStack(Path, Home(), TodoDetail)` shows a screen per item of a path that the application
   owns: pushing is `Path.Add(todo)`. A covered screen keeps its state, controls and scroll position, and disappears
-  until it is on top again.
+  until it is on top again. A bar shows the title of the screen (`.NavigationTitle("Details")`) and a back button;
+  Alt+←, Cmd+[ on macOS and the back button of a mouse go back too.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".
@@ -173,7 +174,7 @@ default of new projects), the namespaces of the framework and the factories of `
 | [Reactive state](docs/state.md) | `[State]`, `StateList`, bindings, scopes, the generator and its diagnostics |
 | [Writing views](docs/views.md) | Controls, stacks, modifiers, actions, async code, errors, drawing and embedding Avalonia controls |
 | [Theming](docs/theming.md) | Themes and families, the catalog, named tokens and control templates |
-| [Navigation](docs/navigation.md) | `NavigationStack`, its path, the state of its screens and covered screens |
+| [Navigation](docs/navigation.md) | `NavigationStack`, its path, the state of its screens, covered screens, the bar and going back |
 | [Windows and menus](docs/windows-and-menus.md) | Window options, zoom, the menu bar and keyboard shortcuts |
 | [Architecture](docs/architecture.md) | How the reconciler works, the projects and the repository layout |
 

@@ -106,9 +106,12 @@ MenuBar(
         MenuItem("&About", ShowAbout).Role(MenuRole.About)))
 ```
 
-- `&` marks the access key (Alt+F opens **File**); `&&` displays an ampersand.
+- `&` marks the access key (Alt+F opens **File**); `&&` displays an ampersand. Alt pressed and released alone opens the
+  drawn bar; released after another key (Alt+← to go back), it leaves the bar closed.
 - Shortcuts (`"Ctrl+Shift+S"`, `"F5"`, `"Alt+F4"`) work with the menus closed. On macOS, `Ctrl` means Cmd.
   While typing in a field, a shortcut without Ctrl, Alt, Cmd or a function key (`"P"`) leaves the letter to the field.
+  A navigation stack leaves to the menu bar a back key that an item declares (`"Alt+Left"`)
+  ([Going back](navigation.md#going-back)).
 - **Nothing to choose**: on macOS, the menus go to the system menu bar at the top of the screen and take no space in
   the window; elsewhere, the bar is drawn at the top of the window with the colors of the theme
   (`Theme.WithMenu(m => m with { BarBackground = …, BarPadding = … })`).
