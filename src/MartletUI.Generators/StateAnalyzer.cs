@@ -147,7 +147,7 @@ public sealed class StateAnalyzer : DiagnosticAnalyzer
         title: "Component is created in a view",
         messageFormat: "'{0}' is created on every update of the view, so its state is lost each time; keep the instance in a field, or move its state into the item it displays",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
-        description: "A component keeps its state as long as the same instance is displayed. Created in 'Body' or in a method that returns a view, it is a new instance on every update, whose [State] properties start again from their initial values. Create the component once, in a field or a constructor, or move its state into the model it displays and draw it with a method.");
+        description: "A component keeps its state as long as the same instance is displayed. Created in 'Body' or in a method that returns a view, it is a new instance on every update, whose [State] properties start again from their initial values. Create the component once, in a field or a constructor, or move its state into the model it displays and draw it with a method. The screen of a navigation stack is created once per entry by a destination that returns a component: 'NavigationStack(Path, Home(), todo => new TodoEditor(todo))'.");
 
     /// <summary>
     /// Describes MVU017: a task started by <c>.Task(…)</c> that ignores its cancellation token.

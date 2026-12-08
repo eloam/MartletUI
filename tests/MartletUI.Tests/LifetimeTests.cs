@@ -120,6 +120,36 @@ public class LifetimeTests
         Assert.Equal(10, component.Running);
     }
 
+    [AvaloniaFact]
+    public void A_closed_window_with_a_navigation_stack_is_released_although_its_path_and_screens_live_on()
+    {
+        // The path and the components of its screens outlive the windows: their signals must not keep the screens.
+        var component = new ComponentDestinationProbe();
+
+        var hosts = Enumerable.Range(0, 5).Select(_ => OpenNavigateAndClose(component)).ToList();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by its navigation stack."));
+        GC.KeepAlive(component);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenNavigateAndClose(ComponentDestinationProbe component)
+    {
+        using var t = new MartletTestHost(component);
+        // A covered screen, then the one on top, whose draft changes.
+        component.Path.Add(component.Path.Count);
+        t.Settle();
+        component.Path.Add(component.Path.Count);
+        t.Settle();
+        component.Created[^1].Draft = "draft";
+        t.Settle();
+        return new WeakReference(t.Host);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference OpenPositionAndClose(ScrollPositionProbe component)
     {

@@ -298,7 +298,8 @@ TextField(Bind.Draft).OnAppear(LoadDraft).OnDisappear(SaveDraft)
 ```
 
 - The view **appears** when it enters the tree, and **disappears** when it leaves it: a branch that closes, a row
-  removed from a list, a component no longer shown, or the window that closes. An update of the `Body` does not run
+  removed from a list, a component no longer shown, a screen that another screen of a
+  [navigation stack](navigation.md#covered-screens) covers, or the window that closes. An update of the `Body` does not run
   `OnAppear` again, and moving the control (into a decoration, within a reordered list) does not count.
 - The actions run **after** the update, parents before their children for `OnAppear`, children before their parents
   for `OnDisappear`. A state they change schedules the next update. When the window closes, `OnDisappear` runs at once.

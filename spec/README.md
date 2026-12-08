@@ -11,6 +11,7 @@ code, and is updated as the feature moves on.
 | [Application builder](application-builder.md) | Implemented |
 | [Scroll views and lists](scroll-view.md) | Implemented |
 | [Interface zoom](zoom.md) | Implemented |
+| [Navigation](navigation.md) | Accepted |
 
 ## Format
 

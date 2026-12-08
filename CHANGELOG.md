@@ -22,6 +22,14 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   `Button("Load", async cancellation => Items = await api.GetItemsAsync(cancellation))`. A method whose only parameter
   is a token, optional or not, receives it too: `Button("Load", store.LoadAsync)`. The `OperationCanceledException`
   that follows is not reported.
+- `NavigationStack(Path, root, destination)` shows the root, then one screen per item of a `StateList` path that the
+  application owns, the last one on top ([Navigation](docs/navigation.md)). A destination that returns a view is
+  computed like a `ForEach` row; one that returns a component creates the screen once per entry, which keeps its state
+  until the entry leaves the path. Pushing and going back read the path without computing the view that declares the
+  stack.
+- A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
+  `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
+  start again and its focus comes back when it is on top again.
 
 ### Changed
 

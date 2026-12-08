@@ -7,8 +7,8 @@ using MartletUI.Views;
 namespace MartletUI.State;
 
 /// <summary>
-/// Represents a unit of re-evaluation: a component, a <c>ForEach</c> item, an <c>Observe</c> block, the drawing of a
-/// <c>Canvas</c> or the update of a <c>Native</c> view.
+/// Represents a unit of re-evaluation: a component, a <c>ForEach</c> item, an <c>Observe</c> block, the path or a screen
+/// of a navigation stack, the drawing of a <c>Canvas</c> or the update of a <c>Native</c> view.
 /// </summary>
 /// <remarks>
 /// A scope records the signals read during its last evaluation. Only a change to one of them marks it dirty, which then
@@ -112,6 +112,30 @@ internal sealed class Scope(Action requestUpdate, string id, object? identity)
         ClearDependencies();
         Scope? previous = Current;
         Current = this;
+        try
+        {
+            return build();
+        }
+        finally
+        {
+            Current = previous;
+        }
+    }
+
+    /// <summary>
+    /// Evaluates a function without recording the signals it reads, in this scope or in any other.
+    /// </summary>
+    /// <remarks>
+    /// The screen of a navigation entry that creates a component is built this way, once: the component follows its own
+    /// state, and a state read by its constructor does not create it again.
+    /// </remarks>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="build">The function to evaluate.</param>
+    /// <returns>The result of <paramref name="build"/>.</returns>
+    public static T Untracked<T>(Func<T> build)
+    {
+        Scope? previous = Current;
+        Current = null;
         try
         {
             return build();

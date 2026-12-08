@@ -35,11 +35,22 @@ internal static class ControlTree
     /// </summary>
     /// <param name="children">The children of the container.</param>
     /// <param name="nodes">The nodes of the children, in order.</param>
-    public static void Arrange(IAvaloniaList<Control> children, IReadOnlyList<Node> nodes)
+    public static void Arrange(IAvaloniaList<Control> children, IReadOnlyList<Node> nodes) =>
+        Arrange(children, nodes, node => node.Root);
+
+    /// <summary>
+    /// Arranges controls in a container: a control already present is moved, not removed and inserted again.
+    /// </summary>
+    /// <param name="children">The children of the container.</param>
+    /// <param name="controls">The controls, in order.</param>
+    public static void Arrange(IAvaloniaList<Control> children, IReadOnlyList<Control> controls) =>
+        Arrange(children, controls, control => control);
+
+    private static void Arrange<T>(IAvaloniaList<Control> children, IReadOnlyList<T> items, Func<T, Control> controlOf)
     {
-        for (int i = 0; i < nodes.Count; i++)
+        for (int i = 0; i < items.Count; i++)
         {
-            Control wanted = nodes[i].Root;
+            Control wanted = controlOf(items[i]);
             if (i < children.Count && ReferenceEquals(children[i], wanted))
             {
                 continue;
@@ -57,7 +68,7 @@ internal static class ControlTree
             }
         }
 
-        while (children.Count > nodes.Count)
+        while (children.Count > items.Count)
         {
             children.RemoveAt(children.Count - 1);
         }

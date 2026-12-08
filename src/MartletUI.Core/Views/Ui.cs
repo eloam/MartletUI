@@ -312,6 +312,95 @@ public static class Ui
         List(axis, ForEach(items, row, key));
 
     /// <summary>
+    /// Creates a stack of screens: the root, then one screen per item of the path, drawn by the destination; the last
+    /// one is shown.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The path belongs to the application: adding an item pushes its screen (<c>Path.Add(todo)</c>), removing the last
+    /// one goes back (<c>Path.RemoveAt(Path.Count - 1)</c>), and <c>Path.Clear()</c> goes back to the root. The path is
+    /// read by the stack, not by the view that declares it, which pushing a screen does not re-evaluate.
+    /// </para>
+    /// <para>
+    /// The screen of an item is drawn as a <c>ForEach</c> row: a scope re-evaluated when the state it reads changes,
+    /// whose state belongs to the item (<c>todo.Bind.Title</c>). A screen with state of its own is a component: see
+    /// <see cref="NavigationStack{T}(StateList{T}, View, Func{T, Component}, Func{T, object})"/>.
+    /// </para>
+    /// <para>
+    /// The screens below the top one are kept, hidden, and come back as they were left: scroll position, caret, focus.
+    /// They disappear when they are covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on
+    /// top.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// public StateList&lt;Todo&gt; Path { get; } = [];
+    ///
+    /// public override View Body =&gt;
+    ///     NavigationStack(Path,
+    ///         List(Todos, todo =&gt; Button(todo.Title, () =&gt; Path.Add(todo))),
+    ///         todo =&gt; TextField(todo.Bind.Title));
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the items of the path.</typeparam>
+    /// <param name="path">The items whose screens are pushed on the root, from the bottom to the top.</param>
+    /// <param name="root">The screen at the bottom of the stack, shown when the path is empty.</param>
+    /// <param name="destination">The function that draws the screen of an item.</param>
+    /// <param name="key">The function that identifies an item (see <see cref="ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>);
+    /// a screen keeps its place, its controls and its state as long as its item is in the path.</param>
+    /// <returns>The navigation stack view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="destination"/> is
+    /// <see langword="null"/>.</exception>
+    public static NavigationStackView NavigationStack<T>(
+        StateList<T> path, View root, Func<T, View> destination, Func<T, object>? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(destination);
+        return new NavigationStackView(root) { Entries = new ScopeView(() => ForEach(path, destination, key)) };
+    }
+
+    /// <summary>
+    /// Creates a stack of screens whose destination creates a component per item: the component is created when its
+    /// item is pushed and keeps its state until the item leaves the path.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The destination is called once per item, without recording the state it reads; the component follows its own
+    /// state. A covered screen keeps its state, a screen that leaves the path is released, and an item pushed again gets a
+    /// new screen. C# picks this overload for a destination that returns a component type.
+    /// </para>
+    /// <para>
+    /// The rest is as in <see cref="NavigationStack{T}(StateList{T}, View, Func{T, View}, Func{T, object})"/>.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// // A form with a draft of its own: kept while a sub-screen covers it, gone when it is popped.
+    /// NavigationStack(Path, Home(), todo =&gt; new TodoEditor(todo))
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the items of the path.</typeparam>
+    /// <param name="path">The items whose screens are pushed on the root, from the bottom to the top.</param>
+    /// <param name="root">The screen at the bottom of the stack, shown when the path is empty.</param>
+    /// <param name="screen">The function that creates the screen of an item.</param>
+    /// <param name="key">The function that identifies an item (see <see cref="ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>);
+    /// a screen keeps its place, its controls and its state as long as its item is in the path.</param>
+    /// <returns>The navigation stack view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="screen"/> is
+    /// <see langword="null"/>.</exception>
+    public static NavigationStackView NavigationStack<T>(
+        StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(screen);
+        return new NavigationStackView(root)
+        {
+            Entries = new ScopeView(() =>
+                new GroupView([.. path.Select(item => Row(item, key, () => screen(item)) with { BuildsOnce = true })])),
+        };
+    }
+
+    /// <summary>
     /// Creates layers, the last child on top, centered unless <c>.Alignment(…)</c> is set.
     /// </summary>
     /// <param name="children">The layers, from bottom to top.</param>

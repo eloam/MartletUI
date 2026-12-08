@@ -68,6 +68,12 @@ internal sealed class Lifecycle(Node node)
     public bool Gone { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the view disappeared because another screen of a navigation stack covers
+    /// its screen; it appears again when its screen is on top.
+    /// </summary>
+    public bool Covered { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a run of the task was decided by an update.
     /// </summary>
     public bool TaskStarted { get; set; }
