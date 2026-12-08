@@ -46,7 +46,8 @@ The controls that every non-trivial application needs.
   ([specification](spec/zoom.md))
 - [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/README.md) first)
 - [ ] Context menu declared in the view
-- [ ] Cancellation token for asynchronous actions ([proposal](spec/lifecycle.md#cancelling-actions))
+- [x] Cancellation token for asynchronous actions, cancelled when the window closes
+  ([specification](spec/lifecycle.md#cancelling-actions))
 
 ### 0.3 — Input and media
 
