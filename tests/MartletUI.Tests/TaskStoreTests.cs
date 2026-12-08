@@ -41,11 +41,25 @@ public class TaskStoreTests
     {
         var store = new TaskStore();
 
-        Task suggestion = store.SuggestAsync();
+        Task suggestion = store.SuggestAsync(TestContext.Current.CancellationToken);
         Assert.True(store.Thinking);
         await suggestion;
 
         Assert.False(store.Thinking);
         Assert.Equal(4, store.Todos.Count);
+    }
+
+    [Fact]
+    public async Task A_suggestion_stops_when_its_token_is_cancelled()
+    {
+        var store = new TaskStore();
+        using var cancellation = new CancellationTokenSource();
+
+        Task suggestion = store.SuggestAsync(cancellation.Token);
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => suggestion);
+        Assert.False(store.Thinking);
+        Assert.Equal(3, store.Todos.Count);
     }
 }

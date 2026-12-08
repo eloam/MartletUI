@@ -238,6 +238,16 @@ public static class ComponentModifiers
     public static View OnTap(this Component component, Func<Task> action) => AsView(component).OnTap(action);
 
     /// <summary>
+    /// Makes the component clickable with an asynchronous action, which receives a token cancelled when the window
+    /// closes.
+    /// </summary>
+    /// <param name="component">The component to modify.</param>
+    /// <param name="action">The asynchronous action run when the component is clicked, which receives the token.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    public static View OnTap(this Component component, Func<CancellationToken, Task> action) =>
+        AsView(component).OnTap(action);
+
+    /// <summary>
     /// Runs an action once when the component appears.
     /// </summary>
     /// <param name="component">The component to modify.</param>

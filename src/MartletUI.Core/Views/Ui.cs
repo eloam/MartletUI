@@ -38,12 +38,37 @@ public static class Ui
     /// </summary>
     /// <remarks>
     /// The interface updates before and after each <see langword="await"/>. An exception is reported by the host,
-    /// prefixed with <c>[Martlet]</c>, instead of closing the application.
+    /// prefixed with <c>[Martlet]</c>, instead of closing the application. An action that must stop when the window
+    /// closes takes a token: <c>Button("Load", async cancellation =&gt; …)</c>.
     /// </remarks>
     /// <param name="label">The text of the button.</param>
     /// <param name="action">The asynchronous action run when the button is clicked.</param>
     /// <returns>The button view.</returns>
     public static ButtonView Button(string label, Func<Task> action) => new(label, Async(action));
+
+    /// <summary>
+    /// Creates a push button that runs an asynchronous action, which receives a token cancelled when the window closes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The token belongs to the window, not to the button: the action runs on when the button disappears, and work tied
+    /// to a view belongs in <c>.Task(…)</c>. A method whose only parameter is a token, optional or not, picks this
+    /// overload: <c>Button("Load", store.LoadAsync)</c>.
+    /// </para>
+    /// <para>
+    /// An <see cref="OperationCanceledException"/> after the window closed is expected; another exception is reported by
+    /// the host, as for any action.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// Button("Load", async cancellation =&gt; Items = await api.GetItemsAsync(cancellation))
+    /// </code>
+    /// </example>
+    /// <param name="label">The text of the button.</param>
+    /// <param name="action">The asynchronous action run when the button is clicked, which receives the token.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(string label, Func<CancellationToken, Task> action) => new(label, Async(action));
 
     /// <summary>
     /// Creates a text field bound to state: <c>TextField(Bind.Draft, "Name")</c> reads and writes <c>Draft</c>.
@@ -489,6 +514,15 @@ public static class Ui
     public static MenuItemView MenuItem(string label, Func<Task> action) => new(label, Async(action));
 
     /// <summary>
+    /// Creates a menu item that runs an asynchronous action, which receives a token cancelled when the window closes,
+    /// as for a button.
+    /// </summary>
+    /// <param name="label">The label; the letter after <c>&amp;</c> is the access key.</param>
+    /// <param name="action">The asynchronous action of the item, which receives the token.</param>
+    /// <returns>The menu item view.</returns>
+    public static MenuItemView MenuItem(string label, Func<CancellationToken, Task> action) => new(label, Async(action));
+
+    /// <summary>
     /// Creates a checked menu item bound to state: <c>MenuItem("Dark mode", Bind.DarkMode)</c> toggles it on each click.
     /// </summary>
     /// <param name="label">The label; the letter after <c>&amp;</c> is the access key.</param>
@@ -499,23 +533,43 @@ public static class Ui
 
     /// <summary>
     /// Wraps a task started by an action of the user interface, so that its errors are reported to the host that started
-    /// it, captured before the first <see langword="await"/>, without closing the application.
+    /// it, without closing the application.
     /// </summary>
     /// <remarks>
-    /// Outside an action, there is no host to report to and an error propagates normally.
+    /// The task needs no token: it is not cancelled when the window closes, but it does not keep the window in memory
+    /// either.
     /// </remarks>
     /// <param name="action">The asynchronous action.</param>
     /// <returns>The synchronous action that starts it.</returns>
-    internal static Action Async(Func<Task> action) => async () =>
+    internal static Action Async(Func<Task> action) => Async(_ => action());
+
+    /// <summary>
+    /// Wraps a task started by an action of the user interface: it receives the token cancelled when the window closes,
+    /// and its errors are reported to the host that started it, without closing the application.
+    /// </summary>
+    /// <remarks>
+    /// The context of the action is taken before the first <see langword="await"/>, and the host is not held: a closed
+    /// window is released while the task runs on. An <see cref="OperationCanceledException"/> after the window closed is
+    /// expected and not reported. Outside an action, the token is <see cref="CancellationToken.None"/>, there is no host
+    /// to report to, and an error propagates normally.
+    /// </remarks>
+    /// <param name="action">The asynchronous action, which receives the token.</param>
+    /// <returns>The synchronous action that starts it.</returns>
+    internal static Action Async(Func<CancellationToken, Task> action) => async () =>
     {
-        IScopeHost? host = RunningAction.Host;
+        ActionContext? context = RunningAction.Current;
+        CancellationToken cancellation = context?.Cancellation ?? CancellationToken.None;
         try
         {
-            await action();
+            await action(cancellation);
         }
-        catch (Exception exception) when (host is not null)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            host.Report(exception);
+            // Expected: the window closed.
+        }
+        catch (Exception exception) when (context is { } running)
+        {
+            running.Report(exception);
         }
     };
 

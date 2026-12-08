@@ -7,7 +7,7 @@ code, and is updated as the feature moves on.
 | Feature | Status |
 |---|---|
 | [View builder blocks](view-builder.md) | Implemented |
-| [View lifecycle](lifecycle.md) | Accepted |
+| [View lifecycle](lifecycle.md) | Implemented |
 | [Application builder](application-builder.md) | Implemented |
 | [Scroll views and lists](scroll-view.md) | Implemented |
 | [Interface zoom](zoom.md) | Implemented |

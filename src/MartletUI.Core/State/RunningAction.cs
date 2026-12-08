@@ -4,36 +4,36 @@
 namespace MartletUI.State;
 
 /// <summary>
-/// Tracks the host that runs the current action on this thread (a click, a keystroke).
+/// Tracks the context of the action of the user interface running on this thread (a click, a keystroke).
 /// </summary>
 /// <remarks>
-/// An async action captures the host before its first <see langword="await"/>, so that it can report its errors to that
-/// host whatever context its continuation runs on.
+/// An async action takes this context before its first <see langword="await"/>: it reports its errors there and
+/// receives its cancellation token, whatever context its continuation runs on, without holding the host.
 /// </remarks>
 internal static class RunningAction
 {
     /// <summary>
-    /// Gets the host of the action running on this thread, or <see langword="null"/> outside an action.
+    /// Gets the context of the action running on this thread, or <see langword="null"/> outside an action.
     /// </summary>
     [field: ThreadStatic]
-    public static IScopeHost? Host { get; private set; }
+    public static ActionContext? Current { get; private set; }
 
     /// <summary>
     /// Runs an action of the user interface on behalf of a host.
     /// </summary>
-    /// <param name="host">The host that runs the action.</param>
+    /// <param name="context">What the host gives to the action: where its errors go, and its cancellation token.</param>
     /// <param name="action">The action to run.</param>
-    public static void Run(IScopeHost host, Action action)
+    public static void Run(ActionContext context, Action action)
     {
-        IScopeHost? previous = Host;
-        Host = host;
+        ActionContext? previous = Current;
+        Current = context;
         try
         {
             action();
         }
         finally
         {
-            Host = previous;
+            Current = previous;
         }
     }
 }

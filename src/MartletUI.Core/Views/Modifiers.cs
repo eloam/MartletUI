@@ -318,6 +318,20 @@ public static class Modifiers
         where T : View => (T)(AsView(view) with { TapAction = Ui.Async(action) });
 
     /// <summary>
+    /// Makes the view clickable with an asynchronous action, which receives a token cancelled when the window closes.
+    /// </summary>
+    /// <remarks>
+    /// The token belongs to the window, not to the view: the action runs on when the view disappears. An
+    /// <see cref="OperationCanceledException"/> after the window closed is expected; another exception is reported.
+    /// </remarks>
+    /// <typeparam name="T">The type of the view.</typeparam>
+    /// <param name="view">The view to modify.</param>
+    /// <param name="action">The asynchronous action run when the view is clicked, which receives the token.</param>
+    /// <returns>A copy of the view that responds to clicks.</returns>
+    public static T OnTap<T>(this T view, Func<CancellationToken, Task> action)
+        where T : View => (T)(AsView(view) with { TapAction = Ui.Async(action) });
+
+    /// <summary>
     /// Runs an action once when the view appears: <c>TextField(Bind.Draft).OnAppear(LoadDraft)</c>.
     /// </summary>
     /// <remarks>
