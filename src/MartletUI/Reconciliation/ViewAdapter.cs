@@ -45,6 +45,7 @@ internal abstract class ViewAdapter
         MenuBarView => MenuBarAdapter.Instance,
         EditorView => EditorAdapter.Instance,
         NativeView => NativeAdapter.Instance,
+        NavigationStackView => NavigationStackAdapter.Instance,
         _ => throw new NotSupportedException(
             $"The view '{view.GetType().Name}' is not supported. Wrap an Avalonia control with 'Native' to display it."),
     };

@@ -44,7 +44,7 @@ The controls that every non-trivial application needs.
   ([specification](spec/scroll-view.md#scroll-position))
 - [x] Interface zoom declared in the root view: `.Zoom(Bind.Zoom)`, which the zoom shortcuts write
   ([specification](spec/zoom.md))
-- [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/README.md) first)
+- [ ] Navigation: `NavigationStack` and modal sheets ([specification](spec/navigation.md))
 - [ ] Context menu declared in the view
 - [x] Cancellation token for asynchronous actions, cancelled when the window closes
   ([specification](spec/lifecycle.md#cancelling-actions))

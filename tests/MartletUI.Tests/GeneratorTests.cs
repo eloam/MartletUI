@@ -538,6 +538,42 @@ public class GeneratorTests
             """));
 
     [Fact]
+    public void Component_created_by_a_navigation_destination_that_returns_a_component_is_not_reported() =>
+        Assert.Empty(Ids("""
+            public partial class Editor(int id) : Component
+            {
+                [State] partial int Count { get; set; }
+                public override View Body => Text($"{id} {Count}");
+            }
+
+            public class Page : Component
+            {
+                public StateList<int> Path { get; } = [];
+                public override View Body => NavigationStack(Path, Text("Home"), id => new Editor(id));
+            }
+            """));
+
+    [Fact]
+    public void Component_created_by_a_navigation_destination_that_returns_a_view_is_reported() =>
+        Assert.Contains("MVU016", Ids("""
+            public partial class Editor(int id) : Component
+            {
+                [State] partial int Count { get; set; }
+                public override View Body => Text($"{id} {Count}");
+            }
+
+            public class Page : Component
+            {
+                public StateList<int> Path { get; } = [];
+                public override View Body => NavigationStack(Path, Text("Home"), id => id switch
+                {
+                    0 => Text("Empty"),
+                    _ => new Editor(id),
+                });
+            }
+            """));
+
+    [Fact]
     public void Task_that_ignores_its_token_warns_with_what_to_write()
     {
         Diagnostic diagnostic = Assert.Single(Compile("""

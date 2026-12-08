@@ -8,7 +8,7 @@ namespace MartletUI.Views;
 
 /// <summary>
 /// Represents a part of the view re-evaluated on its own: a component, a view method called in a block, a
-/// <c>ForEach</c> item or an <c>Observe</c> block.
+/// <c>ForEach</c> item, an <c>Observe</c> block, or the path and the screens of a navigation stack.
 /// </summary>
 /// <remarks>
 /// Only the state read in <see cref="Build"/> makes it re-evaluate. Modifiers apply to its content.
@@ -54,6 +54,17 @@ public sealed record ScopeView(Func<View> Build) : View
     internal object? Inputs { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the content is built once, without recording the state it reads, and kept as long
+    /// as the scope stays at its place.
+    /// </summary>
+    /// <remarks>
+    /// The screen of a navigation entry whose destination creates a component: the component is created when the entry
+    /// appears in the path, and keeps its state until the entry leaves it. The scope of the component itself follows its
+    /// state.
+    /// </remarks>
+    internal bool BuildsOnce { get; init; }
+
+    /// <summary>
     /// Returns the wrapper that carries the modifiers set on the scope (<c>counter.Padding(8)</c>).
     /// </summary>
     /// <remarks>
@@ -63,7 +74,14 @@ public sealed record ScopeView(Func<View> Build) : View
     /// <returns>The wrapper, or <see langword="null"/> if the scope has no modifier.</returns>
     internal ZStackView? ModifierWrapper()
     {
-        var plain = new ScopeView(Build) { Identity = Identity, Inputs = Inputs, ItemIdentity = ItemIdentity, ItemKey = ItemKey };
+        var plain = new ScopeView(Build)
+        {
+            Identity = Identity,
+            Inputs = Inputs,
+            ItemIdentity = ItemIdentity,
+            ItemKey = ItemKey,
+            BuildsOnce = BuildsOnce,
+        };
         if (this with { Key = null } == plain)
         {
             return null;

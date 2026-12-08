@@ -27,7 +27,8 @@ namespace MartletUI.Reconciliation;
 /// The reconciler walks the views and the scopes; the rest is delegated: one adapter per type of view
 /// (<see cref="ViewAdapter"/>), the decorations (<see cref="Decorations"/>), the size and flexibility
 /// (<see cref="Placement"/>), the lifecycles (<see cref="LifecycleTracker"/>), the moves of controls
-/// (<see cref="ControlTree"/>) and the rows of the lists (<see cref="RowRoots"/>).
+/// (<see cref="ControlTree"/>), the rows of the lists (<see cref="RowRoots"/>) and the covered screens of the navigation
+/// stacks (<see cref="CoveredScreens"/>).
 /// </para>
 /// <para>
 /// The rows of a list are built only while Avalonia realizes them: each realized row is a root of its own, built when
@@ -48,14 +49,23 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     /// </summary>
     public const string ScopeContentSuffix = ".";
 
+    /// <summary>
+    /// The suffix of the path of the view of a template, below the path of its control.
+    /// </summary>
+    public const string TemplateSuffix = "~";
+
     // The path of the root view.
     private const string RootId = "r";
 
-    // The suffix of the path of the view of a template, below the path of its control.
-    private const string TemplateSuffix = "~";
+    // The suffix of the path of the scope that reads the path of a navigation stack, below the path of the stack; its
+    // screens are the children of the stack ("/k…", "/o…", "/t…").
+    private const string ScreensScopeSuffix = "/screens";
 
     // The content of a scope that cannot display anything.
     private static readonly GroupView s_nothing = new([]);
+
+    // The entries of a navigation stack without a path.
+    private static readonly ScopeView s_noEntries = new(() => s_nothing);
 
     private readonly IScopeHost _host = host;
     private readonly Action<Action?> _run = run;
@@ -65,6 +75,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     private readonly Stack<List<Scope>> _collectors = new();
     private readonly Stack<Scope> _owners = new();
     private readonly RowRoots _rows = new();
+    private readonly CoveredScreens _covered = new();
     private Node? _root;
     private int _pass;
     private int _depth;
@@ -165,7 +176,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
             _scopes.Remove(gone.Id);
         }
 
-        _lifecycles.Sweep(_pass, IsKept);
+        _lifecycles.Sweep(_pass, IsKept, lifecycle => _covered.Covers(lifecycle.Node.Id));
         LastStats = new UpdateStats(_evaluated, _reused, _scopes.Count);
         return _root.Root;
     }
@@ -178,6 +189,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     {
         _lifecycles.Release();
         _rows.Clear();
+        _covered.Clear();
         foreach (Scope scope in _scopes.Values)
         {
             Release(scope);
@@ -190,9 +202,13 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     /// <summary>
     /// Marks every scope for re-evaluation at the next update, after a hot reload.
     /// </summary>
+    /// <remarks>
+    /// A scope built once (the screen of a navigation entry that creates a component) is not built again: the
+    /// component would lose its state. The scope of the component is re-evaluated instead.
+    /// </remarks>
     public void MarkAllDirty()
     {
-        foreach (Scope scope in _scopes.Values)
+        foreach (Scope scope in _scopes.Values.Where(scope => scope.LastView is not { BuildsOnce: true }))
         {
             scope.MarkDirty();
         }
@@ -314,6 +330,23 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         rows.Update(children);
         return rows;
     }
+
+    /// <summary>
+    /// Applies the screens of a navigation stack: the root, then the screens of the items of its path, each at its own
+    /// place among the children of the stack.
+    /// </summary>
+    /// <remarks>
+    /// The path is read in a scope of its own, below the stack: pushing a screen re-evaluates that scope, not the view that
+    /// declares the stack. The screens below the last one are covered: the views they declare disappear until they are on
+    /// top again. Two items with the same key fail the path, which keeps its previous screens.
+    /// </remarks>
+    /// <param name="stack">The node of the stack.</param>
+    /// <param name="view">The view of the stack.</param>
+    /// <param name="environment">The environment of the screens.</param>
+    /// <returns>The nodes of the screens, from the bottom to the top.</returns>
+    public IReadOnlyList<Node> ReconcileScreens(Node stack, NavigationStackView view, ViewEnvironment environment) =>
+        ReconcileScopeContent(view.Entries ?? s_noEntries, environment, stack.Id + ScreensScopeSuffix, (entries, previous) =>
+            ReconcileScreens(stack, view.Root, entries, environment, previous));
 
     /// <inheritdoc/>
     /// <remarks>
@@ -452,6 +485,30 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         return nodes;
     }
 
+    // The screens of a stack, each in a place that holds one control; those below the last one are covered.
+    private List<Node> ReconcileScreens(
+        Node stack, View root, Scope entries, ViewEnvironment environment, IReadOnlyList<Node>? previousScreens)
+    {
+        var previous = new Dictionary<string, Node>();
+        foreach (Node screen in previousScreens ?? [])
+        {
+            previous.TryAdd(screen.Slot, screen);
+        }
+
+        var slots = new ChildSlots(stack.Id);
+        var screens = new List<Node>();
+        foreach (View screen in (IEnumerable<View>)[root, .. ScreensOf(entries.Content!)])
+        {
+            screens.Add(ReconcileAt(previous, screen, environment, slots.Of(screen)));
+        }
+
+        _covered.Cover(entries, screens.Take(screens.Count - 1).Select(screen => screen.Slot));
+        return screens;
+    }
+
+    // One screen per item of the path; the error shown in place of the entries (in Debug) is one screen, on top.
+    private static IEnumerable<View> ScreensOf(View entries) => entries is GroupView group ? Ui.Unfold(group) : [entries];
+
     // Applies a view at its place among the children of a container, reusing the node that held that place.
     private Node ReconcileAt(Dictionary<string, Node> previous, View view, ViewEnvironment environment, string slot)
     {
@@ -487,7 +544,10 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
         _collectors.TryPeek(out List<Scope>? parent);
         parent?.Add(scope);
 
-        bool reevaluate = scope.IsDirty || scope.Content is null || InputsChanged(view, scope.LastView);
+        // A scope built once (the screen of a navigation entry that creates a component) is built at its first visit only.
+        bool reevaluate = view.BuildsOnce
+            ? scope.Content is null
+            : scope.IsDirty || scope.Content is null || InputsChanged(view, scope.LastView);
         scope.LastView = view;
         _content.TryGetValue(scope, out IReadOnlyList<Node>? previous);
 
@@ -543,12 +603,15 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     }
 
     // Computes the content of a scope. A Body that throws shows its error when errors are shown; otherwise it keeps its
-    // previous content, or shows nothing. It is computed again when some state it read before throwing changes.
+    // previous content, or shows nothing. It is computed again when some state it read before throwing changes. A scope
+    // built once records no state: what its build reads concerns neither it nor the scopes around it.
     private void Evaluate(Scope scope, ScopeView view, ViewEnvironment environment)
     {
         try
         {
-            scope.Content = scope.Evaluate(() => Build(view));
+            scope.Content = view.BuildsOnce
+                ? scope.Evaluate(() => Scope.Untracked(() => Build(view)))
+                : scope.Evaluate(() => Build(view));
         }
         catch (Exception exception)
         {
@@ -631,6 +694,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?> run) : IRowRea
     {
         scope.Release();
         _content.Remove(scope);
+        _covered.Forget(scope);
         if (scope.Identity is Component component && ReferenceEquals(component.Host, _host))
         {
             component.Host = null;

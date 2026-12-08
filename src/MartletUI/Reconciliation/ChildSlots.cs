@@ -91,6 +91,27 @@ internal sealed class ChildSlots(string parentId)
         || (slot.StartsWith(place, StringComparison.Ordinal)
             && slot.AsSpan(place.Length).StartsWith($"{Reconciler.ScopeContentSuffix}{PathSeparator}", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Returns whether a node is at a place or below it: in the content of the scope at that place, among the children of
+    /// the container at that place (rows of a list included), or in the template of its control.
+    /// </summary>
+    /// <param name="place">The place.</param>
+    /// <param name="id">The path of the node.</param>
+    /// <returns><see langword="true"/> if the node is at the place or below it; otherwise, <see langword="false"/>.</returns>
+    public static bool Contains(string place, string id)
+    {
+        if (!id.StartsWith(place, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> rest = id.AsSpan(place.Length);
+        return rest.IsEmpty
+            || rest[0] == PathSeparator
+            || rest.StartsWith(Reconciler.ScopeContentSuffix, StringComparison.Ordinal)
+            || rest.StartsWith(Reconciler.TemplateSuffix, StringComparison.Ordinal);
+    }
+
     // A component by its instance, a view method by its name, a list item without a key by its value or its instance, a
     // bound control by the property of its binding.
     private static string? IdentityOf(View view) => view switch
