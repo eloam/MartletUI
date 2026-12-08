@@ -86,6 +86,44 @@ public class TodoDemoTests
     }
 
     [AvaloniaFact]
+    public void A_task_opens_in_a_screen_of_its_own_whose_edits_the_list_shows_when_the_user_goes_back()
+    {
+        var app = new TodoApp(new AppSettings(), new TaskStore());
+        using var t = new MartletTestHost(app, 560, 720, DemoThemes.Create());
+
+        // The last row is the task that is not done.
+        t.Click(t.Controls.OfType<Button>().Last(button => Equals(button.Content, "›")));
+        Assert.Equal("Add a mobile backend", Assert.Single(app.Path).Title);
+        Assert.True(t.HasButton("‹ Back"));
+        TextBox title = t.Controls.OfType<TextBox>().Single(field => field.IsEffectivelyVisible);
+        Assert.Equal("Add a mobile backend", title.Text);
+
+        t.Click(title);
+        title.CaretIndex = title.Text!.Length;
+        t.Type(" today");
+        Assert.Contains(t.Texts, block => block.Text == "Add a mobile backend today" && block.IsEffectivelyVisible);
+
+        t.ClickButton("‹ Back");
+        Assert.Empty(app.Path);
+        Assert.False(t.HasButton("‹ Back"));
+        Assert.True(t.TextShowing("Add a mobile backend today").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void Deleting_the_open_task_goes_back_to_the_list_without_it()
+    {
+        var app = new TodoApp(new AppSettings(), new TaskStore());
+        using var t = new MartletTestHost(app, 560, 720, DemoThemes.Create());
+        t.Click(t.Controls.OfType<Button>().Last(button => Equals(button.Content, "›")));
+
+        t.ClickButton("Delete");
+
+        Assert.Empty(app.Path);
+        Assert.False(t.HasText("Add a mobile backend"));
+        Assert.True(t.HasText("0 left"));
+    }
+
+    [AvaloniaFact]
     public void Async_action_shows_progress_then_result()
     {
         using MartletTestHost t = Demo();

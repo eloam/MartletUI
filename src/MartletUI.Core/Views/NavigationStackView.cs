@@ -23,4 +23,13 @@ public sealed record NavigationStackView(View Root) : View
     /// re-evaluate that view.
     /// </remarks>
     internal ScopeView? Entries { get; init; }
+
+    /// <summary>
+    /// Gets the action that goes back, which removes the last item of the path, or <see langword="null"/> when the stack
+    /// has no path.
+    /// </summary>
+    /// <remarks>
+    /// The back button of the bar runs it, and so does the host for the back keys and the back button of the mouse.
+    /// </remarks>
+    internal Action? Back { get; init; }
 }

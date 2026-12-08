@@ -97,14 +97,16 @@ src/MartletUI.Core/
   Primitives/      Color, Point, Size, Rect, Thickness, Font, Alignment, KeyGesture and small enumerations
   Theming/         Theme, ThemeFamily, Themes (catalog), Palette, Typography, ColorValue, control themes,
                    ViewEnvironment (inherited theme, font and color)
-  Views/           View and its records, Ui (the DSL), Modifiers, ComponentModifiers, ControlTemplates, MenuShortcuts
+  Views/           View and its records, Ui (the DSL), Modifiers, ComponentModifiers, ControlTemplates, MenuShortcuts,
+                   NavigationBars (the bar of a navigation stack, standard or from its template)
   State/           Component, [State], Signal, Scope, StateList, Binding
   Rendering/       IDrawingContext and DrawScope (Canvas), CheckboxGlyph
   Runtime/         HotReload, ViewCollector (the views of view builder blocks)
 src/MartletUI/
   MartletApp.cs    entry point, MartletAppBuilder, WindowSettings, AvaloniaViews (Native)
   Hosting/         MartletHost (updates, errors, shortcuts), WindowZoom (the zoom of the root view and its
-                   shortcuts), MartletApplication, AppSession (services, root, window), ErrorReporter
+                   shortcuts), BackNavigation (the back keys and mouse button, and the stack that goes back),
+                   MartletApplication, AppSession (services, root, window), ErrorReporter
   Reconciliation/  Reconciler, Node, ChildSlots, LifecycleTracker, Decorations, Placement, ControlTree, RowCollection
                    and RowRoots (the rows of lists), RowTargets and KeyedChildren (the rows of a scroll position),
                    CoveredScreens (the covered screens of navigation stacks), one adapter per view type (TextAdapter,
@@ -118,7 +120,8 @@ samples/TodoDemo/
   Program.cs       MartletApp.Run<TodoApp>(app => { … }), with the services of the sample
   App/             TodoApp (the root: it receives the shared state from the services and creates the components), AppMenu, Header, AboutCard
   Settings/        AppSettings: the theme and the color scheme, [State] shared by the header, the menus and the root
-  Tasks/           TaskStore (the tasks and their actions, tested without a window), TodoList (its view), Todo, Filter
+  Tasks/           TaskStore (the tasks and their actions, tested without a window), TodoList (its view), TaskScreen
+                   (the screen of a task, pushed on the navigation stack of the root), Todo, Filter
   Counter/         CounterCard
   Design/          DemoThemes (the catalog), SableTheme (with control templates), Widgets: Card, ProgressRing,
                    Segmented (stateless pieces of view, one file each)

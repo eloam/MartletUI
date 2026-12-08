@@ -34,7 +34,8 @@ namespace MartletUI.Hosting;
 /// An error in an action, or later on the user interface thread (the continuation of an <see langword="async"/>
 /// <see langword="void"/> method), is reported without closing the application. An asynchronous action receives a token
 /// that the host cancels when the window closes. The host also applies the zoom of the interface
-/// (<see cref="WindowZoom"/>).
+/// (<see cref="WindowZoom"/>), and goes back in the navigation stacks for the back keys and the back button of the mouse
+/// (<see cref="BackNavigation"/>).
 /// </para>
 /// </remarks>
 [SuppressMessage(
@@ -51,6 +52,8 @@ internal sealed class MartletHost : Border, IScopeHost
     private readonly Action _themesChanged;
     private readonly EventHandler<PlatformColorValues> _systemColorsChanged;
     private readonly EventHandler<KeyEventArgs> _keyDown;
+    private readonly EventHandler<KeyEventArgs> _backKeyDown;
+    private readonly EventHandler<PointerPressedEventArgs> _pointerPressed;
     private readonly DispatcherUnhandledExceptionEventHandler _dispatcherError;
     private readonly LayoutTransformControl _transform = new();
     private readonly WindowZoom _zoom;
@@ -74,6 +77,8 @@ internal sealed class MartletHost : Border, IScopeHost
         _themesChanged = RequestUpdate;
         _systemColorsChanged = (_, colors) => Themes.SystemScheme = SchemeOf(colors);
         _keyDown = OnKeyDown;
+        _backKeyDown = OnBackKeyDown;
+        _pointerPressed = OnPointerPressed;
         _dispatcherError = OnDispatcherError;
         _zoom = new WindowZoom(_transform, RequestUpdate);
         _transform.Child = _variant;
@@ -162,6 +167,8 @@ internal sealed class MartletHost : Border, IScopeHost
         HotReload.Register(this);
         _window = TopLevel.GetTopLevel(this);
         _window?.AddHandler(KeyDownEvent, _keyDown, RoutingStrategies.Bubble);
+        _window?.AddHandler(KeyDownEvent, _backKeyDown, RoutingStrategies.Tunnel);
+        _window?.AddHandler(PointerPressedEvent, _pointerPressed, RoutingStrategies.Tunnel);
         Dispatcher.UIThread.UnhandledException += _dispatcherError;
 
         // The light or dark mode of the system is followed as long as the window is open.
@@ -198,6 +205,8 @@ internal sealed class MartletHost : Border, IScopeHost
         }
 
         _window?.RemoveHandler(KeyDownEvent, _keyDown);
+        _window?.RemoveHandler(KeyDownEvent, _backKeyDown);
+        _window?.RemoveHandler(PointerPressedEvent, _pointerPressed);
         Dispatcher.UIThread.UnhandledException -= _dispatcherError;
         _window = null;
         _platform = null;
@@ -275,19 +284,22 @@ internal sealed class MartletHost : Border, IScopeHost
     }
 
     // Window shortcuts, received after the focused control (a field keeps its editing keys): those of the menu bar, even
-    // with the menus closed, then the zoom. A menu item takes over the zoom gesture that it declares. The system menu
-    // bar, when shown, runs its own items: a key that the window receives as well does nothing more.
+    // with the menus closed, then going back (the back keys that a text field leaves), then the zoom. A menu item takes
+    // over the zoom or back gesture that it declares. The system menu bar, when shown, runs its own items: a key that the
+    // window receives as well does nothing more.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || KeyMap.ToKeyCode(e.Key) is not { } key)
+        if (e.Handled)
         {
             return;
         }
 
+        var code = KeyMap.ToKeyCode(e.Key);
         Primitives.KeyModifiers modifiers = KeyMap.ToModifiers(e.KeyModifiers);
-        if (MenuItemFor(key, modifiers) is not var (item, menuBar))
+        if (code is not { } key || MenuItemFor(key, modifiers) is not var (item, menuBar))
         {
-            e.Handled = _zoom.Shortcut(key, modifiers, Run);
+            e.Handled = (BackNavigation.IsBackKey(e, _platform?.HotkeyConfiguration) && GoBack())
+                || (code is { } zoomKey && _zoom.Shortcut(zoomKey, modifiers, Run));
             return;
         }
 
@@ -302,6 +314,44 @@ internal sealed class MartletHost : Border, IScopeHost
         }
 
         e.Handled = true;
+    }
+
+    // The back keys go back on their way to the focused control: otherwise the window would take the arrows first to
+    // move the focus (the XY focus navigation of Avalonia), Alt+← included. A text field receives them first, since it
+    // uses the arrows (Option+← moves the caret by a word on macOS): they go back after it only if it leaves them
+    // (OnKeyDown). A menu item that declares a back key keeps it.
+    private void OnBackKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled
+            || _window?.FocusManager?.GetFocusedElement() is TextBox
+            || !BackNavigation.IsBackKey(e, _platform?.HotkeyConfiguration)
+            || (KeyMap.ToKeyCode(e.Key) is { } key && MenuItemFor(key, KeyMap.ToModifiers(e.KeyModifiers)) is not null))
+        {
+            return;
+        }
+
+        e.Handled = GoBack();
+    }
+
+    // The back button of the mouse goes back before a control under the pointer takes the press.
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (BackNavigation.IsBackButton(e) && GoBack())
+        {
+            e.Handled = true;
+        }
+    }
+
+    // Goes back in the innermost visible stack that can, as the action of a control.
+    private bool GoBack()
+    {
+        if (BackNavigation.Target(this, _window?.FocusManager?.GetFocusedElement()) is not { Back: { } back })
+        {
+            return false;
+        }
+
+        Run(back);
+        return true;
     }
 
     // The item of the menu bar whose shortcut is the key, with the bar that shows it.

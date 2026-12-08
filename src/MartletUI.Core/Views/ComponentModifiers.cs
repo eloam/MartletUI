@@ -222,6 +222,19 @@ public static class ComponentModifiers
     public static View Zoom(this Component component, double zoom) => AsView(component).Zoom(zoom);
 
     /// <summary>
+    /// Names a screen of a navigation stack whose root is the component: the bar of the stack shows the title while the
+    /// screen is on top.
+    /// </summary>
+    /// <remarks>
+    /// A component created by a destination names its screen in the view that its <c>Body</c> returns.
+    /// </remarks>
+    /// <param name="component">The component at the root of a screen.</param>
+    /// <param name="title">The title of the screen.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static View NavigationTitle(this Component component, string title) => AsView(component).NavigationTitle(title);
+
+    /// <summary>
     /// Makes the component clickable, with the hover and pressed overlays of the theme.
     /// </summary>
     /// <param name="component">The component to modify.</param>

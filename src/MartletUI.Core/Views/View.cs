@@ -120,6 +120,12 @@ public abstract record View
     internal ZoomSetting? ZoomSetting { get; init; }
 
     /// <summary>
+    /// Gets the title of the screen of a navigation stack whose root is this view (<c>.NavigationTitle("Details")</c>), or
+    /// <see langword="null"/>.
+    /// </summary>
+    internal string? ScreenTitle { get; init; }
+
+    /// <summary>
     /// Gets the action run when the view is clicked, or <see langword="null"/> if the view is not clickable.
     /// </summary>
     public Action? TapAction { get; init; }

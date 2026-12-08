@@ -121,10 +121,22 @@ internal sealed class MartletTestHost : IDisposable
     public static RawInputModifiers Command =>
         Primitives.KeyGesture.CommandModifier == Primitives.KeyModifiers.Meta ? RawInputModifiers.Meta : RawInputModifiers.Control;
 
-    public void Press(Key key, PhysicalKey physicalKey, RawInputModifiers modifiers = RawInputModifiers.None)
+    public void Press(Key key, PhysicalKey physicalKey, RawInputModifiers modifiers = RawInputModifiers.None, string? keySymbol = null)
     {
-        Window.KeyPress(key, modifiers, physicalKey, null);
-        Window.KeyRelease(key, modifiers, physicalKey, null);
+        Window.KeyPress(key, modifiers, physicalKey, keySymbol);
+        Window.KeyRelease(key, modifiers, physicalKey, keySymbol);
+        Settle();
+    }
+
+    /// <summary>
+    /// Presses Alt, does the presses of <paramref name="whileHeld"/> with Alt held, then releases Alt: Avalonia opens
+    /// the menu bar when Alt is pressed and released alone.
+    /// </summary>
+    public void HoldingAlt(Action whileHeld)
+    {
+        Window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+        whileHeld();
+        Window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
         Settle();
     }
 

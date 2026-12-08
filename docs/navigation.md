@@ -83,8 +83,64 @@ shows it as it was: scroll position, caret, selection.
 A stack can show another stack in one of its screens: the inner stack shows its screens while the screen that holds it
 is on top.
 
+## Title and bar
+
+`.NavigationTitle("Details")` names a screen. The stack draws a bar above the screen on top when that screen has a title
+or when the stack can go back: a back button labeled with the title of the screen below, then the title.
+
+```csharp
+NavigationStack(Path,
+    List(store.Todos, todo => Button(todo.Title, () => Path.Add(todo))).NavigationTitle("Tasks"),
+    todo => VStack(TextField(todo.Bind.Title), Checkbox(todo.Bind.Done, "Done")).NavigationTitle(todo.Title))
+```
+
+- **The title is read from the root view of the screen**: the view that the destination returns, the root of the stack,
+  or the view that the `Body` of a screen component returns; `.NavigationTitle` on a view nested deeper does nothing.
+  On a component at the root of the stack, the modifier works too: `NavigationStack(Path, _home.NavigationTitle("Home"),
+  …)`.
+- **It follows the state it reads**: renaming the task above renames the screen, and the back button of the screen above
+  it, while the user types.
+- **The back button** shows the title of the screen below, or "Back" when that screen has none. A root without a title
+  shows no bar at all.
+- **The window keeps its own title.**
+
+The look comes from the theme (`Theme.NavigationBar`): background, separator, height, padding, the text style of the
+title, the style and label of the back button. A template draws a bar of its own from what it receives
+(`NavigationBarState`: the title, the label of the back button, whether the stack can go back, and the action that goes
+back):
+
+```csharp
+var theme = Theme.Light.WithNavigationBar(bar => bar with
+{
+    Template = state => HStack(
+            state.CanGoBack ? Button("←", state.Back).Style(ButtonStyle.Ghost) : null,
+            Text(state.Title ?? "").Font(TextStyle.Title))
+        .Padding(12, 8),
+});
+```
+
+## Going back
+
+Going back removes the last item of the path, as an action: the views that show the path follow, and the screen below
+comes back as it was left.
+
+| Input | Goes back |
+|---|---|
+| The back button of the bar | Yes |
+| Alt+← (every desktop), the back button of a mouse | Yes |
+| Cmd+[ on macOS, as in Finder, Safari and Xcode | Yes |
+| Escape | No: it belongs to the field, the open menu or the sheet |
+
+- **The innermost visible stack goes back**: a stack shown in the screen on top before the stack that shows it, and a
+  stack in a covered screen never. Of two stacks side by side, the one that holds the focus goes back.
+- **A key that a text field uses stays with the field**: Alt+← moves the caret there (by a word with Option+← on
+  macOS), so it does not go back as well. Cmd+[ and the back button of the mouse go back from a field too.
+- **A menu item that declares a back key keeps it** (`.Shortcut("Alt+Left")`).
+- **At the root, nothing happens**, and the key goes on to the other shortcuts of the window.
+
+The application can go back by itself too, as any change of the path: `Path.RemoveAt(Path.Count - 1)`.
+
 ## Not yet
 
-The bar with the title and the back button (`.NavigationTitle`), going back with Alt+← and the back button of a mouse,
-and modal sheets (`.Sheet`) come next ([specification](../spec/navigation.md)). Until then, a button removes the last
-item of the path.
+Modal sheets (`.Sheet`) come next ([specification](../spec/navigation.md)). A swipe to go back comes with the animations
+of 0.4.
