@@ -50,7 +50,7 @@ internal sealed class TextFieldAdapter : ViewAdapter<TextFieldView, MartletTextB
             }
 
             string text = field.Text ?? string.Empty;
-            reconciler.Run(() => ((TextFieldView)node.View).OnChange?.Invoke(text));
+            reconciler.Run(() => ((TextFieldView)node.View).OnChange?.Invoke(text), node);
             Reconciler.Apply(node, () =>
             {
                 string shown = ((TextFieldView)node.View).Value;
@@ -72,7 +72,7 @@ internal sealed class TextFieldAdapter : ViewAdapter<TextFieldView, MartletTextB
                 }
 
                 e.Handled = true;
-                reconciler.Run(submit);
+                reconciler.Run(submit, node);
             },
             RoutingStrategies.Tunnel);
     }

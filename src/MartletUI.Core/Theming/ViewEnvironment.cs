@@ -8,11 +8,18 @@ namespace MartletUI.Theming;
 
 /// <summary>
 /// Represents the environment inherited by a branch of views, like the environment of SwiftUI: the catalog, the current
-/// family and mode, the resulting theme, and the font and text color.
+/// family and mode, the resulting theme, the font and text color, and the nearest navigation stack.
 /// </summary>
 /// <remarks>
+/// <para>
 /// <see cref="Enter"/> applies the themes declared by a view; <see cref="FontFor"/> and <see cref="ForegroundFor"/>
 /// apply its text styles.
+/// </para>
+/// <para>
+/// A navigation stack gives its handle to its screens and its bar: an action of a control below it acts on it
+/// (<c>Navigation.Back()</c>). The handle of a stack stays the same across updates, so that a scope below it keeps its
+/// content when nothing else changed.
+/// </para>
 /// </remarks>
 /// <param name="Themes">The catalog of the application.</param>
 /// <param name="Family">The current family.</param>
@@ -20,13 +27,15 @@ namespace MartletUI.Theming;
 /// <param name="Theme">The resulting theme.</param>
 /// <param name="Font">The inherited font.</param>
 /// <param name="Foreground">The inherited text color.</param>
+/// <param name="Navigation">The nearest navigation stack, or <see langword="null"/> outside any stack.</param>
 internal readonly record struct ViewEnvironment(
     Themes Themes,
     ThemeFamily Family,
     ColorScheme Scheme,
     Theme Theme,
     Font Font,
-    Color Foreground)
+    Color Foreground,
+    NavigationHandle? Navigation = null)
 {
     /// <summary>
     /// Returns the environment at the root of a window: the first family of the catalog, in the system mode.

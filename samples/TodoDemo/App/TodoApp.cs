@@ -10,7 +10,8 @@ namespace TodoDemo.App;
 /// <remarks>
 /// The root receives the shared state (the settings, the tasks) from the services of the application, creates the
 /// components once, and gives each component what it needs. Each component keeps its own state as long as the root
-/// displays it. The path of the stack is the state of the root, which the task list writes to open a task.
+/// displays it. The navigation stack keeps its path: a row of the task list opens its task with a link, and the screen
+/// of the task goes back by itself.
 /// </remarks>
 public sealed partial class TodoApp : Component
 {
@@ -34,13 +35,8 @@ public sealed partial class TodoApp : Component
         _menu = new AppMenu(settings, tasks, Bind.ShowCounter, Bind.ShowAbout);
         _header = new Header(settings);
         _about = new AboutCard(Bind.ShowAbout);
-        _todos = new TodoList(tasks, Path);
+        _todos = new TodoList(tasks);
     }
-
-    /// <summary>
-    /// Gets the tasks opened above the cards, the last one on top.
-    /// </summary>
-    public StateList<Todo> Path { get; } = [];
 
     /// <inheritdoc/>
     public override View Body =>
@@ -48,7 +44,6 @@ public sealed partial class TodoApp : Component
                 _menu,
                 // A task opens above the cards, which come back as they were left; Alt+← or the bar goes back.
                 NavigationStack(
-                    Path,
                     // The cards scroll below the menu bar when the window is too short; their padding scrolls with them.
                     ScrollView(
                         VStack(() =>
@@ -62,8 +57,9 @@ public sealed partial class TodoApp : Component
                                 Show(_todos);
                             })
                             .Spacing(16)
-                            .Padding(24)),
-                    todo => new TaskScreen(todo, _tasks, Path)))
+                            .Padding(24)))
+                    // A task opens in a screen of its own, created once per task pushed.
+                    .Destination<Todo>(todo => new TaskScreen(todo, _tasks)))
             .Spacing(0)
             .Background(ColorRole.Page)
             // The whole screen in the chosen family…

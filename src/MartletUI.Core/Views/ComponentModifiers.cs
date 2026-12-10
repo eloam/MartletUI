@@ -235,6 +235,16 @@ public static class ComponentModifiers
     public static View NavigationTitle(this Component component, string title) => AsView(component).NavigationTitle(title);
 
     /// <summary>
+    /// Makes the component push a value on the nearest navigation stack when it is clicked, as a <c>NavigationLink</c>
+    /// does.
+    /// </summary>
+    /// <param name="component">The component to modify.</param>
+    /// <param name="value">The value pushed, such as the item that the screen shows.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public static View NavigationLink(this Component component, object value) => AsView(component).NavigationLink(value);
+
+    /// <summary>
     /// Makes the component clickable, with the hover and pressed overlays of the theme.
     /// </summary>
     /// <param name="component">The component to modify.</param>

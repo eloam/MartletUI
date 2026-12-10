@@ -56,11 +56,26 @@ internal static class BackNavigation
     /// <param name="root">The visual that holds the stacks: the content of the window.</param>
     /// <param name="focused">The element that has the focus, or <see langword="null"/>.</param>
     /// <returns>The stack, or <see langword="null"/> if no visible stack can go back.</returns>
-    public static MartletNavigationStack? Target(Visual root, IInputElement? focused)
+    public static MartletNavigationStack? Target(Visual root, IInputElement? focused) =>
+        Innermost(root, focused, stack => stack.Back is not null);
+
+    /// <summary>
+    /// Finds the stack of an action declared outside any stack (a menu item, a shortcut of the window): the innermost
+    /// visible stack, whether it can go back or not, the one that holds the focus of two side by side.
+    /// </summary>
+    /// <param name="root">The visual that holds the stacks: the content of the window.</param>
+    /// <param name="focused">The element that has the focus, or <see langword="null"/>.</param>
+    /// <returns>The stack, or <see langword="null"/> if no stack is visible.</returns>
+    public static MartletNavigationStack? Nearest(Visual root, IInputElement? focused) =>
+        Innermost(root, focused, stack => stack.Handle is not null);
+
+    // The innermost of the visible stacks that qualify: a stack that shows another one qualifying gives way to it. Of
+    // several, the one that holds the focus, else the first.
+    private static MartletNavigationStack? Innermost(Visual root, IInputElement? focused, Func<MartletNavigationStack, bool> qualifies)
     {
         List<MartletNavigationStack> candidates =
         [
-            .. root.GetVisualDescendants().OfType<MartletNavigationStack>().Where(s => s.Back is not null && s.IsEffectivelyVisible),
+            .. root.GetVisualDescendants().OfType<MartletNavigationStack>().Where(s => qualifies(s) && s.IsEffectivelyVisible),
         ];
         List<MartletNavigationStack> innermost =
             [.. candidates.Where(stack => !candidates.Any(other => stack.IsVisualAncestorOf(other)))];

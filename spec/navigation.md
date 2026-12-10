@@ -3,7 +3,8 @@
 - **Status**: Accepted
 - **Date**: 2026-12-07 (proposed and accepted the same day)
 - **Spike**: done (see [Spike results](#spike-results))
-- **Implementation**: steps 1 and 2 of 3 done (see [Implementation results](#implementation-results))
+- **Implementation**: steps 1 to 3 of 4 done (see [Implementation results](#implementation-results))
+- **Addendum**: [simple navigation](#addendum-simple-navigation), proposed and accepted on 2026-12-08
 
 ## Summary
 
@@ -96,8 +97,10 @@ Path.Clear(); Path.AddRange([project, todo]);  // a deep link: one update, two s
   writes it when the user goes back.
 - **The path is read in a scope of its own**, as the binding of `.ScrollPosition`: pushing a screen does not re-evaluate
   the `Body` that declares the stack.
-- **One destination function** draws every entry. Several kinds of screens are a closed hierarchy and a `switch`, which
-  the compiler checks for exhaustiveness (CS8509, an error with warnings as errors):
+- **One destination function** draws every entry. Several kinds of screens are a hierarchy of records and a `switch`.
+  C# does not know that the hierarchy is closed: the `switch` needs a discard arm (CS8509 otherwise, an error with
+  warnings as errors), and a kind of screen that it forgets fails at run time. The
+  [addendum](#addendum-simple-navigation) proposes a destination per type instead.
 
   ```csharp
   public abstract record Route
@@ -110,6 +113,7 @@ Path.Clear(); Path.AddRange([project, todo]);  // a deep link: one update, two s
   {
       Route.Detail(var todo) => TodoDetail(todo),
       Route.Settings => SettingsScreen(),
+      _ => throw new UnreachableException(),
   })
   ```
 
@@ -122,7 +126,8 @@ Path.Clear(); Path.AddRange([project, todo]);  // a deep link: one update, two s
   the state says where the user is.
 - **No `NavigationLink` yet**: SwiftUI's link finds its path in the environment, which Martlet does not have before 0.4.
   A button adds to the path (`Button(todo.Title, () => Path.Add(todo))`); a component deep in the tree receives the path,
-  as `TodoList` receives the `TaskStore` today.
+  as `TodoList` receives the `TaskStore` today. The [addendum](#addendum-simple-navigation) proposes a link now, through
+  the internal environment that carries the theme.
 
 ### The state of a pushed screen
 
@@ -272,8 +277,11 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
    window (`LifetimeTests`).
 2. **Bar, title and back** (done): `.NavigationTitle`, `NavigationBarTheme` and its template, the back button,
    `BackRequested`, Cmd+[ on macOS, the innermost visible stack. The sample app opens a task in a screen of its own.
-3. **Sheets**: both bindings, both contents, the host's layer, modality, Escape, the focus, `SheetTheme`. The sample app's
-   settings (theme, mode, zoom) move to a sheet opened from the View menu.
+3. **Simple navigation** ([addendum](#addendum-simple-navigation), done): a stack that keeps its path,
+   destinations by type, `NavigationLink`, `Navigation.Back()`. The sample app drops its `Path`: a link on each row,
+   `Navigation.Back()` in Delete; its tests check the screen shown instead of the path.
+4. **Sheets**: both bindings, both contents, the host's layer, modality, Escape, the focus, `SheetTheme`. The sample
+   app's settings (theme, mode, zoom) move to a sheet opened from the View menu.
 
 ## Strengths
 
@@ -291,9 +299,10 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 - **Memory grows with the depth of the stack**: every screen of the path keeps its controls until it is popped.
 - **Two overloads that differ by the return type**: a `switch` that mixes components and views falls on the `View`
   overload, which MVU016 then reports.
-- **The path is passed down by hand** until the environment of 0.4 (`NavigationLink`, a `Dismiss` action).
+- **The path is passed down by hand** until the environment of 0.4 (`NavigationLink`, a `Dismiss` action). The
+  [addendum](#addendum-simple-navigation) removes this weakness.
 - **One destination function per stack**: a module cannot register its own screens (SwiftUI's
-  `.navigationDestination(for:)` declared anywhere).
+  `.navigationDestination(for:)` declared anywhere). The addendum declares one destination per type on the stack.
 - **No transitions and no swipe** before the animations of 0.4: a screen replaces the other at once.
 - **The title is read from the root view of a screen only.**
 
@@ -320,7 +329,7 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 | Destinations declared by name (Compose Navigation 2) | `Route("detail/{id}", id => …)` and `navController.Navigate("detail/3")` | Strings to parse, a controller to call, a back stack that the application does not own; Compose itself moved away from it with Navigation 3 |
 | A path of components | `StateList<Component> Path`, `Path.Add(new TodoDetail(todo))` | Views in the state: no equality, no saving, no deep link from data, and the screens are built in the actions instead of declared with the stack |
 | A `[State]` collection | `[State] ImmutableList<Todo> Path` with `Bind.Path` | `Path = Path.Add(todo)` at each push; a changing collection is a `StateList` in Martlet |
-| SwiftUI's destinations by type | `.NavigationDestination<Todo>(todo => …)` anywhere in the stack | A search through the tree for each entry, and no exhaustiveness; possible later, on top of the single function |
+| SwiftUI's destinations by type | `.NavigationDestination<Todo>(todo => …)` anywhere in the stack | A search through the tree for each entry; the [addendum](#addendum-simple-navigation) declares them on the stack instead |
 | Release covered screens (Compose) | The list is rebuilt when the user comes back | Scroll, caret and focus are lost, or saved and restored one by one (`rememberSaveable`) |
 | Avalonia's `NavigationPage` | Our stack drives `PushAsync` and `PopAsync` | Calls dropped during transitions, a Fluent template of 12 parts, a second lifecycle (see [What Avalonia provides](#what-avalonia-provides)) |
 | A sheet in a window of its own | `Window.ShowDialog(owner)` | Not available on mobile or in the browser; a second window to theme and to place; the in-window sheet works everywhere |
@@ -329,7 +338,8 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 ## Unresolved questions
 
 - `NavigationLink(label, value)` and a `Dismiss` action for a view deep in the tree: with the environment of 0.4?
-  Recommended: yes, not before.
+  Recommended at first: yes, not before. The [addendum](#addendum-simple-navigation) proposes them now, through the
+  internal environment.
 - Buttons in the bar (SwiftUI's `.toolbar`), and the title of the window from the screen on top?
 - Keeping the user from leaving a screen (unsaved changes): hide the back button (`.NavigationBackButtonHidden()`, as
   SwiftUI), or ask first? Recommended: later.
@@ -342,6 +352,225 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 - `NavigationSplitView` (a sidebar and a detail) and `TabView`: their own specifications.
 - Should the screen created once per entry become the components created in the view of the roadmap (`CounterCard();`
   without a field)? The mechanism is the same: a scope built once, without tracking.
+
+## Addendum: simple navigation
+
+- **Status**: Accepted (2026-12-08, proposed and accepted the same day)
+- **Spike**: done on 2026-12-08 (see [Spike results of the addendum](#spike-results-of-the-addendum))
+
+Steps 1 and 2, used in the sample app, show three frictions:
+
+- **The path is passed by hand.** The root declares `Path` and gives it to every component that pushes a screen or
+  goes back: `TodoList` for its "›" buttons, `TaskScreen` for Delete. These components receive a state that they do not
+  need otherwise.
+- **Several kinds of screens need a hierarchy and a `switch`.** C# does not know that a hierarchy of records is closed:
+  the `switch` needs a discard arm, and a kind of screen that it forgets fails at run time anyway. The hierarchy only
+  adds a type per screen.
+- **Going back from a screen** needs the path too (`path.Remove(todo)`).
+
+SwiftUI answers all three with its environment: a stack without a path, `NavigationLink(value:)`,
+`.navigationDestination(for:)` per type, and `dismiss`. Martlet has no public environment before 0.4, but it has an
+internal one, `ViewEnvironment`: it carries the theme down every branch and is kept on each node and each scope, so a
+scope computed again alone finds it. The addendum adds the nearest stack to it, without waiting for 0.4.
+
+### API of the addendum
+
+```csharp
+public static class Ui
+{
+    // The stack keeps its path: nothing to declare.
+    public static NavigationStackView NavigationStack(View root);
+
+    // The application keeps the path; its items are drawn by the destinations of their type.
+    public static NavigationStackView NavigationStack<T>(StateList<T> path, View root);
+
+    // A button that pushes a value on the nearest stack.
+    public static ButtonView NavigationLink(string label, object value);
+}
+
+public static class Modifiers   // and ComponentModifiers for .NavigationLink
+{
+    // The screen of the entries of type T: a view computed again with its entry, or a component created once per entry.
+    public static NavigationStackView Destination<T>(
+        this NavigationStackView stack, Func<T, View> destination, Func<T, object>? key = null);
+    public static NavigationStackView Destination<T>(
+        this NavigationStackView stack, Func<T, Component> screen, Func<T, object>? key = null);
+
+    // Any view pushes a value when it is tapped, as .OnTap runs an action.
+    public static T NavigationLink<T>(this T view, object value) where T : View;
+}
+
+public static class Navigation
+{
+    // The stack of the screen whose action is running, kept across an await.
+    public static NavigationHandle Current { get; }
+
+    public static void Push(object value);   // Current.Push(value)
+    public static void Back();               // Current.Back()
+    public static void BackToRoot();         // Current.BackToRoot()
+}
+```
+
+The sample app after the addendum:
+
+```csharp
+// TodoApp: no Path.
+NavigationStack(ScrollView(Cards()))
+    .Destination<Todo>(todo => new TaskScreen(todo, _tasks))
+
+// TodoList: the "›" of a row.
+NavigationLink("›", todo).Style(ButtonStyle.Ghost)
+
+// TaskScreen: Delete goes back, then removes the task.
+Button("Delete", () => { Navigation.Back(); store.Remove(todo); }).Style(ButtonStyle.Danger)
+```
+
+Several kinds of screens need no hierarchy, one destination per type:
+
+```csharp
+NavigationStack(Home())
+    .Destination<Todo>(todo => new TaskScreen(todo, store))
+    .Destination<Project>(project => new ProjectScreen(project, store))
+    .Destination<SettingsPage>(_ => new SettingsScreen(settings))
+```
+
+### Rules of the addendum
+
+- **Which stack**: the nearest stack above the link, or above the control whose action runs, found in the environment
+  of its node. An action with no stack above it (the menu bar, a shortcut of the window) acts on the stack that the back
+  keys use: the innermost visible stack, or the one that holds the focus of two side by side. Without any stack,
+  `Navigation.Current` throws `InvalidOperationException`, reported as the error of the action.
+- **Which destination**: the destination of the type of the entry, else of its nearest base type
+  (`.Destination<Route>` draws every `Route`). An entry without a destination shows an error in place of its screen and
+  reports it, as a view that throws does.
+- **The path of a stack that keeps it** is a `StateList<object>` created with the node of the stack and released with
+  it: kept across updates and hot reload, new for a stack that a condition removes and shows again. The application
+  cannot read it. An application that needs to (a deep link, a test, saving where the user is) gives its own path,
+  which `NavigationLink` and `Navigation` then write.
+- **Identity**: unchanged, by the key of the destination, the `Id` of an `IIdentifiable` item, otherwise the item.
+- **Across an `await`**: an async action keeps its `Navigation.Current`, as it keeps its cancellation token, so
+  `await store.SaveAsync(); Navigation.Back();` works. The handle does not hold a closed window.
+- **The forms of steps 1 and 2 stay**: `NavigationStack(path, root, destination)` is
+  `NavigationStack(path, root).Destination(destination)` in one call. Nothing is removed, and no code has to change.
+
+### What the addendum changes in the accepted design
+
+- **"One destination function draws every entry"** becomes one destination per type, declared on the stack. Not
+  anywhere in the stack as in SwiftUI: there is one place to look, and no search through the tree.
+- **"No `NavigationLink` yet"** becomes `NavigationLink` and `Navigation` now, through the internal environment. The
+  public environment of 0.4 will expose the same mechanism to applications.
+- **"No navigator"** still holds: `Navigation` does not hide a stack in the framework, it writes the path of the stack.
+  When the application gives its path, where the user is stays readable, testable and saved. A stack that keeps its
+  path trades this for simplicity, by the choice of the application.
+
+### Risks of the addendum
+
+Raised by a spike outside the repository, before the code (see [its results](#spike-results-of-the-addendum)):
+
+1. **The environment reaches every place**: a link in the `Body` of a component computed again alone, in a row of a
+   `List` (a root of its own), in a template (the bar), and in a screen of a nested stack.
+2. **Every action knows its node**: the places that call `Reconciler.Run` (buttons, taps, check boxes, the submit of a
+   field, menu items, shortcuts), and the fallback of those that have no node.
+3. **The context across an `await`** without holding a closed window: today the context of an action is taken before
+   the first `await` only.
+4. **The path kept by the node**: kept across updates and hot reload, released with the node, with covered screens and
+   their lifecycles unchanged.
+5. **Destinations by type**: the lookup by base type, cached per type, and MVU016 for a `Destination<T>` returning a
+   view that creates a component.
+
+### Alternatives of the addendum
+
+| Alternative | Why not |
+|---|---|
+| Wait for the public environment of 0.4 | Until then, every application with screens passes its path by hand, as the sample does |
+| A navigator given to the destinations, `(todo, nav) => …` | Still passed by hand to the components below the screen |
+| A path of components, `Path.Add(new TaskScreen(todo))` | Rejected by the accepted design: no equality, no saving, screens built in actions |
+| SwiftUI's destinations anywhere in the stack | A search through the tree for each entry, and destinations that come and go with conditions |
+| A hierarchy of records and a `switch` (today) | A type per screen and a discard arm, and the compiler does not check that every kind is drawn |
+
+### Questions of the addendum
+
+Resolved on 2026-12-08, with step 3, as proposed:
+
+- **`Navigation.Back()`**, not `Dismiss()`: a sheet closes by its binding, so "back" says what it does.
+- **The forms of steps 1 and 2 stay**, documented second, for an application that owns its path.
+- **A link that pushes on an outer stack**, from a screen of a nested stack: later, as in SwiftUI.
+- **Delivered before the sheets**, as step 3.
+- **Two destinations of the same type**: the later one replaces the earlier one, as a later modifier does.
+- **An action that resumes after its window closed** is stopped by `Navigation` as by its token: `Navigation.Current`
+  throws `OperationCanceledException` with the token of the action, which an async action takes as its cancellation,
+  without an error. The spike reported an `InvalidOperationException` for a menu item, and nothing for a button.
+
+### Spike results of the addendum
+
+Done on 2026-12-08 on a copy of the repository, with the same versions as the [first spike](#spike-results):
+`NavigationHandle` and `Navigation`, the path of a stack kept by its node, both overloads of `.Destination<T>`,
+`NavigationLink` and `.NavigationLink(value)`, the handle of the nearest stack in `ViewEnvironment`, the node given with
+each action, the context of an action in an `AsyncLocal`, and the stack that the host finds for an action without one.
+The forms of steps 1 and 2 became `NavigationStack(path, root).Destination(destination, key)`: the 483 tests of the
+repository pass, unchanged but for two internal tests that build the reconciler. The sample app moved to the addendum
+(no `Path`, `NavigationLink("›", todo)` on each row, `Navigation.Back()` in Delete): it builds without a warning, and
+its tests pass, checking the screen shown instead of the path. 25 headless tests (two measure, one looks for what keeps
+a path) and one generator test probe the risks.
+
+| Risk | Check | Result |
+|---|---|---|
+| 1 | A link in a component computed again alone (its state changed, the root not computed) | Pushes on its stack |
+| 1 | A link in a row of a `List` | Pushes on its stack: a row takes the environment of its list |
+| 1 | The bar and every node of the screens | Have the handle of their stack; the node of the stack keeps the environment above it |
+| 1 | Links of two nested stacks | Each pushes on the nearest stack, which alone has the destination of its value |
+| 2 | A tap (`.NavigationLink(value)`), a check box, the submit of a field, the task of a screen | Each finds its stack through its node |
+| 2 | A shortcut of the menu bar, above one stack | `Navigation.BackToRoot()` acts on the innermost visible stack |
+| 2 | The same, two stacks side by side | Acts on the stack that holds the focus |
+| 2 | An action without any stack | `InvalidOperationException`, reported as the error of the action |
+| 3 | `await Task.Yield(); await Task.Delay(20); Navigation.Back();` | Goes back |
+| 3 | The `.Task` of a screen goes back after an await; the task of an outer screen pushes while an inner stack is visible | Both act on their own stack |
+| 3 | The window closed while an action awaits (a button, a menu shortcut) | Window and host collected. When it resumes, the button goes back on a path that nothing shows, without error; the menu action finds no stack (`InvalidOperationException`, reported), its token cancelled |
+| 3 | What an action posts itself (`Dispatcher.UIThread.Post`) | Keeps the context, as an await does |
+| 3 | The update posted by a state change after an await | Ran in the context of the action, until the host posted it with `ExecutionContext.SuppressFlow()`: a `Body` then runs outside any action |
+| 4 | A draft typed in a screen (a component), then an update of the parent, then a hot reload | Same screen, same draft; the component created once |
+| 4 | A stack removed by a condition, then shown again | Its path is collected while the window stays open; the stack starts from its root |
+| 4 | The root screen covered, then uncovered | `appear, disappear, appear` |
+| 5 | Destinations of `Route`, of `ProjectRouteBase` (abstract, below `Route`) and of `IPage` | The exact type, else the nearest base type (`DeepRoute` → `ProjectRouteBase`), else the interface |
+| 5 | An `int` pushed without a destination | The error in place of the screen ("add '.Destination<Int32>(…)'"), reported once; the back button works |
+| 5 | `NavigationLink("Open", 42)` on a `StateList<TodoRoute>` | `ArgumentException`, reported; the path unchanged |
+| 5 | MVU016 | Reported for `.Destination<int>(id => VStack(new Editor(id)))`, not for `id => new Editor(id)`, with the analyzer unchanged |
+| 5 | Cost (Release, headless) | A lookup: 166–203 ns for a type five levels deep among 10 destinations, 264–291 ns for an interface. With 20 screens, a push or an update of the parent looks up 20 types (6 µs at most): no cache needed |
+| — | Cost of the mechanism (20 screens of 100 rows with a text and a button) | An update of the parent: 30–43 ms before, 26–42 ms with the spike; a push then a pop: 71–103 ms before, 72–79 ms with the spike. The same within the noise |
+
+Mutations, each caught by the tests:
+
+| Mutation | Tests that fail |
+|---|---|
+| The screens without the handle of their stack | 3: the bar, nested links, the closed window |
+| A button run without its node | 2: nested links, the closed window |
+| The bar built in the environment of the stack's node | 1 |
+| The context of an action thread-static, as before | 4: every await |
+| The update posted with the context of the action | 1 |
+| The host held strongly by the search for a stack | 2, one of them in `LifetimeTests` |
+| A new path at each update of a stack that keeps it | 18, three of them in `TodoDemoTests` |
+| The destination of the exact type only | 1 |
+| The task of a screen run without its node | 1, a probe added when this mutation first survived |
+| The entries of the stack rebuilt at each visit | 3 existing tests (`NavigationStackTests`, `TodoDemoTests`) |
+
+Lessons from the spike:
+
+- A link reads nothing when it is built: `NavigationLink(label, value)` is
+  `Button(label, () => Navigation.Push(value))`. It finds its stack when it runs, through the node of its control.
+  The environment already reaches rows and templates; only the bar had to be built in the environment of the screens.
+- The search for a stack hides a missing environment: with one stack on screen, every test passes without the handle.
+  The tests of step 3 need nested stacks, and two side by side, to see where an action goes.
+- The context must flow with the execution context (`AsyncLocal`), and the host must post its updates without it
+  (`ExecutionContext.SuppressFlow()`); otherwise an update after an await runs inside the action.
+- The search for a stack runs when the action asks for it, and holds the host by a weak reference: held strongly, it
+  keeps a closed window.
+- The entries of a stack are built once per view of the stack and per path, and kept on the node: rebuilt at each
+  visit, they compute the screens again for an update beside the stack.
+- In a Debug build, a test that clicks a control in its own body keeps that control alive until it returns, and with it
+  the node and the path: the probes of memory click in a method of their own.
+- Not a risk of the addendum, but measured by it: an update of the view that declares the stack computes every screen
+  drawn by a view again (1,921 scopes for 20 screens of 100 rows), before as with the spike, since the screens are rows
+  of `ForEach`. A covered screen drawn by a view could wait until it is uncovered: to decide later.
 
 ## Spike results
 
@@ -464,3 +693,51 @@ the unchanged code passes before and after them. The 483 tests of the repository
 
 Not checked in a real window: Option+← in a field on macOS, and Alt+← below the drawn menu bar on Windows and Linux,
 with the release of Alt after it.
+
+### Step 3: simple navigation (2026-12-08)
+
+As in the addendum, with the answers above and these choices of implementation:
+
+- **A stack keeps its path on its node** (`NavigationStackState`): a `StateList<object>` when the application passes
+  none, the stack's `NavigationHandle`, its back action and the scope that reads the path. The handle is the same for
+  the life of the node; it points to the application's path when one is passed. A stack that leaves the tree forgets
+  its path, and starts again at its root when it is shown again. The scope of the entries is built again only for a
+  new view of the stack or another path, as in step 1.
+- **An action finds its stack through its control.** Each stack puts its handle in the environment of its screens and of
+  its bar, and a control that runs an action (a button, a tap, a check box, a text field as it changes and on submit, a
+  menu item, `OnAppear`, `.Task`, `OnDisappear`) passes its node to `Reconciler.Run`, which gives the host the handle
+  of the node's environment. The bar is built in the environment of the screens, so a template of the theme that uses
+  `Navigation` acts on its own stack.
+- **An action with no stack above it** (a menu item or a shortcut declared outside the stack) finds the innermost
+  visible stack when it asks for it, whether or not that stack can go back; of two side by side, the one that holds
+  the focus. The search holds the host by a weak reference: a waiting action keeps its context, and the context would
+  otherwise keep a closed window.
+- **The context of an action is an `AsyncLocal`** (`RunningAction`), so that `Navigation` works after an `await`. The
+  dispatcher of Avalonia carries the execution context into what it posts, so the host posts its updates under
+  `ExecutionContext.SuppressFlow()`: otherwise an update requested after an `await` computes the views inside the
+  action, where `Navigation` in a `Body` acts instead of failing.
+- **The destinations** are a list on the view of the stack. An entry is drawn by the destination of its type, else of
+  its nearest base class, else of the first interface it implements, in the order of declaration. An entry that no
+  destination draws makes its row fail, which shows the error in place of its screen. A typed path (`StateList<T>`)
+  rejects a value of another type with an `ArgumentException`.
+- **The forms of steps 1 and 2** (`NavigationStack(path, root, destination)`) are `NavigationStack(path, root)` with
+  `.Destination(destination)`. MVU016 reports a `.Destination` that wraps a component in a view, unchanged.
+- **The sample app** keeps no path: each row has `NavigationLink("›", todo)`, and Delete in `TaskScreen` calls
+  `Navigation.Back()`.
+
+Tests: 23 in `SimpleNavigationTests` (a link and the screen going back by itself, a link in a component computed alone
+and in a row of a `List`, nested stacks, a tap, a check box and a field beside an inner stack, the bar of a stack, a
+menu item outside any stack on the innermost stack and on the focused one, no stack, `Navigation` in a `Body`, going
+back after an `await`, the task of a screen going back and pushing, a view computed after an `await`, the path across
+updates and hot reload, a stack shown again, the lookup by type, base type and interface, a later destination, an entry
+without a destination, the application's path, a typed path, `Back` at the root and `BackToRoot`, a null value), 2 in
+`LifetimeTests` (a closed window while an action that navigates waits, from a button and from a menu item, which then
+stops without an error; a stack removed by a condition releases its path), one for MVU016 in `GeneratorTests`, and the
+`TodoDemoTests` moved to the back button. Each of these 18 mutations fails at least one test: the screens without the
+handle, the updates posted with the context, the path not kept by the node, a button, a tap, a check box, a submit or
+the task of a screen without its node, the bar in the environment of the stack's node, a thread-static context, the
+host held strongly, the entries built again at each update, the exact type only, no interface, a destination added
+beside the earlier one, no check of the cancellation, a nearest stack that must be able to go back, an entry without a
+destination skipped. The unchanged code passes after them. The 509 tests of the repository pass on .NET 10 and .NET 11.
+
+Not checked in a real window: a menu item of the system menu bar of macOS acting on the stack that holds the focus.

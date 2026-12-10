@@ -25,8 +25,9 @@ internal static class Decorations
     /// <param name="node">The node of the view.</param>
     /// <param name="view">The view.</param>
     /// <param name="theme">The theme of the view.</param>
-    /// <param name="run">The function that runs the click of the view, then updates the interface.</param>
-    public static void Decorate(Node node, View view, Theme theme, Action<Action?> run)
+    /// <param name="run">The function that runs the click of the view, as an action of its node, then updates the
+    /// interface.</param>
+    public static void Decorate(Node node, View view, Theme theme, Action<Action?, Node> run)
     {
         if (node.Content is Surface)
         {
@@ -42,7 +43,7 @@ internal static class Decorations
         if (needed && node.Decoration is null)
         {
             ControlTree.Detach(node.Content);
-            node.Decoration = new Surface { Child = node.Content, TapAction = () => run(node.View.TapAction) };
+            node.Decoration = new Surface { Child = node.Content, TapAction = () => run(node.View.TapAction, node) };
         }
         else if (!needed && node.Decoration is { } unused)
         {

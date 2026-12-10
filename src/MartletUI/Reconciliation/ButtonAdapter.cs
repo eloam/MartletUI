@@ -33,7 +33,7 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
     /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, MartletButton button)
     {
-        button.Click += (_, _) => reconciler.Run(((ButtonView)node.View).OnClick);
+        button.Click += (_, _) => reconciler.Run(((ButtonView)node.View).OnClick, node);
         button.PropertyChanged += (_, e) =>
         {
             if (e.Property == InputElement.IsPointerOverProperty || e.Property == Button.IsPressedProperty)

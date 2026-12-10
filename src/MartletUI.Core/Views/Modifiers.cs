@@ -326,6 +326,105 @@ public static class Modifiers
     }
 
     /// <summary>
+    /// Declares how a navigation stack draws the screen of its entries of type <typeparamref name="T"/>: a view computed
+    /// again with its entry.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An entry is drawn by the destination of its type, else of its nearest base class, else of an interface that it
+    /// implements: <c>.Destination&lt;Route&gt;(…)</c> draws every <c>Route</c>. A stack has one destination per type; a
+    /// later one replaces it. An entry that no destination draws shows an error in place of its screen, as a view that
+    /// throws does.
+    /// </para>
+    /// <para>
+    /// The screen is drawn as a <c>ForEach</c> row: computed again when the state it reads changes, its state belongs to
+    /// the entry (<c>todo.Bind.Title</c>). A screen with state of its own is a component, which C# sends to the other
+    /// overload.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// NavigationStack(Home())
+    ///     .Destination&lt;Todo&gt;(todo =&gt; TextField(todo.Bind.Title).NavigationTitle(todo.Title))
+    ///     .Destination&lt;Project&gt;(project =&gt; new ProjectScreen(project))
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the entries that the destination draws.</typeparam>
+    /// <param name="stack">The navigation stack.</param>
+    /// <param name="destination">The function that draws the screen of an entry.</param>
+    /// <param name="key">The function that identifies an entry (see <see cref="Ui.ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>);
+    /// a screen keeps its place, its controls and its state as long as its entry is in the path.</param>
+    /// <returns>A copy of the stack with the destination.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
+    public static NavigationStackView Destination<T>(
+        this NavigationStackView stack, Func<T, View> destination, Func<T, object>? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(stack);
+        ArgumentNullException.ThrowIfNull(destination);
+        return stack with { Destinations = NavigationDestination.Of(destination, key).AddTo(stack.Destinations) };
+    }
+
+    /// <summary>
+    /// Declares how a navigation stack creates the screen of its entries of type <typeparamref name="T"/>: a component,
+    /// created once per entry.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The component is created when its entry is pushed, without recording the state that the function reads, and keeps
+    /// its state until the entry leaves the path: a covered screen keeps its state, a screen that leaves the path is
+    /// released, and a value pushed again gets a new screen. C# picks this overload for a function that returns a
+    /// component type.
+    /// </para>
+    /// <para>
+    /// The rest is as in <see cref="Destination{T}(NavigationStackView, Func{T, View}, Func{T, object})"/>.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// NavigationStack(ScrollView(Cards()))
+    ///     .Destination&lt;Todo&gt;(todo =&gt; new TaskScreen(todo, store))
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the entries that the destination creates screens for.</typeparam>
+    /// <param name="stack">The navigation stack.</param>
+    /// <param name="screen">The function that creates the screen of an entry.</param>
+    /// <param name="key">The function that identifies an entry (see <see cref="Ui.ForEach{T}(IEnumerable{T}, Func{T, View}, Func{T, object})"/>);
+    /// a screen keeps its place, its controls and its state as long as its entry is in the path.</param>
+    /// <returns>A copy of the stack with the destination.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="screen"/> is <see langword="null"/>.</exception>
+    public static NavigationStackView Destination<T>(
+        this NavigationStackView stack, Func<T, Component> screen, Func<T, object>? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(stack);
+        ArgumentNullException.ThrowIfNull(screen);
+        return stack with { Destinations = NavigationDestination.Of(screen, key).AddTo(stack.Destinations) };
+    }
+
+    /// <summary>
+    /// Makes the view push a value on the nearest navigation stack when it is clicked, as a <c>NavigationLink</c> does.
+    /// </summary>
+    /// <remarks>
+    /// The stack is the nearest one above the view, found when the view is clicked. The view gets the hover and pressed
+    /// overlays of the theme, as with <c>.OnTap</c>, which this modifier replaces.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// HStack(Text(todo.Title).Grow(), Text("›")).NavigationLink(todo)
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">The type of the view.</typeparam>
+    /// <param name="view">The view to modify.</param>
+    /// <param name="value">The value pushed, such as the item that the screen shows.</param>
+    /// <returns>A copy of the view that pushes the value when it is clicked.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public static T NavigationLink<T>(this T view, object value)
+        where T : View
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return view.OnTap(() => Navigation.Push(value));
+    }
+
+    /// <summary>
     /// Makes the view clickable, with the hover and pressed overlays of the theme.
     /// </summary>
     /// <typeparam name="T">The type of the view.</typeparam>

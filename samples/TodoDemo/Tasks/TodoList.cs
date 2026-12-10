@@ -12,8 +12,7 @@ namespace TodoDemo.Tasks;
 /// re-evaluates its row, the footer and the progress ring.
 /// </remarks>
 /// <param name="store">The tasks to show.</param>
-/// <param name="path">The path of the navigation stack, where a task opens.</param>
-public sealed partial class TodoList(TaskStore store, StateList<Todo> path) : Component
+public sealed partial class TodoList(TaskStore store) : Component
 {
     /// <inheritdoc/>
     public override View Body => Card(() =>
@@ -74,8 +73,8 @@ public sealed partial class TodoList(TaskStore store, StateList<Todo> path) : Co
                 Checkbox(todo.Bind.Done),
                 Text(todo.Title).Foreground(todo.Done ? ColorRole.TextMuted : ColorRole.Text).Grow(),
                 Button("×", () => store.Remove(todo)).Style(ButtonStyle.Ghost).Padding(8, 0).FontSize(18),
-                // Opens the task in a screen of its own, pushed on the stack.
-                Button("›", () => path.Add(todo)).Style(ButtonStyle.Ghost).Padding(8, 0).FontSize(18))
+                // Opens the task in a screen of its own, pushed on the stack that shows the list.
+                NavigationLink("›", todo).Style(ButtonStyle.Ghost).Padding(8, 0).FontSize(18))
             .Padding(6, 4)
             .Radius(6)
             .OnTap(() => todo.Done = !todo.Done);

@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using MartletUI.Reconciliation;
+using MartletUI.Views;
 
 namespace MartletUI.Widgets;
 
@@ -29,6 +30,11 @@ internal sealed class MartletNavigationStack : Panel
     /// The host runs it for the back keys and the back button of the mouse, in the innermost visible stack that has one.
     /// </remarks>
     public Action? Back { get; set; }
+
+    /// <summary>
+    /// Gets or sets the handle of the stack, which the host gives to an action declared outside any stack.
+    /// </summary>
+    public NavigationHandle? Handle { get; set; }
 
     /// <summary>
     /// Shows the screens of the stack, from the bottom to the top, below a bar; the screens that are not in the list are

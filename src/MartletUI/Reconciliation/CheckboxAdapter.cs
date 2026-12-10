@@ -35,7 +35,7 @@ internal sealed class CheckboxAdapter : ViewAdapter<CheckboxView, MartletCheckBo
             }
 
             bool value = box.IsChecked == true;
-            reconciler.Run(() => ((CheckboxView)node.View).OnChange?.Invoke(value));
+            reconciler.Run(() => ((CheckboxView)node.View).OnChange?.Invoke(value), node);
             Reconciler.Apply(node, () => box.IsChecked = ((CheckboxView)node.View).IsChecked);
         };
         box.PropertyChanged += (_, e) =>

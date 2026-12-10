@@ -48,6 +48,8 @@ The controls that every non-trivial application needs.
   ([specification](spec/navigation.md))
 - [x] Navigation bar, title and back: `.NavigationTitle`, the back button and the back gestures
   ([specification](spec/navigation.md#title-and-bar))
+- [x] Simple navigation: a stack that keeps its path, destinations by type, `NavigationLink` and `Navigation.Back()`
+  ([specification](spec/navigation.md#addendum-simple-navigation))
 - [ ] Modal sheets ([specification](spec/navigation.md#sheets))
 - [ ] Context menu declared in the view
 - [x] Cancellation token for asynchronous actions, cancelled when the window closes

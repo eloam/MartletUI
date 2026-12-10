@@ -10,6 +10,8 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
+using MartletUI.Views;
+using MartletUI.Widgets;
 
 namespace MartletUI.Tests;
 
@@ -134,6 +136,82 @@ public class LifetimeTests
 
         Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by its navigation stack."));
         GC.KeepAlive(component);
+    }
+
+    [AvaloniaFact]
+    public void A_closed_window_is_released_while_an_action_that_navigates_waits_and_the_action_then_stops_quietly()
+    {
+        // A button below the stack keeps the handle of its stack, a menu item finds a stack when it asks for one: neither
+        // may keep the window. When the action resumes, its window is closed, and Navigation stops it as its token does.
+        var gate = new TaskCompletionSource();
+        var errors = new List<Exception>();
+
+        WeakReference[] hosts = [OpenWaitAndClose(gate, errors, fromMenu: false), OpenWaitAndClose(gate, errors, fromMenu: true)];
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(hosts, h => Assert.False(h.IsAlive, "A closed window should not be kept alive by an action that navigates."));
+        gate.SetResult();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(errors);
+    }
+
+    [AvaloniaFact]
+    public void A_stack_removed_by_a_condition_releases_the_path_that_it_keeps()
+    {
+        var probe = new SimpleStackProbe(Ui.NavigationLink("Open", new Route.Item("a")));
+        using var t = new MartletTestHost(probe);
+        WeakReference path = OpenAndGetPath(t);
+
+        probe.ShowsStack = false;
+        t.Settle();
+        SendPendingCompositionBatch();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.False(path.IsAlive, "A stack that left the tree should not keep its path.");
+    }
+
+    // Clicked without the pointer, in a method of its own: a Debug build keeps the temporaries of a method alive until it
+    // returns, here the button, its node and the handle of its stack.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenAndGetPath(MartletTestHost t)
+    {
+        t.ButtonLabeled("Open").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        t.Settle();
+        NavigationHandle handle = t.Controls.OfType<MartletNavigationStack>().Single().Handle!;
+        return new WeakReference(handle.Path.Source);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenWaitAndClose(TaskCompletionSource gate, List<Exception> errors, bool fromMenu)
+    {
+        async Task WaitAndGoBack()
+        {
+            await gate.Task;
+            Navigation.Back();
+        }
+
+        var probe = new SimpleStackProbe(Ui.Button("Wait", WaitAndGoBack));
+        using var t = new MartletTestHost(new ViewProbe(() => Ui.VStack(
+            Ui.MenuBar(Ui.Menu("&Go", Ui.MenuItem("&Wait", WaitAndGoBack).Shortcut("Ctrl+W"))),
+            probe)));
+        t.Host.UnhandledException += errors.Add;
+        if (fromMenu)
+        {
+            t.Press(Avalonia.Input.Key.W, Avalonia.Input.PhysicalKey.W, MartletTestHost.Command);
+        }
+        else
+        {
+            // Clicked without the pointer, for the reason given in OpenAndClose.
+            t.ButtonLabeled("Wait").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            t.Settle();
+        }
+
+        return new WeakReference(t.Host);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
