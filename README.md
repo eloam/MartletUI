@@ -88,8 +88,8 @@ public sealed partial class SignUp : Component
   writes it, and setting it scrolls to its row, even one not built yet.
 - **Navigation.** `NavigationStack(Home()).Destination<Todo>(todo => new TodoScreen(todo))` shows a screen per value
   pushed: `NavigationLink(todo.Title, todo)` pushes, `Navigation.Back()` goes back, with no path passed by hand. A
-  covered screen keeps its state, controls and scroll position, and disappears until it is on top again. A bar shows the title of the screen (`.NavigationTitle("Details")`) and a back button;
-  Alt+←, Cmd+[ on macOS and the back button of a mouse go back too.
+  covered screen keeps its state, controls and scroll position, and disappears until it is on top again. The header of
+  a screen is yours, or a ready-made `NavigationBar`; Alt+←, Cmd+[ on macOS and the back button of a mouse go back.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".
@@ -174,7 +174,7 @@ default of new projects), the namespaces of the framework and the factories of `
 | [Reactive state](docs/state.md) | `[State]`, `StateList`, bindings, scopes, the generator and its diagnostics |
 | [Writing views](docs/views.md) | Controls, stacks, modifiers, actions, async code, errors, drawing and embedding Avalonia controls |
 | [Theming](docs/theming.md) | Themes and families, the catalog, named tokens and control templates |
-| [Navigation](docs/navigation.md) | `NavigationStack`, links, destinations by type, the path, covered screens, the bar and going back |
+| [Navigation](docs/navigation.md) | `NavigationStack`, links, destinations by type, the path, covered screens, title and going back |
 | [Windows and menus](docs/windows-and-menus.md) | Window options, zoom, the menu bar and keyboard shortcuts |
 | [Architecture](docs/architecture.md) | How the reconciler works, the projects and the repository layout |
 

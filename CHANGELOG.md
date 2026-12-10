@@ -37,10 +37,9 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
   `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
   start again and its focus comes back when it is on top again.
-- `.NavigationTitle("Details")` names a screen of a navigation stack, which draws a bar above the screen on top: a back
-  button labeled with the title of the screen below, then the title ([Title and bar](docs/navigation.md#title-and-bar)).
-  Its look comes from `Theme.NavigationBar` (`NavigationBarTheme`), whose `Template` receives a `NavigationBarState` to
-  draw a bar of its own.
+- `NavigationBar("Details", back: "Tasks")` is a header for a screen that wants one: a back button, if it has a label,
+  then the title ([Title and back button](docs/navigation.md#title-and-back-button)). A navigation stack draws no header
+  by itself: a screen shows its own, with any views.
 - Alt+←, Cmd+[ on macOS and the back button of a mouse go back in the innermost visible navigation stack
   ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
 - The sample app opens a task in a screen of its own, where its title is edited, checked or deleted: a link on each row
@@ -52,6 +51,18 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   `.OnTap` is now ambiguous (CS0121): write a lambda that calls the one you mean.
 
 ### Removed
+
+- **Breaking**, since 0.2.0-preview.5: the bar that a navigation stack drew by itself, with `.NavigationTitle`,
+  `Theme.NavigationBar`, `Theme.WithNavigationBar`, `NavigationBarTheme` and `NavigationBarState`. The header of a
+  screen is now a view of the screen:
+
+  ```csharp
+  // Before
+  VStack(TextField(todo.Bind.Title)).NavigationTitle(todo.Title)
+
+  // After: the ready-made bar, or any views
+  VStack(NavigationBar(todo.Title, back: "Tasks"), TextField(todo.Bind.Title))
+  ```
 
 - **Breaking**: `WindowSettings.Zoom` (`app.Window.Zoom`). The initial zoom is the initial value of the bound state:
 

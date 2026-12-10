@@ -7,7 +7,6 @@ using Avalonia.Input;
 using MartletUI.Runtime;
 using MartletUI.State;
 using MartletUI.Tests.Probes;
-using MartletUI.Theming;
 using MartletUI.Views;
 using static MartletUI.Views.Ui;
 
@@ -31,7 +30,6 @@ public class SimpleNavigationTests
 
         t.ClickButton("Open");
         Assert.True(Shows(t, "Item a"));
-        Assert.True(t.HasButton("‹ Back"));
 
         t.ClickButton("Close item");
         Assert.True(t.ButtonLabeled("Open").IsEffectivelyVisible);
@@ -107,28 +105,6 @@ public class SimpleNavigationTests
         t.Click(t.Controls.OfType<TextBox>().First());
         t.Press(Key.Enter, PhysicalKey.Enter);
         Assert.True(Shows(t, "Item submit"));
-        Assert.Empty(t.Errors);
-    }
-
-    [AvaloniaFact]
-    public void The_bar_acts_on_its_own_stack()
-    {
-        Theme theme = Theme.Light.WithNavigationBar(bar => bar with
-        {
-            Template = state => Button($"Root of {state.Title}", () => Navigation.BackToRoot()),
-        });
-        var probe = new SimpleStackProbe(
-            NavigationLink("Open project", new Route.Project("p")),
-            stack => stack.Destination<Route.Project>(project =>
-                VStack(Text($"Project {project.Name}"), Inner()).NavigationTitle(project.Name)));
-        using var t = new MartletTestHost(probe, height: 600, themes: theme);
-        t.ClickButton("Open project");
-        t.ClickButton("Inner");
-        Assert.True(Shows(t, "Inner i"));
-
-        t.ClickButton("Root of p");
-
-        Assert.True(t.ButtonLabeled("Open project").IsEffectivelyVisible);
         Assert.Empty(t.Errors);
     }
 
@@ -340,7 +316,7 @@ public class SimpleNavigationTests
         {
             t.ClickButton(link);
             Assert.True(Shows(t, screen), screen);
-            t.ClickButton("‹ Back");
+            t.Press(Key.Left, PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
         }
 
         Assert.Empty(t.Errors);
@@ -370,7 +346,7 @@ public class SimpleNavigationTests
 
         Assert.Contains(t.Texts, text => text.IsEffectivelyVisible && text.Text!.Contains(".Destination<Int32>", StringComparison.Ordinal));
         Assert.IsType<InvalidOperationException>(Assert.Single(t.Errors));
-        t.ClickButton("‹ Back");
+        t.Press(Key.Left, PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
         Assert.True(t.ButtonLabeled("Open").IsEffectivelyVisible);
     }
 

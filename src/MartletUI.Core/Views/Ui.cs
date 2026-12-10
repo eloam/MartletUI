@@ -326,10 +326,13 @@ public static class Ui
     /// <para>
     /// The screens below the top one are kept, hidden, and come back as they were left: scroll position, caret, focus.
     /// They disappear when they are covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on
-    /// top. A bar above the screen on top shows its title (<c>.NavigationTitle("Details")</c>) and, when a screen is
-    /// pushed, a back button labeled with the title of the screen below; the look comes from <c>Theme.NavigationBar</c>.
-    /// The back button, Alt+← (and Cmd+[ on macOS) and the back button of the mouse go back in the innermost visible
-    /// stack that can go back; a key that the focused field uses, such as Option+← on macOS, stays with the field.
+    /// top.
+    /// </para>
+    /// <para>
+    /// The stack draws its screens and nothing else: a screen shows its own title and back button, with any views, or
+    /// with a <see cref="NavigationBar(string, string?)"/>. Alt+← (and Cmd+[ on macOS) and the back button of the mouse
+    /// go back in the innermost visible stack that can go back; a key that the focused field uses, such as Option+← on
+    /// macOS, stays with the field.
     /// </para>
     /// </remarks>
     /// <example>
@@ -466,6 +469,32 @@ public static class Ui
     {
         ArgumentNullException.ThrowIfNull(value);
         return Button(label, () => Navigation.Push(value));
+    }
+
+    /// <summary>
+    /// Creates a bar for the top of a screen: a back button, if it has a label, then the title, above a separator.
+    /// </summary>
+    /// <remarks>
+    /// The bar is optional: a navigation stack never draws one by itself. It is made of ordinary views, so modifiers
+    /// change it, and a screen that wants another look writes its own, with a button that calls
+    /// <c>Navigation.Back()</c>.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// public override View Body =&gt; VStack(
+    ///     NavigationBar(todo.Title, back: "Tasks"),
+    ///     TextField(todo.Bind.Title))
+    /// </code>
+    /// </example>
+    /// <param name="title">The title of the screen.</param>
+    /// <param name="back">The label of the back button, such as the title of the screen below, or <see langword="null"/>
+    /// for no back button, as at the root of a stack.</param>
+    /// <returns>The view of the bar.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static StackView NavigationBar(string title, string? back = null)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return NavigationBars.Build(title, back);
     }
 
     /// <summary>

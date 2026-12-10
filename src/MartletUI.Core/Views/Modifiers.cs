@@ -298,34 +298,6 @@ public static class Modifiers
         where T : View => (T)(AsView(view) with { ZoomSetting = ZoomSetting.Fixed(zoom) });
 
     /// <summary>
-    /// Names a screen of a navigation stack: the bar of the stack shows the title while the screen is on top, and the
-    /// back button of the screen above it shows the title as its label.
-    /// </summary>
-    /// <remarks>
-    /// The title is read from the root view of the screen: the view that the destination returns, the root of the stack,
-    /// or the view that the <c>Body</c> of a screen component returns; not from a view nested deeper. The window keeps its
-    /// own title.
-    /// </remarks>
-    /// <example>
-    /// <code>
-    /// NavigationStack(Path,
-    ///     List(Todos, todo =&gt; Button(todo.Title, () =&gt; Path.Add(todo))).NavigationTitle("Tasks"),
-    ///     todo =&gt; TextField(todo.Bind.Title).NavigationTitle(todo.Title))
-    /// </code>
-    /// </example>
-    /// <typeparam name="T">The type of the view.</typeparam>
-    /// <param name="view">The root view of a screen.</param>
-    /// <param name="title">The title of the screen.</param>
-    /// <returns>A copy of the view with the title.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
-    public static T NavigationTitle<T>(this T view, string title)
-        where T : View
-    {
-        ArgumentNullException.ThrowIfNull(title);
-        return (T)(AsView(view) with { ScreenTitle = title });
-    }
-
-    /// <summary>
     /// Declares how a navigation stack draws the screen of its entries of type <typeparamref name="T"/>: a view computed
     /// again with its entry.
     /// </summary>
@@ -345,7 +317,7 @@ public static class Modifiers
     /// <example>
     /// <code>
     /// NavigationStack(Home())
-    ///     .Destination&lt;Todo&gt;(todo =&gt; TextField(todo.Bind.Title).NavigationTitle(todo.Title))
+    ///     .Destination&lt;Todo&gt;(todo =&gt; TextField(todo.Bind.Title))
     ///     .Destination&lt;Project&gt;(project =&gt; new ProjectScreen(project))
     /// </code>
     /// </example>

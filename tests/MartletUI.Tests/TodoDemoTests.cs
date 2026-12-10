@@ -93,7 +93,7 @@ public class TodoDemoTests
 
         // The last row is the task that is not done.
         t.Click(t.Controls.OfType<Button>().Last(button => Equals(button.Content, "›")));
-        Assert.True(t.HasButton("‹ Back"));
+        Assert.True(t.HasButton("‹ Tasks"));
         TextBox title = t.Controls.OfType<TextBox>().Single(field => field.IsEffectivelyVisible);
         Assert.Equal("Add a mobile backend", title.Text);
 
@@ -102,8 +102,8 @@ public class TodoDemoTests
         t.Type(" today");
         Assert.Contains(t.Texts, block => block.Text == "Add a mobile backend today" && block.IsEffectivelyVisible);
 
-        t.ClickButton("‹ Back");
-        Assert.False(t.HasButton("‹ Back"));
+        t.ClickButton("‹ Tasks");
+        Assert.False(t.HasButton("‹ Tasks"));
         Assert.True(t.TextShowing("Add a mobile backend today").IsEffectivelyVisible);
     }
 
@@ -116,7 +116,7 @@ public class TodoDemoTests
 
         t.ClickButton("Delete");
 
-        Assert.False(t.HasButton("‹ Back"));
+        Assert.False(t.HasButton("‹ Tasks"));
         Assert.False(t.HasButton("Delete"));
         Assert.False(t.HasText("Add a mobile backend"));
         Assert.True(t.HasText("0 left"));

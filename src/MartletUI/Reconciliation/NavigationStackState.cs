@@ -20,13 +20,13 @@ internal sealed class NavigationStackState
     private object? _entriesPath;
 
     /// <summary>
-    /// Gets the handle of the stack, given to its screens and its bar through their environment; the same object for the
-    /// life of the node, so that the scopes below the stack keep their content when nothing else changed.
+    /// Gets the handle of the stack, given to its screens through their environment; the same object for the life of the
+    /// node, so that the scopes below the stack keep their content when nothing else changed.
     /// </summary>
     public NavigationHandle? Handle { get; private set; }
 
     /// <summary>
-    /// Gets the action that goes back, run by the back button of the bar and by the host.
+    /// Gets the action that goes back, run by the host for the back keys and the back button of the mouse.
     /// </summary>
     public Action Back { get; private set; } = () => { };
 

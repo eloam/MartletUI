@@ -15,14 +15,14 @@ public sealed class TodoApp(TaskStore store) : Component
 public sealed class TodoScreen(Todo todo, TaskStore store) : Component
 {
     public override View Body => VStack(
-            TextField(todo.Bind.Title),
-            Checkbox(todo.Bind.Done, "Done"),
-            Button("Delete", () =>
-            {
-                Navigation.Back();
-                store.Remove(todo);
-            }))
-        .NavigationTitle(todo.Title);
+        Button("‹ Tasks", () => Navigation.Back()),
+        TextField(todo.Bind.Title),
+        Checkbox(todo.Bind.Done, "Done"),
+        Button("Delete", () =>
+        {
+            Navigation.Back();
+            store.Remove(todo);
+        }));
 }
 ```
 
@@ -40,7 +40,9 @@ public sealed class TodoScreen(Todo todo, TaskStore store) : Component
   rank.
 - **The path is read on its own.** Pushing and going back compute the screens that change, not the view that declares
   the stack.
-- **The stack fills the space it is given**, and each screen fills the stack, as the root view fills the window.
+- **The stack fills the space it is given**, and each screen fills the stack, as the root view fills the window. The
+  stack draws nothing else: the title and the back button of a screen are views of that screen
+  ([Title and back button](#title-and-back-button)).
 
 ## Links and `Navigation`
 
@@ -55,8 +57,8 @@ An action pushes and goes back with `Navigation`: `Navigation.Push(value)`, `Nav
 `Navigation.BackToRoot()`. `Navigation.Current` gives the handle of the stack, which an action may keep.
 
 - **The stack is the nearest one above the control** whose action runs, found when it runs: a link in a row of a
-  `List`, in a component or in the bar pushes on the stack that shows it, and a link in a stack nested in a screen
-  pushes on the nested stack.
+  `List` or in a component pushes on the stack that shows it, and a link in a stack nested in a screen pushes on the
+  nested stack.
 - **An action declared outside any stack** (a menu item, a shortcut of the window) acts on the innermost visible
   stack, or on the one that holds the focus of two side by side.
 - **An async action keeps its stack** across an `await`, as it keeps its cancellation token:
@@ -80,7 +82,7 @@ NavigationStack(Home())
   implements: `.Destination<Route>(…)` draws every `Route` that has no destination of its own.
 - **One destination per type**: a later `.Destination` of the same type replaces the earlier one.
 - **An entry that no destination draws** shows an error in place of its screen (in Debug), and the error is reported,
-  as for a view that throws: `No destination draws the entries of type 'Project'…`. The back button still works.
+  as for a view that throws: `No destination draws the entries of type 'Project'…`. The back keys still work.
 
 ## A path of the application
 
@@ -135,40 +137,33 @@ shows it as it was: scroll position, caret, selection.
 A stack can show another stack in one of its screens: the inner stack shows its screens while the screen that holds it
 is on top.
 
-## Title and bar
+## Title and back button
 
-`.NavigationTitle("Details")` names a screen. The stack draws a bar above the screen on top when that screen has a title
-or when the stack can go back: a back button labeled with the title of the screen below, then the title.
+A stack draws its screens and nothing else, so the header of a screen is yours: any views, laid out as you like, with a
+button that calls `Navigation.Back()`.
 
 ```csharp
-NavigationStack(List(store.Todos, todo => NavigationLink(todo.Title, todo)).NavigationTitle("Tasks"))
-    .Destination<Todo>(todo => VStack(TextField(todo.Bind.Title), Checkbox(todo.Bind.Done, "Done"))
-        .NavigationTitle(todo.Title))
+public override View Body => VStack(
+    ZStack(
+        HStack(Button("←", () => Navigation.Back()).Style(ButtonStyle.Ghost), Spacer()),
+        Text(todo.Title).Font(TextStyle.Title)),
+    TextField(todo.Bind.Title));
 ```
 
-- **The title is read from the root view of the screen**: the view that the destination returns, the root of the stack,
-  or the view that the `Body` of a screen component returns; `.NavigationTitle` on a view nested deeper does nothing.
-  On a component at the root of the stack, the modifier works too: `NavigationStack(_home.NavigationTitle("Home"))`.
-- **It follows the state it reads**: renaming the task above renames the screen, and the back button of the screen above
-  it, while the user types.
-- **The back button** shows the title of the screen below, or "Back" when that screen has none. A root without a title
-  shows no bar at all.
+`NavigationBar` is a header ready to use, for a screen that wants one: a back button, then the title, above a separator.
+
+```csharp
+public override View Body => VStack(
+        NavigationBar(todo.Title, back: "Tasks"),
+        VStack(TextField(todo.Bind.Title), Checkbox(todo.Bind.Done, "Done")).Padding(24))
+    .Spacing(0);
+```
+
+- **It is optional**, and a view like any other: it is where the screen puts it, and modifiers change it
+  (`.Background(ColorRole.Page)`).
+- **The back button shows when it has a label.** The root of a stack has nothing behind it: `NavigationBar("Tasks")`.
+- **Give each screen a way back.** Without a button, the user goes back with the keys or the mouse only.
 - **The window keeps its own title.**
-
-The look comes from the theme (`Theme.NavigationBar`): background, separator, height, padding, the text style of the
-title, the style and label of the back button. A template draws a bar of its own from what it receives
-(`NavigationBarState`: the title, the label of the back button, whether the stack can go back, and the action that goes
-back). Its controls act on the stack of the bar, `Navigation` included:
-
-```csharp
-var theme = Theme.Light.WithNavigationBar(bar => bar with
-{
-    Template = state => HStack(
-            state.CanGoBack ? Button("←", state.Back).Style(ButtonStyle.Ghost) : null,
-            Text(state.Title ?? "").Font(TextStyle.Title))
-        .Padding(12, 8),
-});
-```
 
 ## Going back
 
@@ -177,7 +172,7 @@ as it was left.
 
 | Input | Goes back |
 |---|---|
-| The back button of the bar | Yes |
+| A button of the screen that calls `Navigation.Back()` | Yes |
 | Alt+← (every desktop), the back button of a mouse | Yes |
 | Cmd+[ on macOS, as in Finder, Safari and Xcode | Yes |
 | Escape | No: it belongs to the field, the open menu or the sheet |
