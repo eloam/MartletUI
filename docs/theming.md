@@ -75,11 +75,20 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `Typography` | Font family (the system font by default), size and weight of each style, named styles |
 | `ButtonTheme` | Padding, radius, font, `Primary` / `Secondary` / `Ghost` / `Danger` variants, named styles, template |
 | `TextFieldTheme` | Colors per state, minimum width, caret color and blink, selection, context menu labels, template |
+| `DividerTheme` | Separator lines (`Divider()`): color, thickness |
+| `TapTheme` | Clickable views (`.OnTap`): hover and pressed overlays |
 | `CheckboxTheme` | Colors per state, size, check mark thickness, template |
 | `MenuTheme` | Drawn menu bar: background, bottom line, padding |
 | `ScrollBarTheme` | Thumb colors per state (rest, hover, drag), track, thickness, thin thickness while hidden, minimum thumb length, radius, auto-hide |
 | `ErrorTheme` | The error shown in place of a view that throws, in Debug: background, border, radius, padding, colors |
 | `Theme` | Default stack spacing, separator color and thickness, hover and pressed overlays |
+
+Each part has its `With` method, which receives the part and returns the changed one:
+
+```csharp
+theme.WithDivider(divider => divider with { Color = ColorRole.Accent, Thickness = 2 })
+     .WithTap(tap => tap with { HoverOverlay = 0.1f });
+```
 
 - **Views use roles**: `.Foreground(ColorRole.TextMuted)` adapts to every theme. A fixed color is still possible:
   `.Background("#FF0000")`.

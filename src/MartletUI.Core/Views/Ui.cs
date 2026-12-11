@@ -597,8 +597,8 @@ public static class Ui
     public static BoxView Box() => new();
 
     /// <summary>
-    /// Creates a horizontal line with the thickness and color of the theme
-    /// (<see cref="Theming.Theme.DividerThickness"/>, <see cref="Theming.Theme.DividerColor"/>); in a menu, a separator.
+    /// Creates a horizontal line with the thickness and color of the theme (<see cref="Theming.DividerTheme"/>); in a
+    /// menu, a separator.
     /// </summary>
     /// <returns>The divider view.</returns>
     public static DividerView Divider() => new() { Width = float.PositiveInfinity };
