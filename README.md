@@ -200,8 +200,9 @@ edited freely). Tests open real Avalonia windows without a screen (Avalonia.Head
 
 ## Roadmap
 
-Navigation and modal sheets, input controls (`Toggle`, `Picker`, `Slider`, multiline text), images, animations, accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the
-milestones and what has shipped, and the [changelog](CHANGELOG.md) the changes of each version.
+Input controls (`Toggle`, `Picker`, `Slider`, multiline text), modal sheets and context menus, images, animations,
+accessibility, then mobile and browser hosts. The [roadmap](ROADMAP.md) gives the milestones and what has shipped, and
+the [changelog](CHANGELOG.md) the changes of each version.
 
 ## Contributing
 
