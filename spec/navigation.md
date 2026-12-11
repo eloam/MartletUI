@@ -75,6 +75,9 @@ public static class Modifiers   // and ComponentModifiers, with the same signatu
 {
     public static ToolbarView Title(this ToolbarView toolbar, string title);
     public static ToolbarView Title(this ToolbarView toolbar, View title);
+    public static ToolbarView Style(this ToolbarView toolbar, string styleName);
+    public static ToolbarView Style(this ToolbarView toolbar, ToolbarVariant variant);
+    public static ToolbarView Template(this ToolbarView toolbar, Func<ToolbarState, View> template);
 
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<View> content) where T : View;
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<Component> content) where T : View;
@@ -199,8 +202,12 @@ of that screen, so their design belongs to the application. The window keeps its
 
 `Toolbar(…)` is a general bar of views, for the header of a screen or anything else: a row that fills the width, where a
 `Spacer()` sends the next views to the right. `.Title("Tasks")` shows a title in its center, or `.Title(view)` any view.
-The back button is a button like any other. The bar has a look to start with (height, padding, background), and each
-modifier replaces its part.
+The back button is a button like any other.
+
+The look of toolbars is that of the theme, as for the other controls: `Theme.Toolbar` (`ToolbarTheme`), changed with
+`theme.WithToolbar(…)`, with styles by name (`theme.WithToolbarStyle`, `.Style("selection")`) and a template
+(`ToolbarState`). Each modifier of a toolbar replaces its part of that look. Unlike the bar below, such a theme imposes
+nothing: it dresses the toolbars that a screen shows, and a screen shows one only if it declares it.
 
 Step 2 first had the stack draw a bar from `.NavigationTitle`, with a look in the theme (`Theme.NavigationBar`) and a
 template. It imposed a design: the bar showed on every pushed screen, no screen could refuse it, and a template changed
@@ -764,22 +771,25 @@ The design of a screen belongs to the application (see [Title and bar](#title-an
 - **Removed**: `.NavigationTitle` (and the internal `View.ScreenTitle`), `Theme.NavigationBar`,
   `Theme.WithNavigationBar`, `NavigationBarTheme`, `NavigationBarState`, and the bar of `MartletNavigationStack`, whose
   layout is again that of a panel. They were public in 0.2.0-preview.5 only.
-- **Added**: `Toolbar(…)` (`ToolbarView`), a row of views displayed by a `FlexStack`, as `HStack`, with a default
-  height, padding and background that modifiers replace. Its title takes the place of the first `Spacer()`, else the end
-  of the row, where it grows: it is cut short when space runs out. A layout property (`Flex.Centered`) then centers it
-  in the row, as near as its neighbors allow.
+- **Added**: `Toolbar(…)` (`ToolbarView`), a row of views displayed by a `FlexStack`, as `HStack`. Its title takes the
+  place of the first `Spacer()`, else the end of the row, where it grows: it is cut short when space runs out. A layout
+  property (`Flex.Centered`) then centers it in the row, as near as its neighbors allow.
+- **Added**: `ToolbarTheme`, `ToolbarVariant` and `ToolbarState`. A toolbar is displayed by a `Surface` around the row
+  of its views, or around the view of its template. Its border has a thickness for each side (a `Thickness`, where those
+  of the other controls are a number), so that a theme can draw a line below every bar, which `.Border` cannot.
 - **Unchanged**: the back keys, the back button of the mouse, and the stack that they act on.
-- **The sample app** shows a `Toolbar` on the screen of a task: back, its title, Delete.
+- **The sample app** shows a `Toolbar` on the screen of a task: back, its title, Delete. Its themes draw a line below
+  toolbars.
 
 Tests: the 11 for the back keys and the mouse moved to `BackNavigationTests`; the 12 of `NavigationBarTests` and the one
-of `SimpleNavigationTests` for the bar of the stack are gone. New: 14 in `ToolbarTests` (the width, the spacer, the
+of `SimpleNavigationTests` for the bar of the stack are gone. New: 15 in `ToolbarTests` (the width, the spacer, the
 title centered, beside a wide view, cut short, without a spacer, beside a view that grows, as any view, appearing
 without replacing the controls, a block, every modifier of the look, the spacing and the alignment, the spacing of the
-theme, a null title), one in `NavigationStackTests` (a stack draws its screens only) and one in `SimpleNavigationTests`
-(the back buttons of nested screens). Each of these 16 mutations fails at least one test: a bar that does not fill the
-width, a title centered in its share only, over its neighbors, that does not grow, beside the spacer it replaces or
-without a place of its own, every view centered, the spacing of the theme or of the bar ignored, the alignment ignored,
-another height, another padding, no background, the views at the top, no check of either title. The 512 tests of the
-repository pass on .NET 10 and .NET 11.
+theme, the height, a null title), 12 in `ToolbarThemeTests` (the look of the theme, the modifiers over it, a style by
+name, colors of its own, an unknown style, several styles, the theme of a branch, the template of the theme, its title
+and views placed apart, the template of a toolbar over it, a template that goes, a click), one in `NavigationStackTests`
+(a stack draws its screens only) and one in `SimpleNavigationTests` (the back buttons of nested screens). Each of 37
+mutations of the toolbar, of its theme and of its title fails at least one test. The 525 tests of the repository pass on
+.NET 10 and .NET 11.
 
 Not checked in a real window; the toolbar and the screen of a task were looked at in a headless rendering.

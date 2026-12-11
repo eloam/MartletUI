@@ -17,13 +17,12 @@ public sealed class TaskScreen(Todo todo, TaskStore store) : Component
     /// <inheritdoc/>
     public override View Body =>
         VStack(
-                // The header is a view of the screen, like any other.
+                // The header is a view of the screen, like any other; the theme gives it its look.
                 Toolbar(
                         Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost),
                         Spacer(),
                         Button("Delete", Delete).Style(ButtonStyle.Danger))
                     .Title(todo.Title),
-                Divider(),
                 VStack(
                         TextField(todo.Bind.Title, "Title"),
                         Checkbox(todo.Bind.Done, "Done"))

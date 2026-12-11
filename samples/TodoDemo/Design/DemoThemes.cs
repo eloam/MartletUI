@@ -9,7 +9,7 @@ namespace TodoDemo.Design;
 /// </summary>
 /// <remarks>
 /// Each theme gets what the sample uses on top of the standard roles: a <see cref="Success"/> color and button style,
-/// and a <see cref="Caption"/> text style.
+/// a <see cref="Caption"/> text style, and a line below toolbars.
 /// </remarks>
 public static class DemoThemes
 {
@@ -63,5 +63,6 @@ public static class DemoThemes
     internal static Theme WithDemoExtras(this Theme theme, Color success) => theme
         .WithColor(Success, success)
         .WithButtonStyle(Success, new ButtonVariant(Background: Success, Foreground: ColorRole.OnAccent))
-        .WithTextStyle(Caption, size: 12);
+        .WithTextStyle(Caption, size: 12)
+        .WithToolbar(bar => bar with { Standard = bar.Standard with { BorderColor = ColorRole.Border } });
 }

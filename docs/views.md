@@ -62,8 +62,23 @@ Toolbar(Button("Bold", Bold), Button("Italic", Italic), Spacer(), Text($"{Words}
   them and ends with an ellipsis. It takes the place of the first `Spacer()`, or follows the views.
 - **The title can be any view**: `.Title(Text("Tasks").Bold().Foreground(ColorRole.Accent))`, `.Title(SearchField())`.
   A title on the left is a `Text` among the views.
-- **The look is yours.** The bar starts 44 high, with the surface color of the theme, and each modifier replaces its
-  part; its buttons keep their own style:
+- **The theme gives the look of every toolbar**, as for buttons
+  ([What a theme contains](theming.md#what-a-theme-contains)):
+
+  ```csharp
+  theme.WithToolbar(bar => bar with
+      {
+          Standard = new(Background: "#1E293B", Foreground: "#FFFFFF", BorderColor: ColorRole.Accent),
+          Height = 56,
+          BorderWidth = new(0, 0, 0, 2),   // left, top, right, bottom: a line below the bar
+          TitleStyle = TextStyle.Title,
+      })
+      .WithToolbarStyle("selection", new(ColorRole.Accent, ColorRole.OnAccent));
+
+  Toolbar(…).Style("selection")            // the colors of a style of the theme
+  ```
+
+- **The modifiers of a toolbar replace the look of the theme**, for that toolbar only; its buttons keep their own style:
 
   ```csharp
   Toolbar(…)
@@ -73,8 +88,8 @@ Toolbar(Button("Bold", Bold), Button("Italic", Italic), Spacer(), Text($"{Words}
       .Foreground(ColorRole.Accent)        // the title and the other texts
   ```
 
-- **A line on one side** is a `Divider()` above or below the bar, in a stack without spacing.
-- **The same bar everywhere** is a function: `View AppBar(params View?[] views) => Toolbar(views).Height(60);`.
+- **A template replaces the whole bar**, with any views: `.Template(t => …)`, or that of the theme
+  ([Control templates](theming.md#control-templates)).
 
 ## Scrolling
 
