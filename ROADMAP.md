@@ -58,6 +58,7 @@ The controls that every non-trivial application needs.
 ### 0.3 — Input and media
 
 - [ ] Input controls: `Toggle`, `Picker`, `Slider`, multiline text
+- [x] Icons, in buttons and labels
 - [ ] Images
 - [ ] File dialogs
 - [ ] Embedded fonts

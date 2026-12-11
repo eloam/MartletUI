@@ -157,6 +157,14 @@ public static class ComponentModifiers
     public static View Bold(this Component component, bool bold = true) => AsView(component).Bold(bold);
 
     /// <summary>
+    /// Sets which parts of the labels of the component are shown.
+    /// </summary>
+    /// <param name="component">The component to modify.</param>
+    /// <param name="style">The parts to show.</param>
+    /// <returns>The view of the component with the modifier.</returns>
+    public static View LabelStyle(this Component component, LabelStyle style) => AsView(component).LabelStyle(style);
+
+    /// <summary>
     /// Sets a built-in text style of the theme.
     /// </summary>
     /// <param name="component">The component to modify.</param>

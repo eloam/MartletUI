@@ -32,6 +32,8 @@ internal abstract class ViewAdapter
     {
         TextView => TextAdapter.Instance,
         ButtonView => ButtonAdapter.Instance,
+        IconView => IconAdapter.Instance,
+        LabelView => LabelAdapter.Instance,
         StackView => StackAdapter.Instance,
         ScrollViewView => ScrollViewAdapter.Instance,
         ListView => ListAdapter.Instance,

@@ -48,6 +48,11 @@ public sealed record Theme(
     public static readonly Theme Dark = From("Dark", ColorScheme.Dark, Palette.Dark);
 
     /// <summary>
+    /// Gets the look of icons.
+    /// </summary>
+    public IconTheme Icon { get; init; } = IconTheme.Default;
+
+    /// <summary>
     /// Gets the default spacing between the children of <c>VStack</c> and <c>HStack</c>.
     /// </summary>
     public float Spacing { get; init; } = 8;
@@ -144,6 +149,13 @@ public sealed record Theme(
     /// <param name="change">A function that receives the current text field look and returns the new one.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithTextField(Func<TextFieldTheme, TextFieldTheme> change) => this with { TextField = change(TextField) };
+
+    /// <summary>
+    /// Returns a copy of this theme with a changed look of icons.
+    /// </summary>
+    /// <param name="change">A function that receives the current look of icons and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithIcon(Func<IconTheme, IconTheme> change) => this with { Icon = change(Icon) };
 
     /// <summary>
     /// Returns a copy of this theme with a changed checkbox look.

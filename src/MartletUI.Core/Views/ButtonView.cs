@@ -14,6 +14,11 @@ namespace MartletUI.Views;
 public sealed record ButtonView(string Label, Action? OnClick) : View
 {
     /// <summary>
+    /// Gets the view shown in the button instead of its text, or <see langword="null"/>.
+    /// </summary>
+    public View? Content { get; init; }
+
+    /// <summary>
     /// Gets the built-in style of the button.
     /// </summary>
     public ButtonStyle Style { get; init; }

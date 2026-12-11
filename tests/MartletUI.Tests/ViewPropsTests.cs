@@ -76,6 +76,7 @@ public class ViewPropsTests
         var t when t == typeof(Align) => Align.End,
         var t when t == typeof(ColorValue) => (ColorValue)"#123456",
         var t when t == typeof(TextStyle) => TextStyle.Title,
+        var t when t == typeof(LabelStyle) => LabelStyle.IconOnly,
         var t when t == typeof(Theme) => Theme.Dark,
         var t when t == typeof(ThemeFamily) => ThemeFamily.Standard,
         var t when t == typeof(ColorScheme) => ColorScheme.Dark,

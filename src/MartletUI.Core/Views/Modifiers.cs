@@ -191,6 +191,21 @@ public static class Modifiers
         where T : View => (T)(AsView(view) with { Bold = bold });
 
     /// <summary>
+    /// Sets which parts of the labels of the view and its descendants are shown, as <c>labelStyle</c> in SwiftUI:
+    /// <c>Button("Delete", Icons.Trash, Delete).LabelStyle(LabelStyle.IconOnly)</c>.
+    /// </summary>
+    /// <remarks>
+    /// It applies to <c>Label</c> views and to the buttons with an icon. A button that shows its icon alone is still
+    /// named by its text for assistive technologies.
+    /// </remarks>
+    /// <typeparam name="T">The type of the view.</typeparam>
+    /// <param name="view">The view to modify.</param>
+    /// <param name="style">The parts to show.</param>
+    /// <returns>A copy of the view with the label style.</returns>
+    public static T LabelStyle<T>(this T view, LabelStyle style)
+        where T : View => (T)(AsView(view) with { LabelStyle = style });
+
+    /// <summary>
     /// Sets a built-in text style of the theme.
     /// </summary>
     /// <typeparam name="T">The type of the view.</typeparam>

@@ -21,14 +21,26 @@ internal static class ControlTemplates
     /// <returns>The view of the template, or <see langword="null"/> if the control keeps its standard look.</returns>
     public static View? Build(View view, Theme theme, bool hovered, bool pressed, bool focused) => view switch
     {
-        ButtonView button when (button.CustomTemplate ?? theme.Button.Template) is { } template =>
-            template(new ButtonState(button.Label, VariantOf(button, theme), hovered, pressed)),
+        ButtonView button when TemplateOf(button, theme) is { } template =>
+            template(new ButtonState(button.Label, VariantOf(button, theme), hovered, pressed)
+            {
+                Content = button.Content ?? Ui.Text(button.Label),
+            }),
         CheckboxView checkbox when (checkbox.CustomTemplate ?? theme.Checkbox.Template) is { } template =>
             template(new CheckboxState(checkbox.IsChecked, checkbox.Label, hovered, pressed)),
         TextFieldView field when (field.CustomTemplate ?? theme.TextField.Template) is { } template =>
             template(new TextFieldState(field.Value, field.Placeholder, focused, hovered)),
         _ => null,
     };
+
+    /// <summary>
+    /// Returns the template of a button: its own, otherwise the one of the theme.
+    /// </summary>
+    /// <param name="button">The view of the button.</param>
+    /// <param name="theme">The theme of the button.</param>
+    /// <returns>The template, or <see langword="null"/> if the button keeps its standard look.</returns>
+    public static Func<ButtonState, View>? TemplateOf(ButtonView button, Theme theme) =>
+        button.CustomTemplate ?? theme.Button.Template;
 
     /// <summary>
     /// Returns the colors of a button: its custom colors, otherwise its named style, otherwise its built-in style.
