@@ -2,7 +2,10 @@
 // Licensed under the MIT License.
 
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
 using MartletUI.Views;
@@ -40,5 +43,50 @@ public class TapTests
 
         Theme light = Theme.Light;
         Assert.Equal(light.Overlay(Primitives.Color.Transparent, light.HoverOverlay).ToAvaloniaColor(), surface.Background.ColorOf());
+    }
+
+    [AvaloniaFact]
+    public void A_tappable_view_pressed_on_its_content_shows_the_pressed_overlay_while_the_pointer_is_inside()
+    {
+        int taps = 0;
+        using var t = new MartletTestHost(
+            new ViewProbe(() => VStack(Text("ligne").Padding(20).OnTap(() => taps++))));
+        Surface surface = Assert.IsType<Surface>(t.TextShowing("ligne").Parent);
+        Point text = t.BoundsOf(surface).Center;
+        Point padding = t.BoundsOf(surface).TopLeft + new Vector(2, 2);
+        Point outside = t.BoundsOf(surface).BottomRight + new Vector(10, 10);
+        Color pressed = OverlayOf(Theme.Light.PressedOverlay);
+
+        MoveTo(text);
+        t.Window.MouseDown(text, MouseButton.Left);
+        t.Settle();
+        Assert.Equal(pressed, surface.Background.ColorOf());
+
+        MoveTo(outside);
+        Assert.Equal(OverlayOf(0), surface.Background.ColorOf());
+
+        MoveTo(padding);
+        Assert.Equal(pressed, surface.Background.ColorOf());
+
+        t.Window.MouseUp(padding, MouseButton.Left);
+        t.Settle();
+        Assert.Equal(OverlayOf(Theme.Light.HoverOverlay), surface.Background.ColorOf());
+        Assert.Equal(1, taps);
+
+        // Released outside, the press is not a click.
+        t.Window.MouseDown(padding, MouseButton.Left);
+        MoveTo(outside);
+        t.Window.MouseUp(outside, MouseButton.Left);
+        t.Settle();
+        Assert.Equal(1, taps);
+
+        void MoveTo(Point point)
+        {
+            t.Window.MouseMove(point);
+            t.Settle();
+        }
+
+        static Color OverlayOf(float amount) =>
+            Theme.Light.Overlay(Primitives.Color.Transparent, amount).ToAvaloniaColor();
     }
 }

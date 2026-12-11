@@ -25,6 +25,7 @@ internal sealed class Surface : Border
     private Theme? _theme;
     private bool _tappable;
     private bool _pressed;
+    private bool _pressedInside;
 
     /// <summary>
     /// Gets or sets the action that runs the action of the current view, connected once by the reconciler.
@@ -61,9 +62,21 @@ internal sealed class Surface : Border
         }
 
         _pressed = true;
+        _pressedInside = true;
         e.Pointer.Capture(this);
         e.Handled = true;
         Refresh();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (_pressed)
+        {
+            _pressedInside = IsInside(e);
+            Refresh();
+        }
     }
 
     /// <inheritdoc/>
@@ -79,7 +92,7 @@ internal sealed class Surface : Border
         e.Pointer.Capture(null);
         e.Handled = true;
         Refresh();
-        if (new Rect(Bounds.Size).Contains(e.GetPosition(this)))
+        if (IsInside(e))
         {
             TapAction?.Invoke();
         }
@@ -103,6 +116,8 @@ internal sealed class Surface : Border
         }
     }
 
+    private bool IsInside(PointerEventArgs e) => new Rect(Bounds.Size).Contains(e.GetPosition(this));
+
     // The background shown: that of the view, with the overlay under the pointer and while pressed if it is clickable.
     // A clickable view without background keeps a transparent one, to receive the pointer on its whole surface.
     private void Refresh()
@@ -113,7 +128,11 @@ internal sealed class Surface : Border
             return;
         }
 
-        float amount = !IsPointerOver ? 0 : _pressed ? _theme.PressedOverlay : _theme.HoverOverlay;
+        // While the surface captures the pointer, IsPointerOver is false above its content: the position of the pointer
+        // tells whether it is still inside.
+        float amount = _pressed ? (_pressedInside ? _theme.PressedOverlay : 0)
+            : IsPointerOver ? _theme.HoverOverlay
+            : 0;
         this.SetBrush(BackgroundProperty, _theme.Overlay(_background ?? Primitives.Color.Transparent, amount));
     }
 }
