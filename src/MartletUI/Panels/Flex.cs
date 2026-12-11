@@ -39,6 +39,13 @@ internal sealed class Flex
     public static readonly AttachedProperty<Primitives.Align?> SelfAlignProperty =
         AvaloniaProperty.RegisterAttached<Flex, Control, Primitives.Align?>("SelfAlign");
 
+    /// <summary>
+    /// Identifies whether a child is centered in its stack rather than in its own share of the space, which it does not
+    /// leave (the title of a toolbar).
+    /// </summary>
+    public static readonly AttachedProperty<bool> CenteredProperty =
+        AvaloniaProperty.RegisterAttached<Flex, Control, bool>("Centered");
+
     private Flex()
     {
     }
@@ -46,7 +53,8 @@ internal sealed class Flex
     /// <summary>
     /// Gets the properties that change the place of a child: a container declares them to lay out again.
     /// </summary>
-    public static AvaloniaProperty[] ChildProperties => [GrowProperty, FillWidthProperty, FillHeightProperty, SelfAlignProperty];
+    public static AvaloniaProperty[] ChildProperties =>
+        [GrowProperty, FillWidthProperty, FillHeightProperty, SelfAlignProperty, CenteredProperty];
 
     /// <summary>
     /// Gets the share of the remaining space given to a child.
@@ -103,6 +111,20 @@ internal sealed class Flex
     /// <param name="child">The child.</param>
     /// <param name="value">The alignment, or <see langword="null"/> for that of the container.</param>
     public static void SetSelfAlign(Control child, Primitives.Align? value) => child.SetValue(SelfAlignProperty, value);
+
+    /// <summary>
+    /// Gets a value indicating whether a child is centered in its stack rather than in its own share of the space.
+    /// </summary>
+    /// <param name="child">The child.</param>
+    /// <returns><see langword="true"/> if the child is centered in its stack.</returns>
+    public static bool GetCentered(Control child) => child.GetValue(CenteredProperty);
+
+    /// <summary>
+    /// Sets a value indicating whether a child is centered in its stack rather than in its own share of the space.
+    /// </summary>
+    /// <param name="child">The child.</param>
+    /// <param name="value"><see langword="true"/> if the child is centered in its stack.</param>
+    public static void SetCentered(Control child, bool value) => child.SetValue(CenteredProperty, value);
 
     /// <summary>
     /// Places a child on one axis: stretched if it fills or if the alignment asks for it, otherwise at its natural size

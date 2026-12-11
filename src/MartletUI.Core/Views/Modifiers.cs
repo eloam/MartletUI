@@ -298,34 +298,6 @@ public static class Modifiers
         where T : View => (T)(AsView(view) with { ZoomSetting = ZoomSetting.Fixed(zoom) });
 
     /// <summary>
-    /// Names a screen of a navigation stack: the bar of the stack shows the title while the screen is on top, and the
-    /// back button of the screen above it shows the title as its label.
-    /// </summary>
-    /// <remarks>
-    /// The title is read from the root view of the screen: the view that the destination returns, the root of the stack,
-    /// or the view that the <c>Body</c> of a screen component returns; not from a view nested deeper. The window keeps its
-    /// own title.
-    /// </remarks>
-    /// <example>
-    /// <code>
-    /// NavigationStack(Path,
-    ///     List(Todos, todo =&gt; Button(todo.Title, () =&gt; Path.Add(todo))).NavigationTitle("Tasks"),
-    ///     todo =&gt; TextField(todo.Bind.Title).NavigationTitle(todo.Title))
-    /// </code>
-    /// </example>
-    /// <typeparam name="T">The type of the view.</typeparam>
-    /// <param name="view">The root view of a screen.</param>
-    /// <param name="title">The title of the screen.</param>
-    /// <returns>A copy of the view with the title.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
-    public static T NavigationTitle<T>(this T view, string title)
-        where T : View
-    {
-        ArgumentNullException.ThrowIfNull(title);
-        return (T)(AsView(view) with { ScreenTitle = title });
-    }
-
-    /// <summary>
     /// Declares how a navigation stack draws the screen of its entries of type <typeparamref name="T"/>: a view computed
     /// again with its entry.
     /// </summary>
@@ -345,7 +317,7 @@ public static class Modifiers
     /// <example>
     /// <code>
     /// NavigationStack(Home())
-    ///     .Destination&lt;Todo&gt;(todo =&gt; TextField(todo.Bind.Title).NavigationTitle(todo.Title))
+    ///     .Destination&lt;Todo&gt;(todo =&gt; TextField(todo.Bind.Title))
     ///     .Destination&lt;Project&gt;(project =&gt; new ProjectScreen(project))
     /// </code>
     /// </example>
@@ -559,6 +531,52 @@ public static class Modifiers
     /// <param name="align">The alignment of the children.</param>
     /// <returns>A copy of the stack with the alignment.</returns>
     public static StackView Alignment(this StackView stack, Align align) => stack with { CrossAlign = align };
+
+    /// <summary>
+    /// Shows a title in the center of a toolbar; a title too long for the space between the views ends with an ellipsis.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="title">The title, in the headline style of the theme.</param>
+    /// <returns>A copy of the toolbar with the title.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static ToolbarView Title(this ToolbarView toolbar, string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return toolbar with { Title = Ui.Text(title).Font(TextStyle.Headline) };
+    }
+
+    /// <summary>
+    /// Shows a view in the center of a toolbar, such as a title with a look of its own or a search field.
+    /// </summary>
+    /// <remarks>
+    /// The view takes the place of the first <c>Spacer()</c> of the bar, or follows its views when it has none. It is
+    /// centered in the bar, or as near as the views on its sides allow.
+    /// </remarks>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="title">The view.</param>
+    /// <returns>A copy of the toolbar with the view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static ToolbarView Title(this ToolbarView toolbar, View title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return toolbar with { Title = title };
+    }
+
+    /// <summary>
+    /// Sets the space between the views of a toolbar.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="spacing">The space between the views.</param>
+    /// <returns>A copy of the toolbar with the spacing.</returns>
+    public static ToolbarView Spacing(this ToolbarView toolbar, float spacing) => toolbar with { Spacing = spacing };
+
+    /// <summary>
+    /// Sets the vertical alignment of the views of a toolbar.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="align">The alignment of the views.</param>
+    /// <returns>A copy of the toolbar with the alignment.</returns>
+    public static ToolbarView Alignment(this ToolbarView toolbar, Align align) => toolbar with { CrossAlign = align };
 
     /// <summary>
     /// Sets the space between the children of a scroll view.

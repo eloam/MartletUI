@@ -326,10 +326,13 @@ public static class Ui
     /// <para>
     /// The screens below the top one are kept, hidden, and come back as they were left: scroll position, caret, focus.
     /// They disappear when they are covered (<c>OnDisappear</c>, their tasks cancelled) and appear again when they are on
-    /// top. A bar above the screen on top shows its title (<c>.NavigationTitle("Details")</c>) and, when a screen is
-    /// pushed, a back button labeled with the title of the screen below; the look comes from <c>Theme.NavigationBar</c>.
-    /// The back button, Alt+← (and Cmd+[ on macOS) and the back button of the mouse go back in the innermost visible
-    /// stack that can go back; a key that the focused field uses, such as Option+← on macOS, stays with the field.
+    /// top.
+    /// </para>
+    /// <para>
+    /// The stack draws its screens and nothing else: a screen shows its own title and back button, with any views, or
+    /// with a <see cref="Toolbar(View[])"/>. Alt+← (and Cmd+[ on macOS) and the back button of the mouse
+    /// go back in the innermost visible stack that can go back; a key that the focused field uses, such as Option+← on
+    /// macOS, stays with the field.
     /// </para>
     /// </remarks>
     /// <example>
@@ -467,6 +470,43 @@ public static class Ui
         ArgumentNullException.ThrowIfNull(value);
         return Button(label, () => Navigation.Push(value));
     }
+
+    /// <summary>
+    /// Creates a bar of views side by side, such as the header of a screen: buttons, a title, a search field.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The bar is a row, as <see cref="HStack(View[])"/>, that fills the width: a <c>Spacer()</c> sends the next views to
+    /// the right. <c>.Title("Tasks")</c> shows a title in the center; a title elsewhere is a <c>Text</c> among the views.
+    /// </para>
+    /// <para>
+    /// Its look is a start, which modifiers replace: <c>.Background(…)</c>, <c>.Border(…)</c>, <c>.Radius(…)</c>,
+    /// <c>.Height(…)</c>, <c>.Padding(…)</c>, <c>.Spacing(…)</c>. A line on one side is a <c>Divider()</c> next to the
+    /// bar.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// VStack(
+    ///     Toolbar(
+    ///             Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost),
+    ///             Spacer(),
+    ///             Button("Delete", Delete).Style(ButtonStyle.Danger))
+    ///         .Title(todo.Title),
+    ///     TextField(todo.Bind.Title))
+    /// </code>
+    /// </example>
+    /// <param name="children">The views of the bar, from left to right.</param>
+    /// <returns>The toolbar view.</returns>
+    public static ToolbarView Toolbar(params View?[] children) => ToolbarView.Of(Flatten(children));
+
+    /// <summary>
+    /// Creates a bar whose views are those of a block (see <see cref="VStack(Action)"/>).
+    /// </summary>
+    /// <param name="content">The block, whose views are those of the bar, from left to right.</param>
+    /// <returns>The toolbar view.</returns>
+    public static ToolbarView Toolbar([ViewBuilder] Action content) =>
+        ToolbarView.Of(Flatten(ViewCollector.Collect(content, content)));
 
     /// <summary>
     /// Creates layers, the last child on top, centered unless <c>.Alignment(…)</c> is set.

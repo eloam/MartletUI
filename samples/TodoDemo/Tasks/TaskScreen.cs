@@ -8,7 +8,7 @@ namespace TodoDemo.Tasks;
 /// </summary>
 /// <remarks>
 /// The screen is created once, when the task is pushed on the navigation stack, and released when it leaves it. Its state
-/// belongs to the task: editing the title here renames the task in the list below, and in the bar.
+/// belongs to the task: editing the title here renames the task in the list below, and in the toolbar.
 /// </remarks>
 /// <param name="todo">The task shown.</param>
 /// <param name="store">The tasks of the application.</param>
@@ -17,14 +17,20 @@ public sealed class TaskScreen(Todo todo, TaskStore store) : Component
     /// <inheritdoc/>
     public override View Body =>
         VStack(
-                TextField(todo.Bind.Title, "Title"),
-                Checkbox(todo.Bind.Done, "Done"),
-                Spacer(),
-                HStack(Spacer(), Button("Delete", Delete).Style(ButtonStyle.Danger)))
-            .Spacing(12)
-            .Padding(24)
-            // The bar of the stack shows the title as it is typed.
-            .NavigationTitle(todo.Title);
+                // The header is a view of the screen, like any other.
+                Toolbar(
+                        Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost),
+                        Spacer(),
+                        Button("Delete", Delete).Style(ButtonStyle.Danger))
+                    .Title(todo.Title),
+                Divider(),
+                VStack(
+                        TextField(todo.Bind.Title, "Title"),
+                        Checkbox(todo.Bind.Done, "Done"))
+                    .Spacing(12)
+                    .Padding(24)
+                    .Grow())
+            .Spacing(0);
 
     // Goes back first: the screen leaves the stack, then the task leaves the list.
     private void Delete()

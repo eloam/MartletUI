@@ -41,6 +41,7 @@ internal abstract class ViewAdapter
         DividerView => DividerAdapter.Instance,
         BoxView => BoxAdapter.Instance,
         ZStackView => ZStackAdapter.Instance,
+        ToolbarView => ToolbarAdapter.Instance,
         CanvasView => CanvasAdapter.Instance,
         MenuBarView => MenuBarAdapter.Instance,
         EditorView => EditorAdapter.Instance,

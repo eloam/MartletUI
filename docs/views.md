@@ -13,6 +13,7 @@ enables implicit usings imports the factories and the namespaces of the framewor
 | `TextField(Bind.Name, "Placeholder", onSubmit)` | A single-line text field (selection, undo, input methods, context menu) |
 | `Checkbox(Bind.Done, "Label")` | A checkbox with an optional label |
 | `VStack(…)`, `HStack(…)` | Vertical and horizontal stacks; children as arguments or as a [block](#blocks) |
+| `Toolbar(…)` | A bar of views with an optional title in its center (see [Toolbars](#toolbars)) |
 | `ScrollView(…)` | Views stacked along an axis that [scroll](#scrolling) when they do not fit |
 | `List(items, row)` | A scrolling list that builds only the rows in view (see [Long lists](#long-lists)) |
 | `ZStack(…)` | Layers; the last child is on top and receives the clicks |
@@ -41,6 +42,39 @@ share: a long text that grows is cut short with an ellipsis instead of overflowi
 ```csharp
 HStack(Checkbox(todo.Bind.Done), Text(todo.Title).Grow())   // a long title ends with "…" at the edge of the row
 ```
+
+## Toolbars
+
+`Toolbar` is a row that fills the width: the header of a screen, the tools of an editor, a status bar. A `Spacer()`
+sends the next views to the right, and `.Title(…)` shows a title in the center.
+
+```csharp
+Toolbar(
+        Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost),
+        Spacer(),
+        Button("Delete", Delete).Style(ButtonStyle.Danger))
+    .Title(todo.Title)
+
+Toolbar(Button("Bold", Bold), Button("Italic", Italic), Spacer(), Text($"{Words} words"))   // no title
+```
+
+- **The title is centered in the bar**, even between views of different widths. When there is no room, it stays beside
+  them and ends with an ellipsis. It takes the place of the first `Spacer()`, or follows the views.
+- **The title can be any view**: `.Title(Text("Tasks").Bold().Foreground(ColorRole.Accent))`, `.Title(SearchField())`.
+  A title on the left is a `Text` among the views.
+- **The look is yours.** The bar starts 44 high, with the surface color of the theme, and each modifier replaces its
+  part; its buttons keep their own style:
+
+  ```csharp
+  Toolbar(…)
+      .Background("#FFE08A")               // or a role of the theme; "#00000000" for none
+      .Border(ColorRole.Border).Radius(12) // a floating bar
+      .Height(60).Padding(16, 0).Spacing(12)
+      .Foreground(ColorRole.Accent)        // the title and the other texts
+  ```
+
+- **A line on one side** is a `Divider()` above or below the bar, in a stack without spacing.
+- **The same bar everywhere** is a function: `View AppBar(params View?[] views) => Toolbar(views).Height(60);`.
 
 ## Scrolling
 

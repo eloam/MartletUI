@@ -7,6 +7,8 @@ using Avalonia.Headless.XUnit;
 using MartletUI.Runtime;
 using MartletUI.State;
 using MartletUI.Tests.Probes;
+using MartletUI.Widgets;
+using TodoDemo.Tasks;
 
 namespace MartletUI.Tests;
 
@@ -42,6 +44,26 @@ public class NavigationStackTests
         t.Settle();
         Assert.True(Shows(t, "a: open"));
         Assert.False(t.HasText("b: open"));
+    }
+
+    [AvaloniaFact]
+    public void A_stack_draws_its_screens_and_nothing_else()
+    {
+        var probe = new TaskStackProbe();
+        using var t = new MartletTestHost(probe);
+        AssertScreenFillsStack();
+
+        probe.Path.Add(new Todo("first"));
+        t.Settle();
+
+        AssertScreenFillsStack();
+
+        void AssertScreenFillsStack()
+        {
+            MartletNavigationStack stack = t.Controls.OfType<MartletNavigationStack>().Single();
+            Assert.All(stack.Children, child => Assert.IsType<ScreenHost>(child));
+            Assert.Equal(t.BoundsOf(stack), t.BoundsOf(stack.Children.Single(child => child.IsVisible)));
+        }
     }
 
     [AvaloniaFact]

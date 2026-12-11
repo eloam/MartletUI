@@ -36,9 +36,8 @@ public sealed partial class SimpleStackProbe(View home, Func<NavigationStackView
     {
         NavigationStackView stack = NavigationStack(home)
             .Destination<Route.Item>(item => VStack(
-                    Text($"Item {item.Name}"),
-                    Button("Close item", () => Navigation.Back()))
-                .NavigationTitle(item.Name))
+                Text($"Item {item.Name}"),
+                Button("Close item", () => Navigation.Back())))
             .Destination<string>(CreateDraft);
         return more is null ? stack : more(stack);
     }

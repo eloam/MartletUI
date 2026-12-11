@@ -5,6 +5,7 @@
 - **Spike**: done (see [Spike results](#spike-results))
 - **Implementation**: steps 1 to 3 of 4 done (see [Implementation results](#implementation-results))
 - **Addendum**: [simple navigation](#addendum-simple-navigation), proposed and accepted on 2026-12-08
+- **Revised**: the stack draws no bar, by the decision of 2026-12-11 (see [Title and bar](#title-and-bar))
 
 ## Summary
 
@@ -20,11 +21,14 @@ public sealed partial class TasksScreen(TaskStore store) : Component
 
     public override View Body =>
         NavigationStack(Path,
-            List(store.Todos, todo => Button(todo.Title, () => Path.Add(todo))).NavigationTitle("Tasks"),
+            List(store.Todos, todo => Button(todo.Title, () => Path.Add(todo))),
             todo => TodoDetail(todo));
 
     private View TodoDetail(Todo todo) =>
-        VStack(TextField(todo.Bind.Title), Checkbox(todo.Bind.Done)).NavigationTitle(todo.Title);
+        VStack(
+            Toolbar(Button("‹ Tasks", Navigation.Back)).Title(todo.Title),
+            TextField(todo.Bind.Title),
+            Checkbox(todo.Bind.Done));
 }
 ```
 
@@ -42,8 +46,7 @@ public override View Body => Selected is { } todo
 
 - **Coming back rebuilds the list**: its controls were released, so its scroll position, its focus and the caret of its
   fields are lost.
-- **Each application draws its own back button and title**, and none answers the back keys of the platform (Alt+←, the
-  mouse back button).
+- **No application answers the back keys of the platform** (Alt+←, the mouse back button).
 - **A second level** needs a second state and nested conditions; a deep link needs to know them all.
 - **A modal panel** is a `ZStack` with a scrim drawn by hand: it covers its parent only (not the window, not the menu
   bar), Tab leaves it, Escape does nothing, and the focus is not given back when it closes.
@@ -62,11 +65,16 @@ public static class Ui
     // The destination creates the screen of an entry, once; the component lives as long as its entry.
     public static NavigationStackView NavigationStack<T>(
         StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null);
+
+    // A bar of views, such as the header of a screen; the stack never draws one.
+    public static ToolbarView Toolbar(params View?[] children);
+    public static ToolbarView Toolbar([ViewBuilder] Action content);
 }
 
 public static class Modifiers   // and ComponentModifiers, with the same signatures
 {
-    public static T NavigationTitle<T>(this T view, string title) where T : View;
+    public static ToolbarView Title(this ToolbarView toolbar, string title);
+    public static ToolbarView Title(this ToolbarView toolbar, View title);
 
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<View> content) where T : View;
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<Component> content) where T : View;
@@ -76,8 +84,7 @@ public static class Modifiers   // and ComponentModifiers, with the same signatu
 ```
 
 - The item overloads exist for a reference type and for a nullable value type (`Binding<int?>`), as `.ScrollPosition`.
-- The view record is `NavigationStackView`, by the rule of the other views. The title is an internal property of `View`
-  that does not take the name of the modifier, copied by `ViewProps.CopyFrom` and `ViewProps.Inherit`.
+- The view record is `NavigationStackView`, by the rule of the other views.
 - No Avalonia type is exposed.
 
 ### The path is state
@@ -175,7 +182,7 @@ covered screen never.
 
 | Input | Goes back |
 |---|---|
-| The back button of the bar | Yes |
+| A button of the screen that calls `Navigation.Back()` | Yes |
 | Alt+← (every desktop), the back button of a mouse | Yes: Avalonia raises `TopLevel.BackRequested` (its `PlatformHotkeyConfiguration.Back`) |
 | Cmd+[ on macOS (Finder, Safari, Xcode) | Yes: added by the host, which Avalonia does not do |
 | The back button of Android | Yes, through `BackRequested`, with the mobile hosts |
@@ -187,14 +194,19 @@ A text field keeps its own keys: on macOS, Option+← moves the caret by a word 
 
 ### Title and bar
 
-`.NavigationTitle("Details")` on the view of a screen names it. The stack draws a bar above the screen on top when it
-has a title or when the stack can go back: a back button labeled with the title of the screen below (the theme's "Back"
-when it has none), then the title. The window keeps its own title.
+A stack draws its screens and nothing else. The title, the back button and the rest of the header of a screen are views
+of that screen, so their design belongs to the application. The window keeps its own title.
 
-The bar comes from the theme, like every control: `Theme.NavigationBar` (`NavigationBarTheme`: background, separator,
-height, padding, title style, back button style and label), and its `Template` receives a `NavigationBarState` (title,
-back title, whether it can go back, the back action) to draw a bar of its own. The title is read from the view that the
-screen returns (its root view), not from a view nested deeper.
+`Toolbar(…)` is a general bar of views, for the header of a screen or anything else: a row that fills the width, where a
+`Spacer()` sends the next views to the right. `.Title("Tasks")` shows a title in its center, or `.Title(view)` any view.
+The back button is a button like any other. The bar has a look to start with (height, padding, background), and each
+modifier replaces its part.
+
+Step 2 first had the stack draw a bar from `.NavigationTitle`, with a look in the theme (`Theme.NavigationBar`) and a
+template. It imposed a design: the bar showed on every pushed screen, no screen could refuse it, and a template changed
+it for every stack at once. The title only fed the bar, so it is gone with it. A bar made for navigation only,
+`NavigationBar(title, back)`, was tried next and dropped before it was merged: a fixed glyph, button, title font and
+separator left little to change, and modifiers reached the outside of the bar rather than its content.
 
 ### Sheets
 
@@ -275,8 +287,9 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 1. **`NavigationStack`** (done): the path read in its own scope, both destinations, covered screens kept with their lifecycles,
    the focus given back. Tests: the spike's, plus the rows of a `List` in a covered screen, a stack in a screen, a closed
    window (`LifetimeTests`).
-2. **Bar, title and back** (done): `.NavigationTitle`, `NavigationBarTheme` and its template, the back button,
-   `BackRequested`, Cmd+[ on macOS, the innermost visible stack. The sample app opens a task in a screen of its own.
+2. **Bar, title and back** (done, the bar [revised](#title-and-bar) since): `.NavigationTitle`, `NavigationBarTheme` and
+   its template, the back button, `BackRequested`, Cmd+[ on macOS, the innermost visible stack. The sample app opens a
+   task in a screen of its own.
 3. **Simple navigation** ([addendum](#addendum-simple-navigation), done): a stack that keeps its path,
    destinations by type, `NavigationLink`, `Navigation.Back()`. The sample app drops its `Path`: a link on each row,
    `Navigation.Back()` in Delete; its tests check the screen shown instead of the path.
@@ -304,7 +317,7 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 - **One destination function per stack**: a module cannot register its own screens (SwiftUI's
   `.navigationDestination(for:)` declared anywhere). The addendum declares one destination per type on the stack.
 - **No transitions and no swipe** before the animations of 0.4: a screen replaces the other at once.
-- **The title is read from the root view of a screen only.**
+- **No way back by default**: a screen that shows no back button is left with the keys or the mouse only.
 
 ## Risks
 
@@ -340,9 +353,8 @@ Each step is its own change, with its tests, the sample app, `docs/navigation.md
 - `NavigationLink(label, value)` and a `Dismiss` action for a view deep in the tree: with the environment of 0.4?
   Recommended at first: yes, not before. The [addendum](#addendum-simple-navigation) proposes them now, through the
   internal environment.
-- Buttons in the bar (SwiftUI's `.toolbar`), and the title of the window from the screen on top?
-- Keeping the user from leaving a screen (unsaved changes): hide the back button (`.NavigationBackButtonHidden()`, as
-  SwiftUI), or ask first? Recommended: later.
+- The title of the window from the screen on top?
+- Keeping the user from leaving a screen (unsaved changes): ignore the back keys, or ask first? Recommended: later.
 - Release covered screens beyond a depth, or when the application asks? Recommended: not before a real application needs
   it.
 - Sheets: closed by a click on the scrim (`.SheetDismissOnScrim()`)? Placed at the top of the window, as macOS attaches
@@ -640,6 +652,9 @@ screen re-evaluated, the path read by the declaring `Body`, every screen visible
 
 ### Step 2: bar, title and back (2026-12-08)
 
+The bar, the title and their theme, described here as they were built, were removed on 2026-12-11 (see
+[Revision](#revision-no-bar-drawn-by-the-stack-2026-12-11)); going back works as described.
+
 As designed, with these choices of implementation and these findings:
 
 - **The bar is the template of the stack**: a view (the standard bar, or `Theme.NavigationBar.Template`) reconciled
@@ -741,3 +756,30 @@ beside the earlier one, no check of the cancellation, a nearest stack that must 
 destination skipped. The unchanged code passes after them. The 509 tests of the repository pass on .NET 10 and .NET 11.
 
 Not checked in a real window: a menu item of the system menu bar of macOS acting on the stack that holds the focus.
+
+### Revision: no bar drawn by the stack (2026-12-11)
+
+The design of a screen belongs to the application (see [Title and bar](#title-and-bar)):
+
+- **Removed**: `.NavigationTitle` (and the internal `View.ScreenTitle`), `Theme.NavigationBar`,
+  `Theme.WithNavigationBar`, `NavigationBarTheme`, `NavigationBarState`, and the bar of `MartletNavigationStack`, whose
+  layout is again that of a panel. They were public in 0.2.0-preview.5 only.
+- **Added**: `Toolbar(…)` (`ToolbarView`), a row of views displayed by a `FlexStack`, as `HStack`, with a default
+  height, padding and background that modifiers replace. Its title takes the place of the first `Spacer()`, else the end
+  of the row, where it grows: it is cut short when space runs out. A layout property (`Flex.Centered`) then centers it
+  in the row, as near as its neighbors allow.
+- **Unchanged**: the back keys, the back button of the mouse, and the stack that they act on.
+- **The sample app** shows a `Toolbar` on the screen of a task: back, its title, Delete.
+
+Tests: the 11 for the back keys and the mouse moved to `BackNavigationTests`; the 12 of `NavigationBarTests` and the one
+of `SimpleNavigationTests` for the bar of the stack are gone. New: 14 in `ToolbarTests` (the width, the spacer, the
+title centered, beside a wide view, cut short, without a spacer, beside a view that grows, as any view, appearing
+without replacing the controls, a block, every modifier of the look, the spacing and the alignment, the spacing of the
+theme, a null title), one in `NavigationStackTests` (a stack draws its screens only) and one in `SimpleNavigationTests`
+(the back buttons of nested screens). Each of these 16 mutations fails at least one test: a bar that does not fill the
+width, a title centered in its share only, over its neighbors, that does not grow, beside the spacer it replaces or
+without a place of its own, every view centered, the spacing of the theme or of the bar ignored, the alignment ignored,
+another height, another padding, no background, the views at the top, no check of either title. The 512 tests of the
+repository pass on .NET 10 and .NET 11.
+
+Not checked in a real window; the toolbar and the screen of a task were looked at in a headless rendering.
