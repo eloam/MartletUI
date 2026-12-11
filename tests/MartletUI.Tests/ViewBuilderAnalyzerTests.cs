@@ -335,6 +335,12 @@ public class ViewBuilderAnalyzerTests
             }
             """));
 
+    // In the order of the code: the analyzers run at the same time.
     private static string[] Messages(string id, string code) =>
-        [.. Compile(code).Where(d => d.Id == id).Select(d => d.GetMessage(CultureInfo.InvariantCulture))];
+    [
+        .. Compile(code)
+            .Where(d => d.Id == id)
+            .OrderBy(d => d.Location.SourceSpan.Start)
+            .Select(d => d.GetMessage(CultureInfo.InvariantCulture)),
+    ];
 }

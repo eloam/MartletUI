@@ -213,8 +213,8 @@ internal static class ViewBuilderSyntax
     /// A view method of the application or of a component library gets a scope, as a <c>@Composable</c> function does in
     /// Compose: it runs later, re-evaluated alone when the state it reads changes and skipped when its arguments are
     /// equal. The method returns <c>View</c> itself, so that the scope can stand for its result; the factories and the
-    /// modifiers of the framework run at once, since they only build views. So does a method that takes a span: a scope
-    /// cannot keep it.
+    /// modifiers of the framework run at once, since they only build views. So does a method that takes a value that a
+    /// scope cannot keep: a span, or an interface with static abstract members, which cannot be a type argument.
     /// </remarks>
     /// <param name="method">The method called at the start of the statement.</param>
     /// <returns><see langword="true"/> if the call gets a scope; otherwise, <see langword="false"/>.</returns>
@@ -224,7 +224,8 @@ internal static class ViewBuilderSyntax
         return IsInterceptable(definition)
             && definition.ReturnType.ToDisplayString() == ViewTypeName
             && definition.ContainingAssembly?.Name != CoreAssemblyName
-            && !definition.Parameters.Any(p => p.Type.IsRefLikeType)
+            && (definition.IsStatic || CanBeInput(definition.ContainingType))
+            && definition.Parameters.All(p => CanBeInput(p.Type))
             && definition.Parameters.Length + (definition.IsStatic ? 0 : 1) <= MaxScopeInputs;
     }
 
@@ -306,6 +307,14 @@ internal static class ViewBuilderSyntax
 
         return false;
     }
+
+    // Whether a value of a type can be an input of a scope, which keeps it in a tuple.
+    private static bool CanBeInput(ITypeSymbol type) =>
+        !type.IsRefLikeType
+        && (type.TypeKind != TypeKind.Interface
+            || !type.AllInterfaces.Add((INamedTypeSymbol)type)
+                .SelectMany(i => i.GetMembers())
+                .Any(member => member is { IsStatic: true, IsAbstract: true }));
 
     private static bool IsAssemblyVisible(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;

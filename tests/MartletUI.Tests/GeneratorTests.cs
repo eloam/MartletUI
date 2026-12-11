@@ -512,6 +512,48 @@ public class GeneratorTests
             """));
 
     [Fact]
+    public void View_methods_with_like_names_have_their_own_interceptors() =>
+        Assert.Empty(Compile("""
+            public static class A_B { public static View Row(int value) => Text("a"); }
+            public static class A
+            {
+                public static class B { public static View Row(int value) => Text("b"); }
+            }
+            public class Page : Component
+            {
+                public override View Body => VStack(() =>
+                {
+                    A_B.Row(1);
+                    A.B.Row(2);
+                    Cell<int>(1);
+                    Cell<int, string>(2);
+                });
+                public View Cell<T>(T value) => Text($"{value}");
+                public View Cell<T, U>(T value) => Text($"{value}");
+            }
+            """));
+
+    [Fact]
+    public void A_view_method_of_an_interface_with_static_abstract_members_compiles_in_a_block() =>
+        Assert.Empty(Compile("""
+            public interface IRow
+            {
+                static abstract View Empty { get; }
+                View Draw(string text);
+            }
+            public interface IWideRow : IRow;
+            public class Page(IRow row, IWideRow wide) : Component
+            {
+                public override View Body => VStack(() =>
+                {
+                    row.Draw("a");
+                    Boxed(wide).Padding(4);
+                });
+                public View Boxed(IWideRow value) => value.Draw("b");
+            }
+            """));
+
+    [Fact]
     public void A_view_method_that_takes_a_span_compiles_in_a_block() =>
         Assert.Empty(Compile("""
             public class Page : Component

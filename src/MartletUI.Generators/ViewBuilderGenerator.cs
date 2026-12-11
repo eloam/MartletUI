@@ -137,15 +137,24 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
         IMethodSymbol definition = (method.ReducedFrom ?? method).OriginalDefinition;
         return new Site(
             KeyOf(definition, kind),
+            NameOf(definition, kind),
             InterceptorOf(definition, kind),
             location.GetInterceptsLocationAttributeSyntax(),
             invocation.SyntaxTree.FilePath,
             invocation.SpanStart);
     }
 
-    // A stable name per intercepted method and kind of interception, made of its type, its name and the types of its
-    // parameters.
+    // The intercepted method and the kind of interception: what the calls of the same interceptor share.
     private static string KeyOf(IMethodSymbol method, InterceptionKind kind)
+    {
+        string parameters = string.Join(", ", method.Parameters.Select(p => p.Type.ToDisplayString(s_typeFormat)));
+        string container = method.ContainingType.ToDisplayString(s_typeFormat);
+        return $"{kind} {container}.{method.Name}`{method.TypeParameters.Length}({parameters})";
+    }
+
+    // A readable name for an interceptor, made of the kind of interception, the type of the method, its name and the
+    // types of its parameters. Two methods can have the same one (A.B.Row and A_B.Row).
+    private static string NameOf(IMethodSymbol method, InterceptionKind kind)
     {
         string signature = method.ContainingType.ToDisplayString() + "_" + method.Name + "_"
             + string.Join("_", method.Parameters.Select(p => p.Type.ToDisplayString()));
@@ -156,6 +165,16 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
             _ => "View_",
         };
         return prefix + new string([.. signature.Select(c => char.IsLetterOrDigit(c) ? c : '_')]);
+    }
+
+    // The name of an interceptor, numbered if another one already has it.
+    private static string Unique(string name, HashSet<string> taken)
+    {
+        string unique = name;
+        for (int number = 2; !taken.Add(unique); number++)
+            unique = $"{name}_{number}";
+
+        return unique;
     }
 
     // The text of the interceptor of a method: it calls the method as written, then emits its view; or, for a view
@@ -267,6 +286,7 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
         text.AppendLine("    file static class ViewBuilderInterceptors");
         text.AppendLine("    {");
         bool first = true;
+        var names = new HashSet<string>();
         foreach (IGrouping<string, Site> method in sites.GroupBy(s => s.Key).OrderBy(g => g.Key, System.StringComparer.Ordinal))
         {
             if (!first)
@@ -276,7 +296,10 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
                 .OrderBy(s => s.File, System.StringComparer.Ordinal)
                 .ThenBy(s => s.Position)
                 .Select(s => s.Attribute));
-            text.Append(method.First().Interceptor.Replace(NamePlaceholder, method.Key).Replace(AttributesPlaceholder, attributes));
+            string name = Unique(method.First().Name, names);
+            text.Append(method.First().Interceptor
+                .Replace(NamePlaceholder, name)
+                .Replace(AttributesPlaceholder, attributes));
         }
 
         text.AppendLine("    }");
@@ -306,6 +329,7 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
         output.AddSource("ViewBuilderModule.g.cs", text.ToString());
     }
 
-    // One intercepted call: the interceptor of its method, its location, and its place for a stable order.
-    private sealed record Site(string Key, string Interceptor, string Attribute, string File, int Position);
+    // One intercepted call: the interceptor of its method and its name, its location, and its place for a stable order.
+    private sealed record Site(
+        string Key, string Name, string Interceptor, string Attribute, string File, int Position);
 }

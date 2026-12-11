@@ -41,6 +41,23 @@ public class LifetimeTests
         Assert.Equal(2, probe.Count);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_component_shown_in_two_windows_stays_in_the_one_that_is_not_closed(bool closesLast)
+    {
+        var probe = new CounterProbe();
+        using var first = new MartletTestHost(probe);
+        using var last = new MartletTestHost(probe);
+        (MartletTestHost closed, MartletTestHost open) = closesLast ? (last, first) : (first, last);
+
+        closed.Dispose();
+        Assert.Same(open.Host, probe.Host);
+
+        open.Dispose();
+        Assert.Null(probe.Host);
+    }
+
     [AvaloniaFact]
     public void A_component_that_moves_stays_in_its_window_until_it_leaves_it()
     {

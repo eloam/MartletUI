@@ -74,10 +74,6 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     private readonly Stack<Scope> _owners = new();
     private readonly RowRoots _rows = new();
     private readonly CoveredScreens _covered = new();
-
-    // The number of scopes that show each component: a component that moves is in two scopes until the old one is
-    // released.
-    private readonly Dictionary<Component, int> _displays = new(ReferenceEqualityComparer.Instance);
     private Node? _root;
 
     // The component that declares the list of the row being reconciled: a row is a root, out of the scopes of its list.
@@ -624,7 +620,8 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
             _scopes[id] = scope;
             if (view.Identity is Component component)
             {
-                Display(component);
+                // Gives the component access to the theme catalog (Component.Themes).
+                component.Attach(_host);
             }
         }
 
@@ -793,31 +790,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
         _covered.Forget(scope);
         if (scope.Identity is Component component)
         {
-            EndDisplay(component);
-        }
-    }
-
-    // Gives a component access to the theme catalog (Component.Themes).
-    private void Display(Component component)
-    {
-        _displays[component] = _displays.GetValueOrDefault(component) + 1;
-        component.Host = _host;
-    }
-
-    // Takes it back once no scope shows the component any more, unless another window shows it.
-    private void EndDisplay(Component component)
-    {
-        int displays = _displays[component] - 1;
-        if (displays > 0)
-        {
-            _displays[component] = displays;
-            return;
-        }
-
-        _displays.Remove(component);
-        if (ReferenceEquals(component.Host, _host))
-        {
-            component.Host = null;
+            component.Detach(_host);
         }
     }
 
