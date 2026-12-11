@@ -130,8 +130,8 @@ internal sealed class Surface : Border
 
         // While the surface captures the pointer, IsPointerOver is false above its content: the position of the pointer
         // tells whether it is still inside.
-        float amount = _pressed ? (_pressedInside ? _theme.PressedOverlay : 0)
-            : IsPointerOver ? _theme.HoverOverlay
+        float amount = _pressed ? (_pressedInside ? _theme.Tap.PressedOverlay : 0)
+            : IsPointerOver ? _theme.Tap.HoverOverlay
             : 0;
         this.SetBrush(BackgroundProperty, _theme.Overlay(_background ?? Primitives.Color.Transparent, amount));
     }

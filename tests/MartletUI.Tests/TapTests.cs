@@ -46,6 +46,26 @@ public class TapTests
     }
 
     [AvaloniaFact]
+    public void The_theme_changes_the_hover_and_pressed_overlays_of_tappable_views()
+    {
+        const float hover = 0.2f;
+        const float pressed = 0.4f;
+        Theme look = Theme.Light.WithTap(tap => tap with { HoverOverlay = hover, PressedOverlay = pressed });
+        using var t = new MartletTestHost(
+            new ViewProbe(() => VStack(Text("ligne").Padding(6).OnTap(() => { }))), themes: look);
+        Surface surface = Assert.IsType<Surface>(t.TextShowing("ligne").Parent);
+
+        t.Hover(surface);
+        Assert.Equal(
+            look.Overlay(Primitives.Color.Transparent, hover).ToAvaloniaColor(), surface.Background.ColorOf());
+
+        t.Window.MouseDown(t.BoundsOf(surface).Center, MouseButton.Left);
+        t.Settle();
+        Assert.Equal(
+            look.Overlay(Primitives.Color.Transparent, pressed).ToAvaloniaColor(), surface.Background.ColorOf());
+    }
+
+    [AvaloniaFact]
     public void A_tappable_view_pressed_on_its_content_shows_the_pressed_overlay_while_the_pointer_is_inside()
     {
         int taps = 0;

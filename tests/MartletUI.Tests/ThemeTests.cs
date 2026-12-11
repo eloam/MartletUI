@@ -124,4 +124,37 @@ public class ThemeTests
         Assert.Equal(t.BoundsOf(t.TextShowing("a")).Bottom + 20, t.BoundsOf(t.TextShowing("b")).Y);
         Assert.Equal(3, t.Controls.OfType<Avalonia.Controls.Border>().Last(b => b.Parent is Panels.FlexStack).Bounds.Height);
     }
+
+    [AvaloniaFact]
+    public void Dividers_take_the_look_of_the_theme()
+    {
+        Primitives.Color line = "#D00000";
+        Theme look = Theme.Light.WithDivider(divider => divider with { Color = line, Thickness = 5 });
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(Text("a"), Divider())), themes: look);
+
+        Avalonia.Controls.Border divider =
+            t.Controls.OfType<Avalonia.Controls.Border>().Last(b => b.Parent is Panels.FlexStack);
+        Assert.Equal(line.ToAvaloniaColor(), divider.Background.ColorOf());
+        Assert.Equal(5, divider.Bounds.Height);
+    }
+
+    [Fact]
+    public void The_colors_and_dimensions_set_on_the_theme_are_those_of_its_parts()
+    {
+        Theme set = Theme.Light with
+        {
+            DividerColor = ColorRole.Accent,
+            DividerThickness = 5,
+            HoverOverlay = 0.2f,
+            PressedOverlay = 0.4f,
+        };
+        Assert.Equal(new DividerTheme { Color = ColorRole.Accent, Thickness = 5 }, set.Divider);
+        Assert.Equal(new TapTheme { HoverOverlay = 0.2f, PressedOverlay = 0.4f }, set.Tap);
+
+        Theme changed = Theme.Light.WithDivider(_ => set.Divider).WithTap(_ => set.Tap);
+        Assert.Equal(ColorRole.Accent, changed.DividerColor);
+        Assert.Equal(5, changed.DividerThickness);
+        Assert.Equal(0.2f, changed.HoverOverlay);
+        Assert.Equal(0.4f, changed.PressedOverlay);
+    }
 }

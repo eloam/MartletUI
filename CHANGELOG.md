@@ -45,6 +45,9 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
 - The sample app opens a task in a screen of its own, where its title is edited, checked or deleted: a link on each row
   opens it, and Delete goes back with `Navigation.Back()`.
+- `DividerTheme` (`Theme.Divider`, `Theme.WithDivider`) and `TapTheme` (`Theme.Tap`, `Theme.WithTap`): the look of
+  separators and of clickable views (`.OnTap`) changes as that of the other controls. `Theme.DividerColor`,
+  `Theme.DividerThickness`, `Theme.HoverOverlay` and `Theme.PressedOverlay` remain, and read and write these parts.
 
 ### Changed
 
