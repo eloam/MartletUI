@@ -27,6 +27,8 @@ internal static class ControlTemplates
             template(new CheckboxState(checkbox.IsChecked, checkbox.Label, hovered, pressed)),
         TextFieldView field when (field.CustomTemplate ?? theme.TextField.Template) is { } template =>
             template(new TextFieldState(field.Value, field.Placeholder, focused, hovered)),
+        ToolbarView toolbar when (toolbar.CustomTemplate ?? theme.Toolbar.Template) is { } template =>
+            template(toolbar.StateIn(theme)),
         _ => null,
     };
 
@@ -38,4 +40,13 @@ internal static class ControlTemplates
     /// <returns>The colors of the button.</returns>
     public static ButtonVariant VariantOf(ButtonView button, Theme theme) =>
         button.Variant ?? (button.StyleName is { } name ? theme.Button[name] : theme.Button[button.Style]);
+
+    /// <summary>
+    /// Returns the colors of a toolbar: its custom colors, otherwise its named style, otherwise the standard style.
+    /// </summary>
+    /// <param name="toolbar">The view of the toolbar.</param>
+    /// <param name="theme">The theme of the toolbar.</param>
+    /// <returns>The colors of the toolbar.</returns>
+    public static ToolbarVariant VariantOf(ToolbarView toolbar, Theme theme) =>
+        toolbar.Variant ?? (toolbar.StyleName is { } name ? theme.Toolbar[name] : theme.Toolbar.Standard);
 }

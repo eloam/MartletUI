@@ -37,9 +37,13 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
   `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
   start again and its focus comes back when it is on top again.
-- `Toolbar(…)` is a bar of views, with an optional title in its center (`.Title("Tasks")`), whose look the modifiers
-  replace: background, border, corners, height, padding, spacing ([Toolbars](docs/views.md#toolbars)). A navigation
-  stack draws no header by itself: a screen shows its own, such as a toolbar.
+- `Toolbar(…)` is a bar of views, with an optional title in its center (`.Title("Tasks")`)
+  ([Toolbars](docs/views.md#toolbars)). A navigation stack draws no header by itself: a screen shows its own, such as a
+  toolbar.
+- `ToolbarTheme` (`Theme.Toolbar`, `Theme.WithToolbar`): the look of every toolbar, as `ButtonTheme` for buttons.
+  Colors, height, padding, spacing, border of each side, corners and title style; styles by name
+  (`Theme.WithToolbarStyle`, `.Style("selection")`); a template. Each modifier of a toolbar replaces its part of the
+  look.
 - Alt+←, Cmd+[ on macOS and the back button of a mouse go back in the innermost visible navigation stack
   ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
 - The sample app opens a task in a screen of its own, where its title is edited, checked or deleted: a link on each row

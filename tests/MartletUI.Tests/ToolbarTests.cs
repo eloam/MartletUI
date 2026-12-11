@@ -105,10 +105,11 @@ public class ToolbarTests
     [AvaloniaFact]
     public void A_view_that_grows_keeps_its_share_of_the_space_beside_a_title()
     {
-        using MartletTestHost t = Show(Toolbar(Button("a").Grow(), Button("b")).Title("Title"));
+        // Layers, as the place of the title, which is centered instead of filling its share.
+        using MartletTestHost t = Show(Toolbar(ZStack(Button("a")).Grow(), Button("b")).Title("Title"));
 
         double natural = t.BoundsOf(t.ButtonLabeled("b")).Width;
-        Assert.True(t.BoundsOf(t.ButtonLabeled("a")).Width > 2 * natural);
+        Assert.True(t.BoundsOf(t.Controls.OfType<LayerStack>().First()).Width > 2 * natural);
     }
 
     [AvaloniaFact]
@@ -208,6 +209,18 @@ public class ToolbarTests
 
         Assert.Equal(
             spacing, t.BoundsOf(t.ButtonLabeled("b")).Left - t.BoundsOf(t.ButtonLabeled("a")).Right, Pixels);
+    }
+
+    [AvaloniaFact]
+    public void A_bar_grows_with_a_view_taller_than_it_unless_its_height_is_set()
+    {
+        const float tall = 90;
+        const float set = 30;
+        using MartletTestHost grown = Show(Toolbar(Box().Size(20, tall)));
+        using MartletTestHost fixedHeight = Show(Toolbar(Box().Size(20, 10)).Height(set));
+
+        Assert.Equal(tall, grown.BoundsOf(BarOf(grown)).Height, Pixels);
+        Assert.Equal(set, fixedHeight.BoundsOf(BarOf(fixedHeight)).Height, Pixels);
     }
 
     [Fact]

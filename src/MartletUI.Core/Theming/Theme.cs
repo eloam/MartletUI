@@ -106,6 +106,11 @@ public sealed record Theme(
     public MenuTheme Menu { get; init; } = MenuTheme.Default;
 
     /// <summary>
+    /// Gets the look of toolbars.
+    /// </summary>
+    public ToolbarTheme Toolbar { get; init; } = ToolbarTheme.Default;
+
+    /// <summary>
     /// Gets the look of the error that replaces a view whose code throws, while errors are shown in the window.
     /// </summary>
     public ErrorTheme Error { get; init; } = ErrorTheme.Default;
@@ -198,6 +203,13 @@ public sealed record Theme(
     public Theme WithMenu(Func<MenuTheme, MenuTheme> change) => this with { Menu = change(Menu) };
 
     /// <summary>
+    /// Returns a copy of this theme with a changed toolbar look.
+    /// </summary>
+    /// <param name="change">A function that receives the current toolbar look and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithToolbar(Func<ToolbarTheme, ToolbarTheme> change) => this with { Toolbar = change(Toolbar) };
+
+    /// <summary>
     /// Returns a copy of this theme with a changed look of errors.
     /// </summary>
     /// <param name="change">A function that receives the current look of errors and returns the new one.</param>
@@ -262,6 +274,14 @@ public sealed record Theme(
     /// <param name="variant">The colors of the style.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithButtonStyle(string name, ButtonVariant variant) => WithButton(b => b.With(name, variant));
+
+    /// <summary>
+    /// Returns a copy of this theme with a toolbar style added or replaced, used with <c>.Style("selection")</c>.
+    /// </summary>
+    /// <param name="name">The name of the style.</param>
+    /// <param name="variant">The colors of the style.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithToolbarStyle(string name, ToolbarVariant variant) => WithToolbar(b => b.With(name, variant));
 
     /// <summary>
     /// Returns a copy of this theme with the same corner radius for buttons, text fields and checkboxes.

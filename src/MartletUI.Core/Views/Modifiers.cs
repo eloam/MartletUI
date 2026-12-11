@@ -536,13 +536,14 @@ public static class Modifiers
     /// Shows a title in the center of a toolbar; a title too long for the space between the views ends with an ellipsis.
     /// </summary>
     /// <param name="toolbar">The toolbar to modify.</param>
-    /// <param name="title">The title, in the headline style of the theme.</param>
+    /// <param name="title">The title, in the style that the theme gives to titles
+    /// (<see cref="Theming.ToolbarTheme.TitleStyle"/>).</param>
     /// <returns>A copy of the toolbar with the title.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
     public static ToolbarView Title(this ToolbarView toolbar, string title)
     {
         ArgumentNullException.ThrowIfNull(title);
-        return toolbar with { Title = Ui.Text(title).Font(TextStyle.Headline) };
+        return toolbar with { Title = Ui.Text(title) };
     }
 
     /// <summary>
@@ -577,6 +578,33 @@ public static class Modifiers
     /// <param name="align">The alignment of the views.</param>
     /// <returns>A copy of the toolbar with the alignment.</returns>
     public static ToolbarView Alignment(this ToolbarView toolbar, Align align) => toolbar with { CrossAlign = align };
+
+    /// <summary>
+    /// Sets custom colors on a toolbar.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="variant">The colors of the toolbar.</param>
+    /// <returns>A copy of the toolbar with the colors.</returns>
+    public static ToolbarView Style(this ToolbarView toolbar, ToolbarVariant variant) =>
+        toolbar with { Variant = variant };
+
+    /// <summary>
+    /// Sets a toolbar style of the theme by name, added with <see cref="Theming.Theme.WithToolbarStyle"/>.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="styleName">The name of the style, case-insensitive.</param>
+    /// <returns>A copy of the toolbar with the style.</returns>
+    public static ToolbarView Style(this ToolbarView toolbar, string styleName) =>
+        toolbar with { StyleName = styleName };
+
+    /// <summary>
+    /// Replaces the look of this toolbar only; for every toolbar, use the template of the theme.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="template">The function that builds the look of the toolbar from its views and its title.</param>
+    /// <returns>A copy of the toolbar with the template.</returns>
+    public static ToolbarView Template(this ToolbarView toolbar, Func<ToolbarState, View> template) =>
+        toolbar with { CustomTemplate = template };
 
     /// <summary>
     /// Sets the space between the children of a scroll view.
