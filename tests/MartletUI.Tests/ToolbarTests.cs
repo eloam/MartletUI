@@ -59,7 +59,7 @@ public class ToolbarTests
     public void A_title_is_centered_in_the_bar_between_views_of_different_widths()
     {
         using MartletTestHost t = Show(
-            Toolbar(Button("A long label on the left"), Spacer(), Button("x")).Title("Title"));
+            Toolbar(Box().Size(120, 20), Spacer(), Box().Size(20, 20)).Title("Title"));
 
         Rect title = t.BoundsOf(t.TextShowing("Title"));
         Assert.Equal(WindowWidth / 2, title.Center.X, Pixels);
@@ -78,14 +78,13 @@ public class ToolbarTests
     [AvaloniaFact]
     public void A_title_that_would_cover_a_view_stays_beside_it()
     {
+        const float leftWidth = 220;
         using MartletTestHost t = Show(
-            Toolbar(Button("A very long label of the button on the left"), Spacer(), Button("x")).Title("Title"));
+            Toolbar(Box().Size(leftWidth, 20), Spacer(), Box().Size(20, 20)).Title("Title"));
 
-        Rect left = t.BoundsOf(t.ButtonLabeled("A very long label of the button on the left"));
         Rect title = t.BoundsOf(t.TextShowing("Title"));
-        Assert.True(
-            left.Right > (WindowWidth - title.Width) / 2, "The button must reach the place of a centered title.");
-        Assert.Equal(left.Right + Theme.Light.Spacing, title.Left, Pixels);
+        Assert.True(leftWidth > (WindowWidth - title.Width) / 2, "The left view must reach the place of the title.");
+        Assert.Equal(DefaultInset + leftWidth + Theme.Light.Spacing, title.Left, Pixels);
     }
 
     [AvaloniaFact]
