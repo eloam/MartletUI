@@ -57,12 +57,13 @@ public override View Body => Page()
 
 ## Named tokens
 
-Add your own colors, text styles and button styles, then use them by name:
+Add your own colors, text styles, button styles and toolbar styles, then use them by name:
 
 ```csharp
 theme.WithColor("success", "#16A34A")                                // .Background("success"), .Foreground("success")
      .WithTextStyle("caption", size: 12)                             // .Font("caption")
-     .WithButtonStyle("success", new("success", ColorRole.OnAccent)) // .Style("success")
+     .WithButtonStyle("success", new("success", ColorRole.OnAccent)) // Button(…).Style("success")
+     .WithToolbarStyle("selection", new(ColorRole.Accent, ColorRole.OnAccent)) // Toolbar(…).Style("selection")
 ```
 
 A color name missing from the theme is displayed in magenta, so the mistake shows immediately.
@@ -76,6 +77,7 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `ButtonTheme` | Padding, radius, font, `Primary` / `Secondary` / `Ghost` / `Danger` variants, named styles, template |
 | `TextFieldTheme` | Colors per state, minimum width, caret color and blink, selection, context menu labels, template |
 | `CheckboxTheme` | Colors per state, size, check mark thickness, template |
+| `ToolbarTheme` | Height, padding, spacing, border of each side, radius, title style, `Standard` variant, named styles, template |
 | `MenuTheme` | Drawn menu bar: background, bottom line, padding |
 | `ScrollBarTheme` | Thumb colors per state (rest, hover, drag), track, thickness, thin thickness while hidden, minimum thumb length, radius, auto-hide |
 | `ErrorTheme` | The error shown in place of a view that throws, in Debug: background, border, radius, padding, colors |
@@ -113,6 +115,12 @@ theme.WithTextField(f => f with
     Template = s => VStack(s.Editor, Divider().Height(2).Background(s.Focused ? ColorRole.Accent : ColorRole.Border))
         .Spacing(4),
 });
+
+// A toolbar: the template draws the bar and places t.Content where the views and the title appear
+theme.WithToolbar(bar => bar with
+{
+    Template = t => VStack(t.Content.Padding(16, 10), Divider().Height(2).Background(ColorRole.Accent)).Spacing(0),
+});
 ```
 
 | Control | The template receives |
@@ -120,6 +128,7 @@ theme.WithTextField(f => f with
 | `Button` | `Label`, `Variant` (colors of the chosen style), `Hovered`, `Pressed` |
 | `Checkbox` | `IsChecked`, `Label`, `Hovered`, `Pressed` |
 | `TextField` | `Value`, `Placeholder`, `Focused`, `Hovered`, `Editor` |
+| `Toolbar` | `Content` (the row, with the title in its center), `Items`, `Title`, `Variant` (colors of the chosen style) |
 
 Without a template, the standard look applies. The template also gives the control its size. The Sable theme of the
 sample app ([SableTheme.cs](../samples/TodoDemo/Design/SableTheme.cs)) uses two: underlined text fields and round checkboxes.

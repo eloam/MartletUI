@@ -480,9 +480,9 @@ public static class Ui
     /// the right. <c>.Title("Tasks")</c> shows a title in the center; a title elsewhere is a <c>Text</c> among the views.
     /// </para>
     /// <para>
-    /// Its look is a start, which modifiers replace: <c>.Background(…)</c>, <c>.Border(…)</c>, <c>.Radius(…)</c>,
-    /// <c>.Height(…)</c>, <c>.Padding(…)</c>, <c>.Spacing(…)</c>. A line on one side is a <c>Divider()</c> next to the
-    /// bar.
+    /// Its look is that of the theme (<see cref="Theming.ToolbarTheme"/>), in the style that <c>.Style("selection")</c>
+    /// names; modifiers replace it for this bar only: <c>.Background(…)</c>, <c>.Border(…)</c>, <c>.Radius(…)</c>,
+    /// <c>.Height(…)</c>, <c>.Padding(…)</c>, <c>.Spacing(…)</c>.
     /// </para>
     /// </remarks>
     /// <example>
@@ -498,7 +498,7 @@ public static class Ui
     /// </example>
     /// <param name="children">The views of the bar, from left to right.</param>
     /// <returns>The toolbar view.</returns>
-    public static ToolbarView Toolbar(params View?[] children) => ToolbarView.Of(Flatten(children));
+    public static ToolbarView Toolbar(params View?[] children) => new(Flatten(children));
 
     /// <summary>
     /// Creates a bar whose views are those of a block (see <see cref="VStack(Action)"/>).
@@ -506,7 +506,7 @@ public static class Ui
     /// <param name="content">The block, whose views are those of the bar, from left to right.</param>
     /// <returns>The toolbar view.</returns>
     public static ToolbarView Toolbar([ViewBuilder] Action content) =>
-        ToolbarView.Of(Flatten(ViewCollector.Collect(content, content)));
+        new(Flatten(ViewCollector.Collect(content, content)));
 
     /// <summary>
     /// Creates layers, the last child on top, centered unless <c>.Alignment(…)</c> is set.

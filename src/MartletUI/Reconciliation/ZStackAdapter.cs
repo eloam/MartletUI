@@ -28,6 +28,7 @@ internal sealed class ZStackAdapter : ViewAdapter<ZStackView, LayerStack>
     protected override void Update(Reconciler reconciler, Node node, LayerStack layers, ZStackView view, ViewEnvironment environment)
     {
         layers.Alignment = view.Alignment;
+        Flex.SetCentered(layers, view.IsCentered);
         ControlTree.Arrange(layers.Children, reconciler.ReconcileChildren(node, view.Children, environment.ForContentOf(view)));
     }
 
