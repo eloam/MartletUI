@@ -51,15 +51,16 @@ The controls that every non-trivial application needs.
   ([specification](spec/navigation.md#title-and-bar))
 - [x] Simple navigation: a stack that keeps its path, destinations by type, `NavigationLink` and `Navigation.Back()`
   ([specification](spec/navigation.md#addendum-simple-navigation))
-- [ ] Modal sheets ([specification](spec/navigation.md#sheets))
-- [ ] Context menu declared in the view
+- [x] Icons, in buttons and labels
 - [x] Cancellation token for asynchronous actions, cancelled when the window closes
   ([specification](spec/lifecycle.md#cancelling-actions))
+- [ ] Publish `0.2.0` on NuGet, with its [changelog](CHANGELOG.md)
 
 ### 0.3 — Input and media
 
 - [ ] Input controls: `Toggle`, `Picker`, `Slider`, multiline text
-- [x] Icons, in buttons and labels
+- [ ] Modal sheets ([specification](spec/navigation.md#sheets))
+- [ ] Context menu declared in the view
 - [ ] Images
 - [ ] File dialogs
 - [ ] Embedded fonts

@@ -44,5 +44,5 @@ projects), the namespaces of the framework are imported in every file.
 
 ## Documentation
 
-The [repository](https://github.com/eloam/MartletUI) has the documentation (state, views, theming, windows and menus),
-the sample application and the roadmap.
+The [repository](https://github.com/eloam/MartletUI) has the documentation (state, views, theming, navigation, windows
+and menus), the sample application and the roadmap.

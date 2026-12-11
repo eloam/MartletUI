@@ -181,5 +181,5 @@ An action goes back by itself with `Navigation.Back()`, or, on a path of the app
 
 ## Not yet
 
-Modal sheets (`.Sheet`) come next ([specification](../spec/navigation.md)). A link in a nested stack that pushes on an
+Modal sheets (`.Sheet`) come in 0.3 ([specification](../spec/navigation.md)). A link in a nested stack that pushes on an
 outer stack comes later, as in SwiftUI. A swipe to go back comes with the animations of 0.4.
