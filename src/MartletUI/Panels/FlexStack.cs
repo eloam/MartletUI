@@ -157,13 +157,23 @@ internal sealed class FlexStack : Panel
                 fillCross,
                 Flex.GetSelfAlign(child) ?? CrossAlign);
 
+            (double start, double length) = Flex.GetCentered(child)
+                ? Centered(mainAvailable, position, main, MainOf(child.DesiredSize))
+                : (position, main);
             child.Arrange(Vertical
-                ? new Rect(offset, position, cross, main)
-                : new Rect(position, offset, main, cross));
+                ? new Rect(offset, start, cross, length)
+                : new Rect(start, offset, length, cross));
             position += main + Spacing;
         }
 
         return finalSize;
+    }
+
+    // The place of a child at its natural length, in the middle of the stack or as near as its share of the space allows.
+    private static (double Start, double Length) Centered(double available, double position, double share, double natural)
+    {
+        double length = Math.Min(natural, share);
+        return (Math.Clamp((available - length) / 2, position, position + share - length), length);
     }
 
     private double MainOf(Size size) => Vertical ? size.Height : size.Width;

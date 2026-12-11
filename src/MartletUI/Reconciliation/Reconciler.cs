@@ -244,16 +244,14 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
         }
 
         // A group that no container unfolded (alone, as the content of a component or a row) stacks its children
-        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack, and its zoom and
-        // its title are those of the stack, which zooms the window once and names the screen once when the group is a
-        // root view.
+        // vertically. Its modifiers go to each child, as in a container; its key identifies the stack, and its zoom is
+        // that of the stack, which zooms the window once when the group is the root view.
         if (view is GroupView group)
         {
-            view = Ui.VStack([.. Ui.Unfold(group with { ZoomSetting = null, ScreenTitle = null })]) with
+            view = Ui.VStack([.. Ui.Unfold(group with { ZoomSetting = null })]) with
             {
                 Key = group.Key,
                 ZoomSetting = group.ZoomSetting,
-                ScreenTitle = group.ScreenTitle,
             };
         }
 
@@ -290,8 +288,8 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
         RenderTemplate(owner, template, owner.Environment.ForContentOf(owner.View));
 
     /// <summary>
-    /// Applies the view produced by the template of a control in a given environment, such as the bar of a navigation
-    /// stack, built in the environment of its screens.
+    /// Applies the view produced by the template of a control in a given environment, such as the view of a button, in
+    /// the color of its style.
     /// </summary>
     /// <param name="owner">The node of the templated control.</param>
     /// <param name="template">The view produced by the template.</param>

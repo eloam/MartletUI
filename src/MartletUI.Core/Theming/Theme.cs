@@ -58,24 +58,52 @@ public sealed record Theme(
     public float Spacing { get; init; } = 8;
 
     /// <summary>
-    /// Gets the color of <c>Divider</c> lines.
+    /// Gets the look of <c>Divider</c> lines.
     /// </summary>
-    public ColorValue DividerColor { get; init; } = ColorRole.Border;
+    public DividerTheme Divider { get; init; } = DividerTheme.Default;
 
     /// <summary>
-    /// Gets the thickness of <c>Divider</c> lines.
+    /// Gets the look of clickable views (<c>.OnTap</c>).
     /// </summary>
-    public float DividerThickness { get; init; } = 1;
+    public TapTheme Tap { get; init; } = TapTheme.Default;
 
     /// <summary>
-    /// Gets the opacity of the overlay on a clickable view (<c>.OnTap</c>) under the pointer.
+    /// Gets the color of <c>Divider</c> lines: <see cref="DividerTheme.Color"/> of <see cref="Divider"/>.
     /// </summary>
-    public float HoverOverlay { get; init; } = 0.04f;
+    public ColorValue DividerColor
+    {
+        get => Divider.Color;
+        init => Divider = Divider with { Color = value };
+    }
 
     /// <summary>
-    /// Gets the opacity of the overlay on a clickable view (<c>.OnTap</c>) while it is pressed.
+    /// Gets the thickness of <c>Divider</c> lines: <see cref="DividerTheme.Thickness"/> of <see cref="Divider"/>.
     /// </summary>
-    public float PressedOverlay { get; init; } = 0.08f;
+    public float DividerThickness
+    {
+        get => Divider.Thickness;
+        init => Divider = Divider with { Thickness = value };
+    }
+
+    /// <summary>
+    /// Gets the opacity of the overlay on a clickable view (<c>.OnTap</c>) under the pointer:
+    /// <see cref="TapTheme.HoverOverlay"/> of <see cref="Tap"/>.
+    /// </summary>
+    public float HoverOverlay
+    {
+        get => Tap.HoverOverlay;
+        init => Tap = Tap with { HoverOverlay = value };
+    }
+
+    /// <summary>
+    /// Gets the opacity of the overlay on a clickable view (<c>.OnTap</c>) while it is pressed:
+    /// <see cref="TapTheme.PressedOverlay"/> of <see cref="Tap"/>.
+    /// </summary>
+    public float PressedOverlay
+    {
+        get => Tap.PressedOverlay;
+        init => Tap = Tap with { PressedOverlay = value };
+    }
 
     /// <summary>
     /// Gets the look of the drawn menu bar.
@@ -91,11 +119,6 @@ public sealed record Theme(
     /// Gets the look of scroll bars.
     /// </summary>
     public ScrollBarTheme ScrollBar { get; init; } = ScrollBarTheme.Default;
-
-    /// <summary>
-    /// Gets the look of the bar of navigation stacks: the back button and the title of the screen on top.
-    /// </summary>
-    public NavigationBarTheme NavigationBar { get; init; } = NavigationBarTheme.Default;
 
     /// <summary>
     /// Gets the color of a value in this theme.
@@ -165,6 +188,21 @@ public sealed record Theme(
     public Theme WithCheckbox(Func<CheckboxTheme, CheckboxTheme> change) => this with { Checkbox = change(Checkbox) };
 
     /// <summary>
+    /// Returns a copy of this theme with a changed look of dividers.
+    /// </summary>
+    /// <param name="change">A function that receives the current look of dividers and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithDivider(Func<DividerTheme, DividerTheme> change) => this with { Divider = change(Divider) };
+
+    /// <summary>
+    /// Returns a copy of this theme with a changed look of clickable views (<c>.OnTap</c>).
+    /// </summary>
+    /// <param name="change">A function that receives the current look of clickable views and returns the new
+    /// one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithTap(Func<TapTheme, TapTheme> change) => this with { Tap = change(Tap) };
+
+    /// <summary>
     /// Returns a copy of this theme with a changed menu bar look.
     /// </summary>
     /// <param name="change">A function that receives the current menu bar look and returns the new one.</param>
@@ -184,14 +222,6 @@ public sealed record Theme(
     /// <param name="change">A function that receives the current look of scroll bars and returns the new one.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithScrollBar(Func<ScrollBarTheme, ScrollBarTheme> change) => this with { ScrollBar = change(ScrollBar) };
-
-    /// <summary>
-    /// Returns a copy of this theme with a changed look of the bar of navigation stacks.
-    /// </summary>
-    /// <param name="change">A function that receives the current look of the bar and returns the new one.</param>
-    /// <returns>The updated theme.</returns>
-    public Theme WithNavigationBar(Func<NavigationBarTheme, NavigationBarTheme> change) =>
-        this with { NavigationBar = change(NavigationBar) };
 
     /// <summary>
     /// Returns a copy of this theme where a role has a new color.

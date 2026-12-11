@@ -16,7 +16,7 @@ namespace MartletUI.Theming;
 /// apply its text styles.
 /// </para>
 /// <para>
-/// A navigation stack gives its handle to its screens and its bar: an action of a control below it acts on it
+/// A navigation stack gives its handle to its screens: an action of a control below it acts on it
 /// (<c>Navigation.Back()</c>). The handle of a stack stays the same across updates, so that a scope below it keeps its
 /// content when nothing else changed.
 /// </para>
