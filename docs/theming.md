@@ -79,6 +79,7 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `TextFieldTheme` | Colors per state, minimum width, caret color and blink, selection, context menu labels, template |
 | `DividerTheme` | Separator lines (`Divider()`): color, thickness |
 | `TapTheme` | Clickable views (`.OnTap`): hover and pressed overlays |
+| `FocusTheme` | Ring around the button or checkbox reached with Tab: color, thickness (0 for none), gap |
 | `CheckboxTheme` | Colors per state, size, check mark thickness, template |
 | `ToolbarTheme` | Height, padding, spacing, border of each side, radius, title style, `Standard` variant, named styles, template |
 | `MenuTheme` | Drawn menu bar: background, bottom line, padding |
@@ -90,7 +91,8 @@ Each part has its `With` method, which receives the part and returns the changed
 
 ```csharp
 theme.WithDivider(divider => divider with { Color = ColorRole.Accent, Thickness = 2 })
-     .WithTap(tap => tap with { HoverOverlay = 0.1f });
+     .WithTap(tap => tap with { HoverOverlay = 0.1f })
+     .WithFocus(focus => focus with { Color = ColorRole.Text });
 ```
 
 - **Views use roles**: `.Foreground(ColorRole.TextMuted)` adapts to every theme. A fixed color is still possible:
@@ -98,6 +100,8 @@ theme.WithDivider(divider => divider with { Color = ColorRole.Accent, Thickness 
 - **Modifiers take precedence** over the theme.
 - Buttons, checkboxes, text fields and scroll bars carry **our** look (a structure-only `ControlTheme`, not Fluent):
   their colors for each state (rest, hover, pressed, focus) come from the theme of their branch.
+- **The keyboard focus is visible**: Tab draws a ring around a button or a checkbox, with a template too, and a focused
+  text field changes its border. A click draws no ring.
 - Scroll bars float over the content and stay thin until the pointer rests on them. To keep them beside the content at
   their full thickness: `theme.WithScrollBar(bars => bars with { AutoHide = false })`.
 
@@ -140,5 +144,6 @@ theme.WithToolbar(bar => bar with
 | `TextField` | `Value`, `Placeholder`, `Focused`, `Hovered`, `Editor` |
 | `Toolbar` | `Content` (the row, with the title in its center), `Items`, `Title`, `Variant` (colors of the chosen style) |
 
-Without a template, the standard look applies. The template also gives the control its size. The Sable theme of the
+Without a template, the standard look applies. The template also gives the control its size, and the `.Padding`,
+`.Background`, `.Border` and `.Radius` of the control go around the template. The Sable theme of the
 sample app ([SableTheme.cs](../samples/TodoDemo/Design/SableTheme.cs)) uses two: underlined text fields and round checkboxes.

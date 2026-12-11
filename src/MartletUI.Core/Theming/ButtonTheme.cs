@@ -76,7 +76,7 @@ public sealed record ButtonTheme(
     /// <param name="name">The name of the style, case-insensitive.</param>
     /// <returns>The colors of the style, or those of the primary style if the name is unknown.</returns>
     public ButtonVariant this[string name] =>
-        Enum.TryParse(name, ignoreCase: true, out ButtonStyle style) ? this[style]
+        RoleNames.TryFind(name, out ButtonStyle style) ? this[style]
         : Custom.TryGetValue(name, out ButtonVariant? variant) ? variant
         : Primary;
 
@@ -88,7 +88,7 @@ public sealed record ButtonTheme(
     /// <returns>The updated theme.</returns>
     public ButtonTheme With(string name, ButtonVariant variant)
     {
-        if (!Enum.TryParse(name, ignoreCase: true, out ButtonStyle style))
+        if (!RoleNames.TryFind(name, out ButtonStyle style))
         {
             return this with
             {

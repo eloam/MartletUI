@@ -4,6 +4,7 @@
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -161,8 +162,22 @@ internal static class ViewBuilderSyntax
     }
 
     /// <summary>
-    /// Determines whether a method can be intercepted in a block: it returns a view, it is not the invocation of a
-    /// delegate, and the generated code can call it.
+    /// Determines whether a call of a block can be intercepted.
+    /// </summary>
+    /// <remarks>
+    /// A call of the method of a base class (<c>base.Header()</c>) cannot: the generated code, out of the class, would
+    /// call the method that overrides it.
+    /// </remarks>
+    /// <param name="invocation">The call.</param>
+    /// <param name="method">The method it calls.</param>
+    /// <returns><see langword="true"/> if the call can be intercepted; otherwise, <see langword="false"/>.</returns>
+    public static bool IsInterceptable(InvocationExpressionSyntax invocation, IMethodSymbol method) =>
+        invocation.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }
+        && IsInterceptable(method);
+
+    /// <summary>
+    /// Determines whether the calls of a method can be intercepted in a block: it returns a view, it is not the
+    /// invocation of a delegate, and the generated code can call it and name its types.
     /// </summary>
     /// <param name="method">The method called by the statement.</param>
     /// <returns><see langword="true"/> if the call can be intercepted; otherwise, <see langword="false"/>.</returns>
@@ -178,6 +193,15 @@ internal static class ViewBuilderSyntax
         if (!definition.IsStatic && definition.ContainingType.IsValueType)
             return false;
 
+        // The generated code is in another class: it cannot name a private type.
+        if (!IsTypeAccessible(definition.ContainingType)
+            || !IsTypeAccessible(definition.ReturnType)
+            || !definition.Parameters.All(p => IsTypeAccessible(p.Type))
+            || !definition.TypeParameters.All(t => t.ConstraintTypes.All(IsTypeAccessible)))
+        {
+            return false;
+        }
+
         // A private generic method would need a generic UnsafeAccessor; it is not intercepted.
         return !definition.IsGenericMethod || IsAccessibleFromAssembly(definition);
     }
@@ -189,7 +213,8 @@ internal static class ViewBuilderSyntax
     /// A view method of the application or of a component library gets a scope, as a <c>@Composable</c> function does in
     /// Compose: it runs later, re-evaluated alone when the state it reads changes and skipped when its arguments are
     /// equal. The method returns <c>View</c> itself, so that the scope can stand for its result; the factories and the
-    /// modifiers of the framework run at once, since they only build views.
+    /// modifiers of the framework run at once, since they only build views. So does a method that takes a value that a
+    /// scope cannot keep: a span, or an interface with static abstract members, which cannot be a type argument.
     /// </remarks>
     /// <param name="method">The method called at the start of the statement.</param>
     /// <returns><see langword="true"/> if the call gets a scope; otherwise, <see langword="false"/>.</returns>
@@ -199,6 +224,8 @@ internal static class ViewBuilderSyntax
         return IsInterceptable(definition)
             && definition.ReturnType.ToDisplayString() == ViewTypeName
             && definition.ContainingAssembly?.Name != CoreAssemblyName
+            && (definition.IsStatic || CanBeInput(definition.ContainingType))
+            && definition.Parameters.All(p => CanBeInput(p.Type))
             && definition.Parameters.Length + (definition.IsStatic ? 0 : 1) <= MaxScopeInputs;
     }
 
@@ -208,19 +235,33 @@ internal static class ViewBuilderSyntax
     /// <param name="method">The method.</param>
     /// <returns><see langword="true"/> if the method and its types are public or internal; otherwise,
     /// <see langword="false"/>.</returns>
-    public static bool IsAccessibleFromAssembly(IMethodSymbol method)
+    public static bool IsAccessibleFromAssembly(IMethodSymbol method) =>
+        IsAssemblyVisible(method.DeclaredAccessibility) && IsTypeAccessible(method.ContainingType);
+
+    /// <summary>
+    /// Determines whether the generated code, in the same assembly, can name a type.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> if the type, the types that contain it and its type arguments are public or
+    /// internal; otherwise, <see langword="false"/>.</returns>
+    public static bool IsTypeAccessible(ITypeSymbol type) => type switch
     {
-        if (!IsAssemblyVisible(method.DeclaredAccessibility))
-            return false;
+        IArrayTypeSymbol array => IsTypeAccessible(array.ElementType),
+        IPointerTypeSymbol or IFunctionPointerTypeSymbol => false,
+        IErrorTypeSymbol => true,
+        INamedTypeSymbol named => !named.IsFileLocal
+            && IsAssemblyVisible(named.DeclaredAccessibility)
+            && (named.ContainingType is null || IsTypeAccessible(named.ContainingType))
+            && named.TypeArguments.All(IsTypeAccessible),
+        _ => true,
+    };
 
-        for (INamedTypeSymbol? type = method.ContainingType; type is not null; type = type.ContainingType)
-        {
-            if (!IsAssemblyVisible(type.DeclaredAccessibility))
-                return false;
-        }
-
-        return true;
-    }
+    /// <summary>
+    /// Returns a name as it is written in code: <c>@event</c> for a name that is a keyword.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The name to write.</returns>
+    public static string InCode(string name) => SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
     /// <summary>
     /// Determines whether a method is <c>Ui.Show</c>, which adds any view to a block.
@@ -266,6 +307,14 @@ internal static class ViewBuilderSyntax
 
         return false;
     }
+
+    // Whether a value of a type can be an input of a scope, which keeps it in a tuple.
+    private static bool CanBeInput(ITypeSymbol type) =>
+        !type.IsRefLikeType
+        && (type.TypeKind != TypeKind.Interface
+            || !type.AllInterfaces.Add((INamedTypeSymbol)type)
+                .SelectMany(i => i.GetMembers())
+                .Any(member => member is { IsStatic: true, IsAbstract: true }));
 
     private static bool IsAssemblyVisible(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;

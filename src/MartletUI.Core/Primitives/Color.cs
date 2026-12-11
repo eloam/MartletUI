@@ -38,13 +38,15 @@ public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
     public static Color Hex(string hex)
     {
         string digits = hex.TrimStart('#');
-        uint value = uint.Parse(digits, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return digits.Length switch
+        if (digits.Length is not (6 or 8)
+            || !uint.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint value))
         {
-            6 => new((byte)(value >> 16), (byte)(value >> 8), (byte)value),
-            8 => new((byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value),
-            _ => throw new FormatException($"Invalid color '{hex}'. Use '#RRGGBB' or '#RRGGBBAA'."),
-        };
+            throw new FormatException($"Invalid color '{hex}'. Use '#RRGGBB' or '#RRGGBBAA'.");
+        }
+
+        return digits.Length == 6
+            ? new((byte)(value >> 16), (byte)(value >> 8), (byte)value)
+            : new((byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value);
     }
 
     /// <summary>

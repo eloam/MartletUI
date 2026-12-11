@@ -93,9 +93,15 @@ internal static class ViewProps
         };
     }
 
-    // The modifiers of the group that the child does not set itself; the key is left to the caller.
+    // The modifiers of the group that the child does not set itself; the key is left to the caller. A text style and a
+    // theme can each be set in several ways (a value or a name): the child that sets one keeps it, however the group
+    // sets its own.
     private static T InheritModifiers<T>(this T child, View group)
-        where T : View => (T)((View)child with
+        where T : View
+    {
+        View styled = child.TextStyle is null && child.TextStyleName is null ? group : child;
+        View themed = child.Theme is null && child.ThemeFamily is null && child.ThemeName is null ? group : child;
+        return (T)((View)child with
         {
             Padding = child.Padding ?? group.Padding,
             Width = child.Width ?? group.Width,
@@ -107,15 +113,17 @@ internal static class ViewProps
             BorderWidth = child.BorderWidth ?? group.BorderWidth,
             CornerRadius = child.CornerRadius ?? group.CornerRadius,
             Foreground = child.Foreground ?? group.Foreground,
-            TextStyle = child.TextStyle ?? group.TextStyle,
-            TextStyleName = child.TextStyleName ?? group.TextStyleName,
+            TextStyle = styled.TextStyle,
+            TextStyleName = styled.TextStyleName,
             FontSize = child.FontSize ?? group.FontSize,
             Bold = child.Bold ?? group.Bold,
             LabelStyle = child.LabelStyle ?? group.LabelStyle,
-            Theme = child.Theme ?? group.Theme,
-            ThemeName = child.ThemeName ?? group.ThemeName,
-            ThemeFamily = child.ThemeFamily ?? group.ThemeFamily,
-            Scheme = child.Scheme ?? group.Scheme,
+            Theme = themed.Theme,
+            ThemeName = themed.ThemeName,
+            ThemeFamily = themed.ThemeFamily,
+
+            // An exact theme is shown as is, in its own color scheme.
+            Scheme = child.Scheme ?? (child.Theme is null ? group.Scheme : null),
             ZoomSetting = child.ZoomSetting ?? group.ZoomSetting,
             TapAction = child.TapAction ?? group.TapAction,
             AppearAction = child.AppearAction ?? group.AppearAction,
@@ -123,4 +131,5 @@ internal static class ViewProps
             TaskAction = child.TaskAction ?? group.TaskAction,
             TaskKey = child.TaskAction is null ? group.TaskKey : child.TaskKey,
         });
+    }
 }

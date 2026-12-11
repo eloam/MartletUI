@@ -4,6 +4,7 @@
 using Avalonia.Headless.XUnit;
 using MartletUI.State;
 using MartletUI.Tests.Probes;
+using MartletUI.Theming;
 using MartletUI.Views;
 using static MartletUI.AvaloniaViews;
 using static MartletUI.Views.Ui;
@@ -133,6 +134,27 @@ public class ErrorIsolationTests
 
         Assert.Equal(["end"], TextsOf(t));
         Assert.Single(t.Errors);
+    }
+
+    [AvaloniaFact]
+    public void A_content_that_a_theme_cannot_display_is_shown_again_in_another_theme()
+    {
+        Theme broken = Theme.Dark.WithButton(b => b with { Template = _ => throw new InvalidOperationException(Message) });
+        using var t = new MartletTestHost(
+            new ViewProbe(() => VStack(Text("a"), Button("b"), List(Button("c"), Text("d")))),
+            themes: new Themes(Theme.Light, broken));
+
+        t.Host.Themes.SystemScheme = ColorScheme.Dark;
+        t.Settle();
+        Assert.NotEmpty(t.Errors);
+
+        t.Host.Themes.SystemScheme = ColorScheme.Light;
+        t.Settle();
+        t.Settle();
+
+        Assert.Equal(["a", "d"], TextsOf(t));
+        Assert.True(t.HasButton("b"));
+        Assert.True(t.HasButton("c"));
     }
 
     [AvaloniaFact]

@@ -395,6 +395,51 @@ public class ListTests
         Assert.True(t.BoundsOf(t.TextShowing("below")).Bottom < WindowHeight / 2);
     }
 
+    [AvaloniaTheory]
+    [InlineData(Primitives.Axis.Vertical)]
+    [InlineData(Primitives.Axis.Horizontal)]
+    public void A_short_list_that_grows_fills_the_view(Primitives.Axis axis)
+    {
+        var items = new StateList<int> { 0 };
+        using var t = new MartletTestHost(new ViewProbe(() => List(axis, items, i => Text($"Item {i}"))));
+
+        items.Add(1);
+        SettleRows(t);
+        Assert.True(t.HasText("Item 1"));
+
+        items.AddRange(Enumerable.Range(2, MaxRowsInView));
+        SettleRows(t);
+        Assert.True(t.HasText("Item 5"));
+    }
+
+    [AvaloniaFact]
+    public void A_list_whose_first_row_is_short_fills_the_view()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() => List(
+            Primitives.Axis.Horizontal,
+            Box().Size(5, 5),
+            Box().Size(100, 100),
+            Box().Size(100, 100),
+            Box().Size(100, 100),
+            Box().Size(100, 100))));
+
+        Assert.Equal(5, RealizedRows(t));
+    }
+
+    [AvaloniaFact]
+    public void A_list_that_changes_axis_shows_its_rows_along_its_new_axis()
+    {
+        var turned = new LabelProbe();
+        using var t = new MartletTestHost(new ViewProbe(() => turned.Count == 0
+            ? List(Primitives.Axis.Vertical, Box().Size(30, 100), Box().Size(30, 100)).Height(60)
+            : List(Primitives.Axis.Horizontal, Box().Size(100, 20), Box().Size(100, 20)).Height(60)));
+
+        turned.Count = 1;
+        SettleRows(t);
+
+        Assert.Equal([0, 108], t.Controls.OfType<RowHost>().Select(row => row.Bounds.X).Order());
+    }
+
     [AvaloniaFact]
     public void A_list_in_a_scroll_view_builds_only_the_rows_in_view()
     {

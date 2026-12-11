@@ -65,11 +65,23 @@ internal static class Snippets
                 parseOptions: ParseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation? output, out _);
 
-        return
+        Diagnostic[] diagnostics =
         [
             .. output.WithAnalyzers([new StateAnalyzer(), new ViewBuilderAnalyzer()])
                 .GetAllDiagnosticsAsync().Result
                 .Where(d => d.Severity >= DiagnosticSeverity.Warning),
+        ];
+        if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
+        {
+            return diagnostics;
+        }
+
+        // The compiler checks an interceptor against the method that it replaces while it writes the assembly.
+        using var assembly = new MemoryStream();
+        return
+        [
+            .. diagnostics,
+            .. output.Emit(assembly).Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error),
         ];
     }
 

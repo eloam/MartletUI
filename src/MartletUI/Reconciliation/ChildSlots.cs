@@ -1,7 +1,9 @@
 // Copyright (c) Yohann Breuil.
 // Licensed under the MIT License.
 
+using System.Buffers;
 using System.Globalization;
+using System.Text;
 using MartletUI.Views;
 
 namespace MartletUI.Reconciliation;
@@ -16,7 +18,7 @@ namespace MartletUI.Reconciliation;
 /// <item><description>its <c>Key</c>: <c>parent/kdetails</c>;</description></item>
 /// <item><description>an identity it already has, a component by its instance, a view method by its name, a list item
 /// without a key by its value or its instance, a bound control by the property of its binding: <c>parent/o#7</c>,
-/// <c>parent/oapple</c>, <c>parent/o#3.Email</c>;</description></item>
+/// <c>parent/oapple</c>, <c>parent/o#3:Email</c>;</description></item>
 /// <item><description>otherwise its view type and its rank among the children of that type that the first two rules did
 /// not place: <c>parent/tTextView#0</c>, so that a view of another type that appears before it does not shift
 /// it.</description></item>
@@ -24,6 +26,10 @@ namespace MartletUI.Reconciliation;
 /// Each rule has its own prefix, so a key that looks like a rank (a row keyed by the id 0) never takes the place of
 /// another child. Two children that share an identity (the same view method called twice, two fields bound to the same
 /// property, two equal items of a list) fall back to their rank; two children that share a key are an error.
+///
+/// A key or an identity can be any text, such as the name of a file: the characters that separate the parts of a path
+/// are escaped in it, so that the child keyed <c>docs/readme.md</c> is not taken for a child of the one keyed
+/// <c>docs</c>.
 /// </remarks>
 /// <param name="parentId">The path of the container.</param>
 internal sealed class ChildSlots(string parentId)
@@ -34,10 +40,16 @@ internal sealed class ChildSlots(string parentId)
 
     // Separates the type of a view from its rank, and the owner of a bound property from its name.
     private const char RankSeparator = '#';
-    private const char PropertySeparator = '.';
+    private const char PropertySeparator = ':';
 
     // Separates the path of a container from the places of its children.
     private const char PathSeparator = '/';
+
+    // Starts the code of a character that a key or an identity may not contain as it is.
+    private const char EscapeMark = '%';
+
+    private static readonly SearchValues<char> s_reserved = SearchValues.Create(
+        [PathSeparator, EscapeMark, .. Reconciler.ScopeContentSuffix, .. Reconciler.TemplateSuffix]);
 
     private readonly HashSet<string> _taken = [];
     private readonly Dictionary<Type, int> _ranks = [];
@@ -52,7 +64,7 @@ internal sealed class ChildSlots(string parentId)
     {
         if (view.Key is { } key)
         {
-            string keyed = $"{parentId}{PathSeparator}{KeyPrefix}{key}";
+            string keyed = $"{parentId}{PathSeparator}{KeyPrefix}{Escape(key)}";
             if (!_taken.Add(keyed))
             {
                 throw new InvalidOperationException(
@@ -64,7 +76,7 @@ internal sealed class ChildSlots(string parentId)
 
         if (IdentityOf(view) is { } identity)
         {
-            string identified = $"{parentId}{PathSeparator}{IdentityPrefix}{identity}";
+            string identified = $"{parentId}{PathSeparator}{IdentityPrefix}{Escape(identity)}";
             if (_taken.Add(identified))
             {
                 return identified;
@@ -121,4 +133,29 @@ internal sealed class ChildSlots(string parentId)
         { BindingTarget: { } target } => $"{ReferenceKeys.Of(target.Owner)}{PropertySeparator}{target.Property}",
         _ => null,
     };
+
+    // Replaces the characters that separate the parts of a path with their codes, as an address does: "docs/a" becomes
+    // "docs%2Fa".
+    private static string Escape(string text)
+    {
+        if (!text.AsSpan().ContainsAny(s_reserved))
+        {
+            return text;
+        }
+
+        var escaped = new StringBuilder(text.Length);
+        foreach (char character in text)
+        {
+            if (s_reserved.Contains(character))
+            {
+                escaped.Append(EscapeMark).Append(((int)character).ToString("X2", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                escaped.Append(character);
+            }
+        }
+
+        return escaped.ToString();
+    }
 }

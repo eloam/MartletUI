@@ -32,8 +32,9 @@ internal static class Conversions
         new(thickness.Left, thickness.Top, thickness.Right, thickness.Bottom);
 
     /// <summary>
-    /// Sets a solid color on a brush property, without replacing a brush of the same color: a new brush at each update
-    /// would redraw the control for nothing.
+    /// Sets a solid color on a brush property. The color is set even when the property already shows it, by its default
+    /// value or by inheritance: the control would otherwise take another color when what it inherits changes. Two
+    /// brushes of the same color are equal, so setting the same color again does not redraw the control.
     /// </summary>
     /// <param name="target">The object that owns the property.</param>
     /// <param name="property">The brush property.</param>
@@ -46,13 +47,7 @@ internal static class Conversions
             return;
         }
 
-        Color value = solid.ToAvalonia();
-        if (target.GetValue(property) is ISolidColorBrush current && current.Color == value && current.Opacity == 1)
-        {
-            return;
-        }
-
-        target.SetValue(property, new ImmutableSolidColorBrush(value));
+        target.SetValue(property, new ImmutableSolidColorBrush(solid.ToAvalonia()));
     }
 
     /// <summary>

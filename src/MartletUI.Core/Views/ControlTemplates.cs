@@ -28,7 +28,7 @@ internal static class ControlTemplates
             }),
         CheckboxView checkbox when (checkbox.CustomTemplate ?? theme.Checkbox.Template) is { } template =>
             template(new CheckboxState(checkbox.IsChecked, checkbox.Label, hovered, pressed)),
-        TextFieldView field when (field.CustomTemplate ?? theme.TextField.Template) is { } template =>
+        TextFieldView field when TemplateOf(field, theme) is { } template =>
             template(new TextFieldState(field.Value, field.Placeholder, focused, hovered)),
         ToolbarView toolbar when (toolbar.CustomTemplate ?? theme.Toolbar.Template) is { } template =>
             template(toolbar.StateIn(theme)),
@@ -43,6 +43,15 @@ internal static class ControlTemplates
     /// <returns>The template, or <see langword="null"/> if the button keeps its standard look.</returns>
     public static Func<ButtonState, View>? TemplateOf(ButtonView button, Theme theme) =>
         button.CustomTemplate ?? theme.Button.Template;
+
+    /// <summary>
+    /// Returns the template of a text field: its own, otherwise the one of the theme.
+    /// </summary>
+    /// <param name="field">The view of the text field.</param>
+    /// <param name="theme">The theme of the text field.</param>
+    /// <returns>The template, or <see langword="null"/> if the text field keeps its standard look.</returns>
+    public static Func<TextFieldState, View>? TemplateOf(TextFieldView field, Theme theme) =>
+        field.CustomTemplate ?? theme.TextField.Template;
 
     /// <summary>
     /// Returns the colors of a button: its custom colors, otherwise its named style, otherwise its built-in style.

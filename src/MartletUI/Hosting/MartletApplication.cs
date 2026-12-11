@@ -13,7 +13,7 @@ namespace MartletUI.Hosting;
 /// </summary>
 /// <remarks>
 /// Our controls carry their own look (<see cref="Widgets.MartletThemes"/>); the Fluent theme only serves the
-/// infrastructure: the window, scroll bars and open menus.
+/// infrastructure: the window and open menus.
 /// </remarks>
 /// <param name="createMainWindow">The function that creates the main window, or <see langword="null"/> for none, as
 /// in tests.</param>

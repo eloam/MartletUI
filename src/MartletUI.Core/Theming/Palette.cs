@@ -111,7 +111,7 @@ public sealed record Palette(
     /// <param name="name">The name of the color, case-insensitive.</param>
     /// <returns>The color, or <see cref="Missing"/> if the name is unknown.</returns>
     public Color this[string name] =>
-        Enum.TryParse(name, ignoreCase: true, out ColorRole role) ? this[role]
+        RoleNames.TryFind(name, out ColorRole role) ? this[role]
         : Custom.TryGetValue(name, out Color color) ? color
         : Missing;
 
@@ -147,7 +147,7 @@ public sealed record Palette(
     /// <returns>The updated palette.</returns>
     public Palette With(string name, Color color)
     {
-        if (Enum.TryParse(name, ignoreCase: true, out ColorRole role))
+        if (RoleNames.TryFind(name, out ColorRole role))
         {
             return With(role, color);
         }

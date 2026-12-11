@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Avalonia.Controls;
+using MartletUI.State;
 using MartletUI.Theming;
 using MartletUI.Views;
 using MartletUI.Widgets;
@@ -90,6 +91,17 @@ internal sealed class Node
     /// Gets or sets the node of the view of the template of the control (<c>.Template(…)</c> or the theme's), if any.
     /// </summary>
     public Node? Template { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the view of the template declares components, lists or lifecycles, which
+    /// an update has to follow.
+    /// </summary>
+    public bool HasLiveTemplate { get; set; }
+
+    /// <summary>
+    /// Gets or sets the scope that declares the view, or <see langword="null"/> for the row of a list.
+    /// </summary>
+    public Scope? Scope { get; set; }
 
     /// <summary>
     /// Gets or sets the lifecycle of the view (<c>OnAppear</c>, <c>OnDisappear</c>), if it declares one.

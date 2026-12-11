@@ -21,21 +21,26 @@ Avalonia event (click, typing) → action → state changed → subscribed scope
   re-evaluates them.
 - **Threads**: state can change from any thread; the tree and the controls are only touched on the UI thread.
 - **Stacks** are our own Avalonia panel (`FlexStack`), which follows SwiftUI's rules.
-- **Controls**: `MartletButton`, `MartletCheckBox` and `MartletTextBox` derive from Avalonia's `Button`, `CheckBox` and
-  `TextBox`. They set their own structure-only `ControlTheme`; adapters compute their colors for each state from the
-  theme. Fluent is only loaded for the window infrastructure, scroll bars and open menus.
+- **Controls**: `MartletButton`, `MartletCheckBox`, `MartletTextBox` and `MartletScrollView` derive from Avalonia's
+  `Button`, `CheckBox`, `TextBox` and `ScrollViewer`. They set their own structure-only `ControlTheme`; adapters compute
+  their colors for each state from the theme. Fluent is only loaded for the window infrastructure and open menus.
 
 | View | Avalonia control |
 |---|---|
 | `Text` | `TextBlock` |
+| `Icon` | `IconGlyph` (a `Control` drawing the SVG icon) |
+| `Label` | `FlexStack` with the icon and the title |
 | `Button` | `MartletButton` (a `Button`) |
 | `TextField` | `MartletTextBox` (a `TextBox`) |
 | `Checkbox` | `MartletCheckBox` (a `CheckBox`) |
 | `MenuBar`, `Menu`, `MenuItem` | `Menu`, `MenuItem`; `NativeMenu` for the macOS system menu bar |
 | `VStack`, `HStack` | `FlexStack` (a `Panel`) |
 | `ZStack`, `.Overlay` | `LayerStack` (a `Panel`) |
+| `ScrollView` | `MartletScrollView` (a `ScrollViewer`) |
+| `List` | `MartletList` (an `ItemsControl` that builds only the rows in view) |
+| `NavigationStack` | `MartletNavigationStack` (a `Panel`), one screen per entry |
 | `Divider` | `Border` |
-| `Box`, decorations, `.OnTap` | `Surface` (a `Border`) |
+| `Box`, `Toolbar`, decorations, `.OnTap` | `Surface` (a `Border`) |
 | `Canvas` | `DrawingCanvas` (a `Control` drawing with Avalonia's `DrawingContext`) |
 | `Native(…)` | the control you provide |
 
@@ -110,11 +115,12 @@ src/MartletUI/
                    and RowRoots (the rows of lists), RowTargets and KeyedChildren (the rows of a scroll position),
                    CoveredScreens (the covered screens of navigation stacks), one adapter per view type (TextAdapter,
                    ButtonAdapter…)
+  Rendering/       AvaloniaDrawingContext (Canvas), SvgDrawing and the shapes of an SVG icon
   Panels/          FlexStack (stacks), LayerStack (ZStack)
   Menus/           drawn bar (Avalonia Menu) or system bar, synchronization with the views
-  Widgets/         MartletButton, MartletCheckBox, MartletTextBox, MartletScrollView, MartletList and its RowHost,
-                   ScrollPositionTracker (.ScrollPosition), MartletNavigationStack and its ScreenHost, their look
-                   (MartletThemes), Surface, DrawingCanvas
+  Widgets/         MartletButton, MartletCheckBox, MartletTextBox, MartletScrollView and MartletScrollBar, MartletList
+                   and its RowHost, ScrollPositionTracker (.ScrollPosition), MartletNavigationStack and its ScreenHost,
+                   their look (MartletThemes), FocusRing (the keyboard focus), Surface, IconGlyph, DrawingCanvas
 samples/TodoDemo/
   Program.cs       MartletApp.Run<TodoApp>(app => { … }), with the services of the sample
   App/             TodoApp (the root: it receives the shared state from the services and creates the components), AppMenu, Header, AboutCard

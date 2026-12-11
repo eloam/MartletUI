@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using MartletUI.Menus;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
+using MartletUI.Views;
 using static MartletUI.Views.Ui;
 
 namespace MartletUI.Tests;
@@ -54,6 +55,19 @@ public class MenuTests
     }
 
     [AvaloniaFact]
+    public void The_items_of_a_ForEach_in_a_ForEach_follow_one_another()
+    {
+        string[][] groups = [["a", "b"], ["c"]];
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(
+            MenuBar(Menu("Menu", ForEach(groups, group => ForEach(group, name => MenuItem(name, () => { }))))))));
+
+        MartletMenuItem menu = ItemAt(t.Controls.OfType<MartletMenuBar>().Single(), 0);
+
+        Assert.Equal(["a", "b", "c"], menu.Items.Cast<MenuItem>().Select(item => item.Header));
+        Assert.Empty(t.Errors);
+    }
+
+    [AvaloniaFact]
     public void Shortcuts_run_their_action_with_menus_closed_and_a_disabled_item_does_nothing()
     {
         var probe = new MenuProbe();
@@ -67,6 +81,25 @@ public class MenuTests
         t.Press(Key.S, PhysicalKey.S, MartletTestHost.Command);
         Assert.Equal("nouveau", probe.Last);
         Assert.False(ItemAt(t.Controls.OfType<MartletMenuBar>().Single(), 0, 1).IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void A_shortcut_shared_by_two_items_runs_the_one_that_is_enabled()
+    {
+        var playing = new LabelProbe();
+        string last = "";
+        using var t = new MartletTestHost(new ViewProbe(() => VStack(MenuBar(Menu(
+            "Menu",
+            MenuItem("Play", () => last = "play").Shortcut("F5").Enabled(playing.Count == 0),
+            MenuItem("Pause", () => last = "pause").Shortcut("F5").Enabled(playing.Count == 1))))));
+
+        t.Press(Key.F5, PhysicalKey.F5);
+        Assert.Equal("play", last);
+
+        playing.Count = 1;
+        t.Settle();
+        t.Press(Key.F5, PhysicalKey.F5);
+        Assert.Equal("pause", last);
     }
 
     [AvaloniaFact]

@@ -28,8 +28,15 @@ internal sealed class TextFieldAdapter : ViewAdapter<TextFieldView, MartletTextB
     /// </summary>
     public static readonly TextFieldAdapter Instance = new();
 
-    /// <inheritdoc/>
-    public override bool DrawsDecoration => true;
+    /// <summary>
+    /// Returns a value indicating whether the field draws the decoration of the view: a template draws its own look,
+    /// and the decoration goes around it.
+    /// </summary>
+    /// <param name="view">The view of the field.</param>
+    /// <param name="theme">The theme of the field.</param>
+    /// <returns><see langword="true"/> if the field has no template.</returns>
+    public override bool DrawsDecoration(View view, Theme theme) =>
+        ControlTemplates.TemplateOf((TextFieldView)view, theme) is null;
 
     /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, MartletTextBox field)
@@ -122,7 +129,7 @@ internal sealed class TextFieldAdapter : ViewAdapter<TextFieldView, MartletTextB
             field.BorderThickness = default;
             field.CornerRadius = default;
 
-            // The template handles its own spacing.
+            // The template handles its own spacing; the modifiers of the view go around it (see DrawsDecoration).
             field.Padding = default;
             field.MinWidth = 0;
             return;

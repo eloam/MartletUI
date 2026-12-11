@@ -291,7 +291,7 @@ internal sealed class MartletHost : Border, IScopeHost
         {
             this.SetBrush(BackgroundProperty, theme.Palette.Page);
 
-            // What Fluent still draws (scroll bars, the window) follows the mode of the root view.
+            // What Fluent still draws (open menus, the window) follows the mode of the root view.
             _variant.RequestedThemeVariant = theme.Scheme == ColorScheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         }
 

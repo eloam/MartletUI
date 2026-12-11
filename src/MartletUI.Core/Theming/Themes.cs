@@ -23,7 +23,7 @@ namespace MartletUI.Theming;
 ///     { "Standard", Theme.Light, Theme.Dark },   // the first family: the default one
 ///     { "Sable", sable, sableNight },            // light or dark depending on the current mode
 ///     { "Contrast", contrast },                  // a single theme: always this one
-/// }});
+/// });
 /// </code>
 /// </example>
 public sealed class Themes : IEnumerable<ThemeFamily>

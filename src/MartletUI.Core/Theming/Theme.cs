@@ -68,6 +68,11 @@ public sealed record Theme(
     public TapTheme Tap { get; init; } = TapTheme.Default;
 
     /// <summary>
+    /// Gets the look of the keyboard focus of buttons and checkboxes.
+    /// </summary>
+    public FocusTheme Focus { get; init; } = FocusTheme.Default;
+
+    /// <summary>
     /// Gets the color of <c>Divider</c> lines: <see cref="DividerTheme.Color"/> of <see cref="Divider"/>.
     /// </summary>
     public ColorValue DividerColor
@@ -206,6 +211,13 @@ public sealed record Theme(
     /// one.</param>
     /// <returns>The updated theme.</returns>
     public Theme WithTap(Func<TapTheme, TapTheme> change) => this with { Tap = change(Tap) };
+
+    /// <summary>
+    /// Returns a copy of this theme with a changed look of the keyboard focus.
+    /// </summary>
+    /// <param name="change">A function that receives the current look of the focus and returns the new one.</param>
+    /// <returns>The updated theme.</returns>
+    public Theme WithFocus(Func<FocusTheme, FocusTheme> change) => this with { Focus = change(Focus) };
 
     /// <summary>
     /// Returns a copy of this theme with a changed menu bar look.

@@ -69,6 +69,15 @@ public class ThemeTests
     }
 
     [AvaloniaFact]
+    public void A_black_text_stays_black_in_a_dark_theme()
+    {
+        using var t = new MartletTestHost(
+            new ViewProbe(() => VStack(Text("noir").Foreground(Primitives.Color.Black))), themes: Theme.Dark);
+
+        Assert.Equal(Colors.Black, t.TextShowing("noir").Foreground.ColorOf());
+    }
+
+    [AvaloniaFact]
     public void The_window_background_is_the_page_color_of_the_root_theme()
     {
         using var t = new MartletTestHost(new ViewProbe(() => Text("a").ColorScheme(ColorScheme.Dark)));
@@ -114,6 +123,27 @@ public class ThemeTests
         using var t = new MartletTestHost(new ViewProbe(() => VStack(Button("OK").Style("success"))), themes: s_custom);
 
         Assert.Equal(s_success, t.ButtonLabeled("OK").Background.ColorOf());
+    }
+
+    [Fact]
+    public void A_number_is_a_name_like_any_other()
+    {
+        Primitives.Color added = "#00AA00";
+        var spec = new TextStyleSpec(10);
+        var variant = new ButtonVariant(added, added);
+
+        Palette palette = Palette.Light.With("500", added).With("5", added);
+        Typography typography = Theme.Light.Typography.With("500", spec).With("1", spec);
+        ButtonTheme buttons = Theme.Light.Button.With("500", variant).With("1", variant);
+
+        Assert.Equal(added, palette["500"]);
+        Assert.Equal(added, palette["5"]);
+        Assert.Equal(Palette.Light.TextMuted, palette.TextMuted);
+        Assert.Equal(spec, typography["500"]);
+        Assert.Equal(spec, typography["1"]);
+        Assert.Equal(variant, buttons["500"]);
+        Assert.Equal(variant, buttons["1"]);
+        Assert.Equal(Theme.Light.Button.Secondary, buttons.Secondary);
     }
 
     [AvaloniaFact]

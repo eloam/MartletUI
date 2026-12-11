@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using MartletUI.Runtime;
 using MartletUI.State;
 using MartletUI.Tests.Probes;
+using MartletUI.Views;
 using MartletUI.Widgets;
 using TodoDemo.Tasks;
 
@@ -113,6 +114,27 @@ public class NavigationStackTests
         t.Settle();
 
         Assert.Equal("appear home, disappear home, appear a, disappear a, appear home", probe.Log.ToString());
+    }
+
+    [AvaloniaTheory]
+    [InlineData("docs", "docs/readme.md")]
+    [InlineData("a", "a.b")]
+    [InlineData("a", "a~b")]
+    public void A_screen_whose_item_starts_like_the_one_below_it_is_not_covered(string below, string above)
+    {
+        List<string> log = [];
+        var path = new StateList<string>();
+        using var t = new MartletTestHost(new ViewProbe(() => Views.Ui.NavigationStack(
+            path,
+            Views.Ui.Text("Home"),
+            item => Views.Ui.Text(item).OnAppear(() => log.Add(item)).OnDisappear(() => log.Add($"not {item}")))));
+
+        path.Add(below);
+        t.Settle();
+        path.Add(above);
+        t.Settle();
+
+        Assert.Equal([below, $"not {below}", above], log);
     }
 
     [AvaloniaFact]

@@ -171,7 +171,9 @@ public sealed class ViewBuilderAnalyzer : DiagnosticAnalyzer
                 return;
             case IInvocationOperation { TargetMethod: { } method }:
                 if (ViewBuilderSyntax.IsShow(method)
-                    || (ViewBuilderSyntax.IsView(method.ReturnType) && ViewBuilderSyntax.IsInterceptable(method))
+                    || (ViewBuilderSyntax.IsView(method.ReturnType)
+                        && expression is InvocationExpressionSyntax invocation
+                        && ViewBuilderSyntax.IsInterceptable(invocation, method))
                     || (method.ReturnsVoid && method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == ConditionalAttributeName)))
                 {
                     return;

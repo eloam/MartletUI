@@ -20,9 +20,6 @@ internal sealed class ToolbarAdapter : ViewAdapter<ToolbarView, Surface>
     public static readonly ToolbarAdapter Instance = new();
 
     /// <inheritdoc/>
-    public override bool DrawsDecoration => true;
-
-    /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, Surface bar) =>
         bar.TapAction = () => reconciler.Run(node.View.TapAction, node);
 
@@ -38,9 +35,8 @@ internal sealed class ToolbarAdapter : ViewAdapter<ToolbarView, Surface>
         }
         else
         {
-            // The template draws the bar and gives it its size; the surface only keeps the click.
-            View bare = view with { Background = null, BorderColor = null, CornerRadius = null, Padding = null };
-            Decorations.Paint(bar, bare, theme);
+            // The template draws the bar and gives it its size; the modifiers of the view go around it.
+            Decorations.Paint(bar, view, theme);
             bar.MinHeight = 0;
         }
     }
