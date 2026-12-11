@@ -9,7 +9,9 @@ enables implicit usings imports the factories and the namespaces of the framewor
 | View | Purpose |
 |---|---|
 | `Text("…")` | A single line of text; a line too long for its place ends with an ellipsis (`…`) |
-| `Button("OK", action)` | A push button; the action can be `Action` or `Func<Task>` |
+| `Button("OK", action)` | A push button, with an icon or any view in it (see [Icons and buttons](#icons-and-buttons)); the action can be `Action` or `Func<Task>` |
+| `Icon(Icons.Trash)` | An icon, in the color and the size of the text around it |
+| `Label("Delete", Icons.Trash)` | An icon followed by a title |
 | `TextField(Bind.Name, "Placeholder", onSubmit)` | A single-line text field (selection, undo, input methods, context menu) |
 | `Checkbox(Bind.Done, "Label")` | A checkbox with an optional label |
 | `VStack(…)`, `HStack(…)` | Vertical and horizontal stacks; children as arguments or as a [block](#blocks) |
@@ -112,6 +114,63 @@ ScrollView(Axis.Horizontal, ForEach(Photos, PhotoTile))     // side by side, as 
 - **Scroll bars** float over the content and stay thin until the pointer rests on them. Their colors, thickness and
   behavior come from the theme (`ScrollBarTheme`, see [Theming](theming.md)).
 
+## Icons and buttons
+
+As in SwiftUI, a button takes an icon before its text, or any view:
+
+```csharp
+Button("Delete", Icons.Trash, Delete).Style(ButtonStyle.Danger)       // an icon, then the text
+Button("Delete", Icons.Trash, Delete).LabelStyle(LabelStyle.IconOnly) // the icon alone
+Button(Icon(Icons.Trash), Delete)                                     // any view, then the action
+Button(HStack(Text("Account"), Spacer(), Icon(Icons.Chevron)), Open)  // the icon at the right edge
+Button(Next, () => { Text("Next"); Icon(Icons.Chevron); })            // the icon after the text
+Button(Delete, () =>                                                  // the action, then a block: views side by side
+{
+    Text("Delete");
+    if (Count > 0)
+        Text($"({Count})").Bold();
+})
+```
+
+| SwiftUI | Martlet |
+|---|---|
+| `Button("Delete", systemImage: "trash") { … }` | `Button("Delete", Icons.Trash, Delete)` |
+| `Button(action: delete) { … }` | `Button(Delete, () => { … })` or `Button(view, Delete)` |
+| `Label("Delete", systemImage: "trash")` | `Label("Delete", Icons.Trash)` |
+| `Image(systemName: "trash")` | `Icon(Icons.Trash)` |
+| `.labelStyle(.iconOnly)` | `.LabelStyle(LabelStyle.IconOnly)` |
+
+- **The style of the button reaches its content**: texts and icons take its color and its font, unless they set their
+  own. The background, the padding and the hover stay those of the style.
+- **`.LabelStyle(…)`** is inherited: set on a row, it applies to all the labels and the buttons with an icon below it. A
+  button that shows its icon alone keeps its text as its name for assistive technologies; prefer it to
+  `Button(Icon(…), action)`, which has no name.
+- **A view that stretches** (a row with a `Spacer()`) stretches its button.
+- `NavigationLink(Label("Settings", Icons.Gear), value)` takes any view too.
+
+SF Symbols only exist on Apple platforms: the application brings its own icons, as SVG. Paste the whole content of a file,
+from any set of icons (Lucide, Feather, Heroicons, Material Symbols, Bootstrap Icons…):
+
+```csharp
+public static class Icons
+{
+    public static readonly Svg Check = new("""
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        """);
+}
+```
+
+- **An icon has one color**, that of the text: the colors of the SVG only tell what is painted, so a logo in several
+  colors or a gradient is drawn in that single color.
+- **Shapes are drawn**, filled or as lines: `path`, `circle`, `ellipse`, `rect`, `line`, `polyline` and `polygon`, alone
+  or in groups, with their transforms and their opacity. Anything else is ignored: texts, images, `use`, masks, dashes
+  and style sheets (`<style>`).
+- **A wrong SVG is an error**, reported when the icon is displayed.
+- **The theme gives the size** of icons relative to the text and their space before a title:
+  `theme.WithIcon(icon => icon with { Scale = 1.4f })`.
+
 ## Blocks
 
 A container also takes a **block**: a lambda whose view statements are its children, like a `@ViewBuilder` in SwiftUI.
@@ -142,7 +201,7 @@ VStack(() =>
 .Spacing(16);
 ```
 
-- `VStack`, `HStack`, `ZStack`, `Group` and the rows of `ForEach` take a block:
+- `VStack`, `HStack`, `ZStack`, `Group`, `Button` (after its action) and the rows of `ForEach` take a block:
   `ForEach(todos, todo => { Row(todo); if (todo.IsLate) Badge(); })`.
 - `Show(…)` adds any other view: a component, a variable, a conditional or a `switch` expression, which C# does not
   accept as statements. A `null` view adds nothing.

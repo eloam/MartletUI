@@ -284,9 +284,19 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     /// <param name="owner">The node of the templated control.</param>
     /// <param name="template">The view produced by the template.</param>
     /// <returns>The control to display in the templated control.</returns>
-    public Control RenderTemplate(Node owner, View template)
+    public Control RenderTemplate(Node owner, View template) =>
+        RenderTemplate(owner, template, owner.Environment.ForContentOf(owner.View));
+
+    /// <summary>
+    /// Applies the view produced by the template of a control in a given environment, such as the view of a button, in
+    /// the color of its style.
+    /// </summary>
+    /// <param name="owner">The node of the templated control.</param>
+    /// <param name="template">The view produced by the template.</param>
+    /// <param name="environment">The environment of the view of the template.</param>
+    /// <returns>The control to display in the templated control.</returns>
+    public Control RenderTemplate(Node owner, View template, ViewEnvironment environment)
     {
-        ViewEnvironment environment = owner.Environment.ForContentOf(owner.View);
         owner.Template = Reconcile(owner.Template, template, environment, owner.Id + TemplateSuffix);
         return owner.Template.Root;
     }

@@ -3,6 +3,7 @@
 
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -52,9 +53,10 @@ internal sealed class MartletTestHost : IDisposable
 
     public IEnumerable<Control> Controls => Window.GetVisualDescendants().OfType<Control>();
 
-    public Button ButtonLabeled(string label) => Controls.OfType<Button>().Single(b => Equals(b.Content, label));
+    public Button ButtonLabeled(string label) =>
+        Controls.OfType<Button>().Single(b => AutomationProperties.GetName(b) == label);
 
-    public bool HasButton(string label) => Controls.OfType<Button>().Any(b => Equals(b.Content, label));
+    public bool HasButton(string label) => Controls.OfType<Button>().Any(b => AutomationProperties.GetName(b) == label);
 
     /// <summary>
     /// Gets the only text field of the window.

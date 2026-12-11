@@ -28,6 +28,7 @@ namespace MartletUI.Theming;
 /// <param name="Font">The inherited font.</param>
 /// <param name="Foreground">The inherited text color.</param>
 /// <param name="Navigation">The nearest navigation stack, or <see langword="null"/> outside any stack.</param>
+/// <param name="LabelStyle">The inherited parts of labels to show.</param>
 internal readonly record struct ViewEnvironment(
     Themes Themes,
     ThemeFamily Family,
@@ -35,7 +36,8 @@ internal readonly record struct ViewEnvironment(
     Theme Theme,
     Font Font,
     Color Foreground,
-    NavigationHandle? Navigation = null)
+    NavigationHandle? Navigation = null,
+    LabelStyle LabelStyle = LabelStyle.TitleAndIcon)
 {
     /// <summary>
     /// Returns the environment at the root of a window: the first family of the catalog, in the system mode.
@@ -139,12 +141,24 @@ internal readonly record struct ViewEnvironment(
     public Color ForegroundFor(View view) => view.Foreground?.Resolve(Theme.Palette) ?? Foreground;
 
     /// <summary>
-    /// Returns the environment of the content of a container: it inherits the text style of the container
-    /// (<c>.Font</c> and <c>.Foreground</c> set on it).
+    /// Returns which parts of a label are shown: those of its own style, otherwise of the inherited one.
+    /// </summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The resolved label style.</returns>
+    public LabelStyle LabelStyleFor(View view) => view.LabelStyle ?? LabelStyle;
+
+    /// <summary>
+    /// Returns the environment of the content of a container: it inherits the text style and the label style of the
+    /// container (<c>.Font</c>, <c>.Foreground</c> and <c>.LabelStyle</c> set on it).
     /// </summary>
     /// <param name="view">The container.</param>
     /// <returns>The environment of its content.</returns>
-    public ViewEnvironment ForContentOf(View view) => this with { Font = FontFor(view), Foreground = ForegroundFor(view) };
+    public ViewEnvironment ForContentOf(View view) => this with
+    {
+        Font = FontFor(view),
+        Foreground = ForegroundFor(view),
+        LabelStyle = LabelStyleFor(view),
+    };
 
     private static Font BaseFont(Theme theme) =>
         new(theme.Typography.Family, theme.Typography.Body.Size, theme.Typography.Body.Weight);

@@ -27,8 +27,12 @@ internal sealed class SmokeRun(string output)
     // not counted as a leak.
     private const int WarmUpUpdates = 100;
 
-    // The clicks on "+" over which the leak is measured.
+    // The clicks on "+" in each series over which the leak is measured.
     private const int Updates = 10000;
+
+    // The series of clicks. A leak makes the managed heap grow in each of them. Memory that is allocated once, or held
+    // for a while then freed, changes it in some of them only: the median leaves it out.
+    private const int Series = 3;
 
     // The managed heap may grow by this much per update at most. A subscription that is never removed (a delegate and
     // its place in a list) is about 100 bytes, a control or a node that is never released a few kibibytes.
@@ -68,13 +72,18 @@ internal sealed class SmokeRun(string output)
             var started = MemorySample.Take();
             (Button increment, TextBlock[] zeros) = UiThread.Invoke(() => FindCounter(window));
             ClickIncrement(increment, zeros, WarmUpUpdates, WarmUpUpdates);
-            var warmedUp = MemorySample.Take();
-            ClickIncrement(increment, zeros, Updates, WarmUpUpdates + Updates);
-            var updated = MemorySample.Take();
-            double growthPerUpdate = (double)(updated.ManagedBytes - warmedUp.ManagedBytes) / Updates;
+            List<MemorySample> samples = [MemorySample.Take()];
+            for (int series = 1; series <= Series; series++)
+            {
+                ClickIncrement(increment, zeros, Updates, UpdatesAfter(series));
+                samples.Add(MemorySample.Take());
+            }
+
+            double[] growths = [.. samples.Zip(samples.Skip(1), GrowthPerUpdate)];
+            double growthPerUpdate = growths.Order().ElementAt(Series / 2);
             var tasks = new TaskListRun(window, s_settleTime);
             tasks.Drive();
-            Report(image, started, warmedUp, updated, growthPerUpdate, tasks);
+            Report(image, started, samples, growths, tasks);
             if (growthPerUpdate > MaxGrowthPerUpdateBytes)
             {
                 throw new InvalidOperationException(string.Create(
@@ -94,6 +103,11 @@ internal sealed class SmokeRun(string output)
             Quit();
         }
     }
+
+    private static int UpdatesAfter(int series) => WarmUpUpdates + (series * Updates);
+
+    private static double GrowthPerUpdate(MemorySample before, MemorySample after) =>
+        (double)(after.ManagedBytes - before.ManagedBytes) / Updates;
 
     // The lifetime and its window are created on the interface thread: the dispatcher is used only once they exist.
     private static Window WaitForWindow()
@@ -175,18 +189,19 @@ internal sealed class SmokeRun(string output)
     }
 
     private void Report(
-        string image, MemorySample started, MemorySample warmedUp, MemorySample updated, double growthPerUpdate, TaskListRun tasks)
+        string image, MemorySample started, List<MemorySample> samples, double[] growths, TaskListRun tasks)
     {
+        IEnumerable<string> growthTexts = growths.Select(growth => growth.ToString("F1", CultureInfo.InvariantCulture));
         StringBuilder builder = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"### Sample app on {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture}), {RuntimeInformation.FrameworkDescription}")
             .AppendLine()
             .AppendLine("| Moment | Managed heap | Working set |")
             .AppendLine("|---|---|---|")
             .AppendLine(Row("After the start", started))
-            .AppendLine(Row($"After {WarmUpUpdates} updates", warmedUp))
-            .AppendLine(Row($"After {WarmUpUpdates + Updates} updates", updated))
+            .AppendJoin(Environment.NewLine, samples.Select((sample, series) => Row($"After {UpdatesAfter(series)} updates", sample)))
             .AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"Growth of the managed heap over the last {Updates} updates: {growthPerUpdate:F1} bytes per update (at most {MaxGrowthPerUpdateBytes}).")
+            .AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"Growth of the managed heap over {Series} series of {Updates} updates: {string.Join(", ", growthTexts)} bytes per update (median at most {MaxGrowthPerUpdateBytes}).")
             .AppendLine();
         tasks.AppendReport(builder);
         string report = builder

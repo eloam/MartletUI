@@ -93,6 +93,12 @@ public abstract record View
     public bool? Bold { get; init; }
 
     /// <summary>
+    /// Gets the parts of labels that are shown, inherited by the descendants, or <see langword="null"/> to inherit
+    /// them.
+    /// </summary>
+    public LabelStyle? LabelStyle { get; init; }
+
+    /// <summary>
     /// Gets the exact theme applied to the view and its descendants, like the environment of SwiftUI.
     /// </summary>
     public Theme? Theme { get; init; }

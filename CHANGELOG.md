@@ -22,6 +22,15 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   `Button("Load", async cancellation => Items = await api.GetItemsAsync(cancellation))`. A method whose only parameter
   is a token, optional or not, receives it too: `Button("Load", store.LoadAsync)`. The `OperationCanceledException`
   that follows is not reported.
+- Buttons take an icon before their text, or any view, as in SwiftUI
+  ([Icons and buttons](docs/views.md#icons-and-buttons)): `Button("Delete", Icons.Trash, Delete)`,
+  `Button(Icon(Icons.Trash), Delete)`, or the action then a block of views, `Button(Delete, () => { … })`. The content
+  takes the color and the font of the style of the button. `NavigationLink` takes any view too, and a button template
+  places it with `state.Content`.
+- `Icon(icon)` shows an SVG icon (`Svg`), in the color and the size of the text around it, and `Label(title, icon)` puts
+  a title after it. `.LabelStyle(…)` shows the icon alone, the title alone or both, for a label, a button or everything
+  below a view. Their size and space come from `Theme.Icon` (`IconTheme`).
+- A button exposes its text as its name to assistive technologies.
 - `NavigationStack(root)` shows the root, then one screen per value pushed, the last one on top
   ([Navigation](docs/navigation.md)). `NavigationLink(label, value)` or `.NavigationLink(value)` pushes a value, and
   `Navigation.Push`, `Navigation.Back()` and `Navigation.BackToRoot()` act from any action, on the stack above its

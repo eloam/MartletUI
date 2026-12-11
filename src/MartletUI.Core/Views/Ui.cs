@@ -71,6 +71,157 @@ public static class Ui
     public static ButtonView Button(string label, Func<CancellationToken, Task> action) => new(label, Async(action));
 
     /// <summary>
+    /// Creates a push button with an icon before its text, as <c>Button("Delete", systemImage: "trash")</c> in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// The icon has the color of the text and follows its size. For an icon alone, or any other view:
+    /// <c>Button(Icon(Icons.Trash), Delete)</c>.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// Button("Delete", Icons.Trash, Delete).Style(ButtonStyle.Danger)
+    /// </code>
+    /// </example>
+    /// <param name="label">The text of the button.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="action">The action run when the button is clicked.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(string label, Svg icon, Action? action = null) =>
+        Button(Label(label, icon), action);
+
+    /// <summary>
+    /// Creates a push button with an icon before its text, that runs an asynchronous action.
+    /// </summary>
+    /// <param name="label">The text of the button.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="action">The asynchronous action run when the button is clicked.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(string label, Svg icon, Func<Task> action) =>
+        Button(Label(label, icon), action);
+
+    /// <summary>
+    /// Creates a push button with an icon before its text, that runs an asynchronous action with a cancellation token.
+    /// </summary>
+    /// <param name="label">The text of the button.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="action">The asynchronous action run when the button is clicked, which receives a token cancelled
+    /// when the window closes.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(string label, Svg icon, Func<CancellationToken, Task> action) =>
+        Button(Label(label, icon), action);
+
+    /// <summary>
+    /// Creates a push button that shows a view instead of a text: an icon alone, a title above a subtitle…
+    /// </summary>
+    /// <remarks>
+    /// The texts and the icons of the view take the font and the color of the style of the button. A view that
+    /// stretches, such as a row with a <c>Spacer()</c>, stretches the button.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// Button(Icon(Icons.Trash), Delete)
+    /// Button(HStack(Text("Account"), Spacer(), Icon(Icons.Chevron)), OpenAccount).Style(ButtonStyle.Ghost)
+    /// </code>
+    /// </example>
+    /// <param name="label">The view shown in the button.</param>
+    /// <param name="action">The action run when the button is clicked.</param>
+    /// <returns>The button view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="label"/> is <see langword="null"/>.</exception>
+    public static ButtonView Button(View label, Action? action = null)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        return new ButtonView(TitleOf(label), action) { Content = label };
+    }
+
+    /// <summary>
+    /// Creates a push button that shows a view and runs an asynchronous action.
+    /// </summary>
+    /// <param name="label">The view shown in the button.</param>
+    /// <param name="action">The asynchronous action run when the button is clicked.</param>
+    /// <returns>The button view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="label"/> is <see langword="null"/>.</exception>
+    public static ButtonView Button(View label, Func<Task> action) => Button(label, Async(action));
+
+    /// <summary>
+    /// Creates a push button that shows a view and runs an asynchronous action with a cancellation token.
+    /// </summary>
+    /// <param name="label">The view shown in the button.</param>
+    /// <param name="action">The asynchronous action run when the button is clicked, which receives a token cancelled
+    /// when the window closes.</param>
+    /// <returns>The button view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="label"/> is <see langword="null"/>.</exception>
+    public static ButtonView Button(View label, Func<CancellationToken, Task> action) => Button(label, Async(action));
+
+    /// <summary>
+    /// Creates a push button whose views are those of a block, side by side, as <c>Button(action) { … }</c> in SwiftUI
+    /// (see <see cref="VStack(Action)"/>).
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// Button(Delete, () =&gt;
+    /// {
+    ///     Icon(Icons.Trash);
+    ///     Text("Delete");
+    /// });
+    /// </code>
+    /// </example>
+    /// <param name="action">The action run when the button is clicked.</param>
+    /// <param name="label">The block, whose views are shown in the button, from left to right.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(Action action, [ViewBuilder] Action label) => Button(HStack(label), action);
+
+    /// <summary>
+    /// Creates a push button whose views are those of a block, that runs an asynchronous action.
+    /// </summary>
+    /// <param name="action">The asynchronous action run when the button is clicked.</param>
+    /// <param name="label">The block, whose views are shown in the button, from left to right.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(Func<Task> action, [ViewBuilder] Action label) => Button(HStack(label), action);
+
+    /// <summary>
+    /// Creates a push button whose views are those of a block, that runs an asynchronous action with a cancellation
+    /// token.
+    /// </summary>
+    /// <param name="action">The asynchronous action run when the button is clicked, which receives a token cancelled
+    /// when the window closes.</param>
+    /// <param name="label">The block, whose views are shown in the button, from left to right.</param>
+    /// <returns>The button view.</returns>
+    public static ButtonView Button(Func<CancellationToken, Task> action, [ViewBuilder] Action label) =>
+        Button(HStack(label), action);
+
+    /// <summary>
+    /// Creates an icon, in the color of the text around it and in proportion to its size, as a symbol in SwiftUI.
+    /// </summary>
+    /// <remarks>
+    /// <c>.Foreground(…)</c>, <c>.FontSize(…)</c> and <c>.Font(…)</c> change it as a text; <c>.Size(…)</c> gives it an
+    /// exact size.
+    /// </remarks>
+    /// <param name="icon">The SVG of the icon.</param>
+    /// <returns>The icon view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="icon"/> is <see langword="null"/>.</exception>
+    public static IconView Icon(Svg icon)
+    {
+        ArgumentNullException.ThrowIfNull(icon);
+        return new IconView(icon);
+    }
+
+    /// <summary>
+    /// Creates an icon followed by a title, as <c>Label</c> in SwiftUI; the theme gives the space between them
+    /// (<see cref="Theming.IconTheme"/>).
+    /// </summary>
+    /// <param name="title">The title.</param>
+    /// <param name="icon">The icon.</param>
+    /// <returns>The label view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> or <paramref name="icon"/> is
+    /// <see langword="null"/>.</exception>
+    public static LabelView Label(string title, Svg icon)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(icon);
+        return new LabelView(title, icon);
+    }
+
+    /// <summary>
     /// Creates a text field bound to state: <c>TextField(Bind.Draft, "Name")</c> reads and writes <c>Draft</c>.
     /// </summary>
     /// <param name="text">The binding to the text.</param>
@@ -447,6 +598,26 @@ public static class Ui
     public static NavigationStackView NavigationStack<T>(
         StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null) =>
         NavigationStack(path, root).Destination(screen, key);
+
+    /// <summary>
+    /// Creates a button that shows a view, such as an icon and a title, and pushes a value (see
+    /// <see cref="NavigationLink(string, object)"/>).
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// NavigationLink(Label("Settings", Icons.Gear), new Route.Settings())
+    /// </code>
+    /// </example>
+    /// <param name="label">The view shown in the button.</param>
+    /// <param name="value">The value pushed, such as the item that the screen shows.</param>
+    /// <returns>The button view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="label"/> or <paramref name="value"/> is
+    /// <see langword="null"/>.</exception>
+    public static ButtonView NavigationLink(View label, object value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return Button(label, () => Navigation.Push(value));
+    }
 
     /// <summary>
     /// Creates a button that pushes a value on the nearest navigation stack: the destination of its type draws its screen.
@@ -842,6 +1013,14 @@ public static class Ui
     }
 
     private static StackView Stack(Axis axis, View?[] children) => new(axis, Flatten(children)) { CrossAlign = CrossAlignOf(axis) };
+
+    // The text of a button that shows a view, for its template and for assistive technologies.
+    private static string TitleOf(View label) => label switch
+    {
+        LabelView { Title: var title } => title,
+        TextView { Content: var text } => text,
+        _ => "",
+    };
 
     // As in SwiftUI, the children of a column start at its left edge, and those of a row are centered vertically.
     private static Align CrossAlignOf(Axis axis) => axis == Axis.Horizontal ? Align.Center : Align.Start;

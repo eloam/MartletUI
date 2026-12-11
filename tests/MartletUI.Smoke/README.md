@@ -9,11 +9,11 @@ It calls the entry point of the sample, with the configuration of the sample, th
 
 1. waits for the window, saves an image of it (`sample-app-<platform>.png`) and checks that its content is drawn;
 2. on Windows, checks that the user interface runs on a single-threaded apartment (STA) thread;
-3. clicks the **+** button of the counter 100 times, then 10,000 times, and checks after each series that the counter
-   shows the number of clicks;
+3. clicks the **+** button of the counter 100 times, then 10,000 times three times, and checks after each series that
+   the counter shows the number of clicks;
 4. measures the managed heap (after a full collection) and the working set of the process after the start and after
-   each series, and fails if the managed heap grows by more than 32 bytes per update over the second series: each
-   update would leak memory;
+   each series, and fails if the managed heap grows by more than 32 bytes per update over the median of the three long
+   series: each update would leak memory;
 5. adds 1,000 tasks through the field and the **Add** button, scrolls the window through the task list page by page,
    down then up, once then fifteen times, and checks that the list builds only the rows in view (at most 50) and shows
    the last task at the end; it fails if the managed heap grows by more than 1,024 bytes per page over the fifteen
@@ -27,7 +27,7 @@ and uploads the image and the measurements (artifact `sample-app-<os>`).
 
 ## Run it locally
 
-The window opens for about twenty seconds, then closes; the clicks, the typing and the scrolling are events raised in
+The window opens for about thirty seconds, then closes; the clicks, the typing and the scrolling are events raised in
 the window, not the mouse or the keyboard.
 
 ```bash
@@ -55,6 +55,10 @@ a scope, injected to check the program, gives 163 bytes per update and fails the
 15 MiB from one run to the next, whatever the number of updates (+9.4 MiB after 1,000 updates, −0.2 MiB after 5,000,
 +14.6 MiB after 20,000): it holds the caches of Skia and of the fonts, and the memory that the garbage collector keeps
 for its next allocations. The summary of each run of continuous integration gives the numbers of Windows and Linux.
+
+The median of three series is checked because, rarely, memory allocated once, or held for a while then freed, falls in
+one of them: 510 KiB in a run on macOS, or 51 bytes per update, for code that leaks nothing. A leak makes each series
+grow.
 
 The task list (Debug build, four runs): adding a task takes 1.3 to 1.4 ms, and the list builds 14 rows for 1,003 tasks;
 a page of scrolling takes 4.6 to 5.4 ms (worst 15 to 20 ms), with at most 26 rows built. The managed heap grows by 100

@@ -86,6 +86,6 @@ public sealed partial class TodoList(TaskStore store) : Component
         Spacer();
         Segmented(Bind.Filter, ("All", Filter.All), ("Active", Filter.Active), ("Done", Filter.Done));
         if (store.HasDone)
-            Button("Purge", store.Purge).Style(ButtonStyle.Danger).Padding(10, 4).Font(TextStyle.Small);
+            Button("Purge", DemoIcons.Trash, store.Purge).Style(ButtonStyle.Danger).Padding(10, 4).Font(TextStyle.Small);
     });
 }

@@ -75,6 +75,7 @@ A color name missing from the theme is displayed in magenta, so the mistake show
 | `Palette` | Roles (`Page`, `Surface`, `Border`, `Text`, `TextMuted`, `Accent`, `Danger`…) and named colors |
 | `Typography` | Font family (the system font by default), size and weight of each style, named styles |
 | `ButtonTheme` | Padding, radius, font, `Primary` / `Secondary` / `Ghost` / `Danger` variants, named styles, template |
+| `IconTheme` | Size of icons relative to the text, space between an icon and a title ([Icons](views.md#icons-and-buttons)) |
 | `TextFieldTheme` | Colors per state, minimum width, caret color and blink, selection, context menu labels, template |
 | `DividerTheme` | Separator lines (`Divider()`): color, thickness |
 | `TapTheme` | Clickable views (`.OnTap`): hover and pressed overlays |
@@ -134,7 +135,7 @@ theme.WithToolbar(bar => bar with
 
 | Control | The template receives |
 |---|---|
-| `Button` | `Label`, `Variant` (colors of the chosen style), `Hovered`, `Pressed` |
+| `Button` | `Label`, `Content` (the view of the label: text, icon…), `Variant` (colors of the chosen style), `Hovered`, `Pressed` |
 | `Checkbox` | `IsChecked`, `Label`, `Hovered`, `Pressed` |
 | `TextField` | `Value`, `Placeholder`, `Focused`, `Hovered`, `Editor` |
 | `Toolbar` | `Content` (the row, with the title in its center), `Items`, `Title`, `Variant` (colors of the chosen style) |

@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -17,6 +18,7 @@ namespace MartletUI.Reconciliation;
 /// the theme, with the overlay of the style under the pointer and while pressed.
 /// </summary>
 /// <remarks>
+/// A button shows its text, or its own view (an icon, an icon and a text…) in the font and color of its style.
 /// With a template (<c>.Template(…)</c> or the theme's), the button shows the view of the template, recomputed when its
 /// state changes. A click runs the action of the current view.
 /// </remarks>
@@ -47,10 +49,35 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
     protected override void Update(Reconciler reconciler, Node node, MartletButton button, ButtonView view, ViewEnvironment environment)
     {
         button.SetFont(environment.FontFor(view));
-        button.HorizontalContentAlignment = HorizontalAlignment.Center;
         button.VerticalContentAlignment = VerticalAlignment.Center;
+        AutomationProperties.SetName(button, view.Label);
         Paint(reconciler, node, button);
+
+        // The view of the button does not depend on its state: it is applied here only, not under the pointer.
+        if (view.Content is { } content && ControlTemplates.TemplateOf(view, environment.Theme) is null)
+        {
+            ColorValue color = view.Foreground ?? ControlTemplates.VariantOf(view, environment.Theme).Foreground;
+            ViewEnvironment inside = environment.ForContentOf(view) with { Foreground = environment.Theme[color] };
+            button.Content = reconciler.RenderTemplate(node, content, inside);
+        }
+
+        button.HorizontalContentAlignment = Stretches(node, view).Width
+            ? HorizontalAlignment.Stretch
+            : HorizontalAlignment.Center;
     }
+
+    /// <summary>
+    /// Returns the flexibility of a button: that of the view it shows, such as a row with a <c>Spacer()</c>.
+    /// </summary>
+    /// <param name="node">The node of the button.</param>
+    /// <param name="view">The view of the button.</param>
+    /// <returns>Whether the button fills the available width and height.</returns>
+    protected override (bool Width, bool Height) FlexOf(Node node, ButtonView view) => Stretches(node, view);
+
+    private static (bool Width, bool Height) Stretches(Node node, ButtonView view) =>
+        view.Content is not null && node.Template is { } content
+            ? (content.FillWidth, content.FillHeight)
+            : (false, false);
 
     // The look for the current state (hover, pressed): the view of the template if there is one, otherwise the colors of
     // the style, with an overlay under the pointer and a stronger one while pressed.
@@ -75,10 +102,14 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
             return;
         }
 
-        node.Template = null;
         ColorValue? border = view.BorderColor ?? variant.BorderColor;
         float overlay = pressed ? variant.PressedOverlay : hovered ? variant.HoverOverlay : 0;
-        button.Content = view.Label;
+        if (view.Content is null)
+        {
+            node.Template = null;
+            button.Content = view.Label;
+        }
+
         button.SetBrush(TemplatedControl.BackgroundProperty, theme.Overlay(theme[view.Background ?? variant.Background], overlay));
         button.SetBrush(TemplatedControl.ForegroundProperty, theme[view.Foreground ?? variant.Foreground]);
         button.SetBrush(TemplatedControl.BorderBrushProperty, border?.Resolve(theme.Palette));
