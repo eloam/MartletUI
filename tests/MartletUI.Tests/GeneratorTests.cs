@@ -189,6 +189,64 @@ public class GeneratorTests
             """));
 
     [Fact]
+    public void A_private_state_of_a_private_type_lives_beside_public_states() =>
+        Assert.Empty(Compile("""
+            public partial class Page : Component
+            {
+                private enum Tab { First, Second }
+                [State] private partial Tab Selected { get; set; }
+                [State] public partial string Title { get; set; } = "";
+                public override View Body => VStack(Text($"{Selected}"), TextField(Bind.Title));
+            }
+            public partial class Outer
+            {
+                private enum Mode { Simple }
+                private partial class Panel : Component
+                {
+                    public enum Tab { First, Second }
+                    [State] public partial Tab Selected { get; set; }
+                    [State] public partial Mode Mode { get; set; }
+                    public override View Body => Choice(Bind.Selected, Bind.Mode);
+                    private static View Choice(Binding<Tab> tab, Binding<Mode> mode) => Text($"{tab.Value} {mode.Value}");
+                }
+            }
+            """));
+
+    [Fact]
+    public void The_binding_of_a_state_of_a_private_type_beside_public_states_says_what_to_write()
+    {
+        Diagnostic error = Compile("""
+            public partial class Page : Component
+            {
+                private enum Tab { First, Second }
+                [State] private partial Tab Selected { get; set; }
+                [State] public partial string Title { get; set; } = "";
+                public override View Body => Text($"{Bind.Selected}");
+            }
+            """).Single(d => d.Severity == DiagnosticSeverity.Error);
+
+        Assert.Equal("CS0619", error.Id);
+        Assert.Contains("Make the type internal", error.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void States_and_view_methods_take_the_keywords_as_names() =>
+        Assert.Empty(Compile("""
+            public partial class Page : Component
+            {
+                [State] public partial string @event { get; set; } = "";
+                public override View Body => VStack(() =>
+                {
+                    Row(@event);
+                    @switch(1).Padding(4);
+                    TextField(Bind.@event);
+                });
+                public View Row(string @class) => Text(@class);
+                private View @switch(int @case) => Text($"{@case}");
+            }
+            """));
+
+    [Fact]
     public void Derived_component_bindings_hide_the_base_ones_without_warning() =>
         Assert.Empty(Compile("""
             public partial class Base : Component
@@ -450,6 +508,20 @@ public class GeneratorTests
                 private View Counter() => Text($"{Count}");
 
                 internal static View Pair<T>(T value) => Text($"{value}");
+            }
+            """));
+
+    [Fact]
+    public void A_view_method_that_takes_a_span_compiles_in_a_block() =>
+        Assert.Empty(Compile("""
+            public class Page : Component
+            {
+                public override View Body => VStack(() =>
+                {
+                    Row(1, 2);
+                    Row(3).Padding(4);
+                });
+                public View Row(params ReadOnlySpan<int> values) => Text($"{values.Length}");
             }
             """));
 

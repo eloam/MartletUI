@@ -33,7 +33,8 @@ public sealed class StateGenerator : IIncrementalGenerator
     private const string BindingsTypeName = "StateBindings";
 
     private static readonly SymbolDisplayFormat s_typeFormat = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+            | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -61,7 +62,8 @@ public sealed class StateGenerator : IIncrementalGenerator
                 && p.Modifiers.Any(SyntaxKind.PartialKeyword)
                 && p.AccessorList is { } list
                 && list.Accessors.All(a => a.Body is null && a.ExpressionBody is null),
-            static (ctx, _) => Describe((PropertyDeclarationSyntax)ctx.TargetNode, (IPropertySymbol)ctx.TargetSymbol));
+            static (ctx, _) => Describe(
+                (PropertyDeclarationSyntax)ctx.TargetNode, (IPropertySymbol)ctx.TargetSymbol, ctx.SemanticModel.Compilation));
 
     /// <summary>
     /// Gets the code that this generator writes for the <c>[State]</c> properties of a compilation.
@@ -71,11 +73,12 @@ public sealed class StateGenerator : IIncrementalGenerator
     internal static IEnumerable<(string HintName, string Text)> Sources(ImmutableArray<StateModel> all) =>
         PropertySources(all).Concat(BindingSources(all));
 
-    private static StateModel Describe(PropertyDeclarationSyntax syntax, IPropertySymbol property)
+    private static StateModel Describe(
+        PropertyDeclarationSyntax syntax, IPropertySymbol property, Compilation compilation)
     {
-        string name = property.Name;
+        string name = ViewBuilderSyntax.InCode(property.Name);
         string type = property.Type.ToDisplayString(s_typeFormat);
-        string signal = $"__{name}Signal";
+        string signal = $"__{property.Name}Signal";
 
         // Shared header and footer: the namespace and the chain of containing types, from the outermost to the innermost.
         INamespaceSymbol ns = property.ContainingNamespace;
@@ -145,8 +148,11 @@ public sealed class StateGenerator : IIncrementalGenerator
             Footer: footer,
             OwnerHint: owner,
             TypeName: innermost.Identifier.Text + innermost.TypeParameterList,
-            Name: name,
+            Name: property.Name,
             BindingMember: member,
+            HiddenMember: IsHidden(property, compilation)
+                ? $"object {name} => throw new global::System.NotSupportedException();"
+                : null,
             Access: AccessLevel(property),
             CanBind: canBind,
             NeedsNew: BaseHasBindings(containing));
@@ -200,6 +206,16 @@ public sealed class StateGenerator : IIncrementalGenerator
             foreach (StateModel state in states)
             {
                 sb.AppendLine();
+                if (exposed && state.HiddenMember is { } hidden)
+                {
+                    sb.AppendLine("        /// <summary>");
+                    sb.AppendLine($"        /// Says why the <c>{state.Name}</c> property has no binding.");
+                    sb.AppendLine("        /// </summary>");
+                    sb.AppendLine($"        [global::System.Obsolete(\"'{state.Name}' cannot be bound: its type is less accessible than the other bindings of '{BindName}'. Make the type internal.\", error: true)]");
+                    sb.AppendLine($"        internal {hidden}");
+                    continue;
+                }
+
                 sb.AppendLine("        /// <summary>");
                 sb.AppendLine($"        /// Gets a two-way binding to the <c>{state.Name}</c> property.");
                 sb.AppendLine("        /// </summary>");
@@ -215,8 +231,8 @@ public sealed class StateGenerator : IIncrementalGenerator
 
     // The name of a type in the name of a file: two types can differ by the number of their type parameters only.
     private static string HintOf(TypeDeclarationSyntax type) => type.TypeParameterList is { Parameters.Count: var count }
-        ? $"{type.Identifier.Text}-{count}"
-        : type.Identifier.Text;
+        ? $"{type.Identifier.ValueText}-{count}"
+        : type.Identifier.ValueText;
 
     // The access level of a binding: the most restrictive of the getter and the setter (0 private, 1 internal, 2 public).
     private static int AccessLevel(IPropertySymbol property)
@@ -230,6 +246,24 @@ public sealed class StateGenerator : IIncrementalGenerator
             Accessibility.Private or Accessibility.NotApplicable => 0,
             _ => 1,
         };
+    }
+
+    // The bindings are visible as far as their class is, at most in the assembly: a private state can have a type that
+    // is not, such as a private enumeration of the class.
+    private static bool IsHidden(IPropertySymbol property, Compilation compilation)
+    {
+        ISymbol reach = compilation.Assembly;
+        for (INamedTypeSymbol type = property.ContainingType; type.ContainingType is { } outer; type = outer)
+        {
+            if (type.DeclaredAccessibility
+                is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
+            {
+                reach = outer;
+                break;
+            }
+        }
+
+        return !compilation.IsSymbolAccessibleWithin(property.Type, reach);
     }
 
     // A base type already has (or will receive) its own Bind: ours must hide it explicitly.
@@ -271,6 +305,7 @@ public sealed class StateGenerator : IIncrementalGenerator
         string TypeName,
         string Name,
         string BindingMember,
+        string? HiddenMember,
         int Access,
         bool CanBind,
         bool NeedsNew);

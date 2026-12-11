@@ -126,8 +126,9 @@ public sealed class ConvertToBlockRefactoringProvider : CodeRefactoringProvider
                 : SyntaxFactory.IfStatement(conditional.Condition.WithoutTrivia(), whenTrue, SyntaxFactory.ElseClause(whenFalse));
         }
 
-        bool intercepted = model.GetSymbolInfo(original, cancellation).Symbol is IMethodSymbol method
-            && ViewBuilderSyntax.IsInterceptable(method);
+        bool intercepted = original is InvocationExpressionSyntax invocation
+            && model.GetSymbolInfo(invocation, cancellation).Symbol is IMethodSymbol method
+            && ViewBuilderSyntax.IsInterceptable(invocation, method);
         ExpressionSyntax view = original.WithoutTrivia();
         return SyntaxFactory.ExpressionStatement(intercepted
             ? view

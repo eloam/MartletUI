@@ -26,6 +26,10 @@ internal static class ControlTree
             case Decorator decorator:
                 decorator.Child = null;
                 break;
+            case ContentControl owner:
+                // The content of a button or of a checkbox.
+                owner.Content = null;
+                break;
         }
     }
 

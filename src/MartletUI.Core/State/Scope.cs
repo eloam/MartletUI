@@ -70,6 +70,11 @@ internal sealed class Scope(Action requestUpdate, string id, object? identity)
     public ViewEnvironment? Environment { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the view of the last evaluation could not be displayed.
+    /// </summary>
+    public bool HasFailed { get; set; }
+
+    /// <summary>
     /// Gets or sets the scopes nested in this one at the last evaluation.
     /// </summary>
     public List<Scope> Descendants { get; set; } = [];

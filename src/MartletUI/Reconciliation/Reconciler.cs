@@ -74,12 +74,20 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     private readonly Stack<Scope> _owners = new();
     private readonly RowRoots _rows = new();
     private readonly CoveredScreens _covered = new();
+
+    // The number of scopes that show each component: a component that moves is in two scopes until the old one is
+    // released.
+    private readonly Dictionary<Component, int> _displays = new(ReferenceEqualityComparer.Instance);
     private Node? _root;
+
+    // The component that declares the list of the row being reconciled: a row is a root, out of the scopes of its list.
+    private Component? _rowComponent;
     private int _pass;
     private int _depth;
     private int _evaluated;
     private int _reused;
     private bool _updating;
+    private long _scopeVisits;
 
     /// <summary>
     /// Gets the outcome of the last update: scopes re-evaluated, scopes kept, total.
@@ -108,6 +116,9 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     /// <see langword="null"/>.
     /// </summary>
     public ZoomSetting? RootZoom => _root?.View.ZoomSetting;
+
+    // The number of scopes, lists and lifecycles visited so far: it changes when a view contains one of them.
+    private long Visits => _scopeVisits + _rows.Visits + _lifecycles.Visits;
 
     /// <summary>
     /// Sets properties on the control of a node, so that the events they raise (text, check state) are known to come from
@@ -267,7 +278,8 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
             ReportMisplacedZoom(node);
         }
 
-        _lifecycles.Track(node, view, _owners.TryPeek(out Scope? owner) ? owner : null, _pass, _depth);
+        node.Scope = _owners.TryPeek(out Scope? owner) ? owner : null;
+        _lifecycles.Track(node, view, node.Scope, _pass, _depth);
         _depth++;
         Apply(node, () => adapter.Update(this, node, view, environment));
         _depth--;
@@ -297,7 +309,35 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     /// <returns>The control to display in the templated control.</returns>
     public Control RenderTemplate(Node owner, View template, ViewEnvironment environment)
     {
-        owner.Template = Reconcile(owner.Template, template, environment, owner.Id + TemplateSuffix);
+        // Outside an update, when the pointer or the focus changes the template, the scope of the control is not on the
+        // stack yet.
+        bool updating = owner.Applying;
+        Scope? scope = updating ? null : owner.Scope;
+        if (scope is not null)
+        {
+            _owners.Push(scope);
+        }
+
+        long visits = Visits;
+        try
+        {
+            owner.Template = Reconcile(owner.Template, template, environment, owner.Id + TemplateSuffix);
+        }
+        finally
+        {
+            if (scope is not null)
+            {
+                _owners.Pop();
+            }
+        }
+
+        bool live = Visits != visits;
+        if (!updating && (live || owner.HasLiveTemplate))
+        {
+            RequestUpdateOf(owner);
+        }
+
+        owner.HasLiveTemplate = live;
         return owner.Template.Root;
     }
 
@@ -350,6 +390,7 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     public RowCollection UpdateRows(Node list, IReadOnlyList<View> children)
     {
         RowCollection rows = _rows.Visit(list, _owners.TryPeek(out Scope? owner) ? owner : null, _pass);
+        rows.Component = CurrentComponent();
         rows.Update(children);
         return rows;
     }
@@ -403,11 +444,35 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
         }
     }
 
+    // A component, a list or a lifecycle appeared in the template of a control, or left it, outside an update: the next
+    // one evaluates the scope of the control again, which then knows what its template contains. The rows of a list
+    // have no scope and are applied at each update.
+    private void RequestUpdateOf(Node control)
+    {
+        if (control.Scope is { LastView: not { BuildsOnce: true } } scope)
+        {
+            scope.MarkDirty();
+        }
+        else
+        {
+            _host.RequestUpdate();
+        }
+    }
+
     // Applies a realized row as a root, in the environment of the content of its list, and shows it in its container.
     private void ReconcileRow(RowRoot row)
     {
         Node list = row.Entry.List;
-        row.Node = Reconcile(row.Node, row.Entry.View, list.Environment.ForContentOf(list.View), row.Entry.Slot);
+        _rowComponent = _rows.ComponentOf(list);
+        try
+        {
+            row.Node = Reconcile(row.Node, row.Entry.View, list.Environment.ForContentOf(list.View), row.Entry.Slot);
+        }
+        finally
+        {
+            _rowComponent = null;
+        }
+
         row.LastVisit = _pass;
         Control control = row.Node.Root;
         if (!ReferenceEquals(row.Host.Child, control))
@@ -559,11 +624,11 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
             _scopes[id] = scope;
             if (view.Identity is Component component)
             {
-                // Gives the component access to the theme catalog (Component.Themes).
-                component.Host = _host;
+                Display(component);
             }
         }
 
+        _scopeVisits++;
         scope.LastVisit = _pass;
         _collectors.TryPeek(out List<Scope>? parent);
         parent?.Add(scope);
@@ -571,7 +636,8 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
         // A scope built once (the screen of a navigation entry that creates a component) is built at its first visit only.
         bool reevaluate = view.BuildsOnce
             ? scope.Content is null
-            : scope.IsDirty || scope.Content is null || InputsChanged(view, scope.LastView);
+            : scope.IsDirty || scope.Content is null || InputsChanged(view, scope.LastView)
+                || (scope.HasFailed && scope.Environment != environment);
         scope.LastView = view;
         _content.TryGetValue(scope, out IReadOnlyList<Node>? previous);
 
@@ -599,8 +665,10 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
 
         // A content that cannot be displayed (two children with the same key, a template that throws) is replaced by its
         // error when errors are shown, by the previous content otherwise, which puts the controls already updated back as
-        // they were, then by nothing.
+        // they were, then by nothing. A theme can be the cause (its templates): the scope is evaluated again in another
+        // environment.
         IReadOnlyList<Node>? nodes = TryReconcile(scope, previous, reconcile, out Exception? failure);
+        scope.HasFailed = nodes is null || (scope.HasFailed && !reevaluate);
         if (nodes is null && ShowErrors && failure is not null)
         {
             scope.Content = ErrorViews.Describe(failure, environment.Theme);
@@ -706,20 +774,48 @@ internal sealed class Reconciler(IScopeHost host, Action<Action?, NavigationHand
     // would otherwise miss a plain field that Refresh() announces.
     private View Build(ScopeView view)
     {
-        if (view.Inputs is not null && _owners.Select(owner => owner.Identity).OfType<Component>().FirstOrDefault() is { } component)
+        if (view.Inputs is not null)
         {
-            component.TrackRefresh();
+            CurrentComponent()?.TrackRefresh();
         }
 
         return view.Build();
     }
+
+    // The component whose view is being reconciled.
+    private Component? CurrentComponent() =>
+        _owners.Select(owner => owner.Identity).OfType<Component>().FirstOrDefault() ?? _rowComponent;
 
     private void Release(Scope scope)
     {
         scope.Release();
         _content.Remove(scope);
         _covered.Forget(scope);
-        if (scope.Identity is Component component && ReferenceEquals(component.Host, _host))
+        if (scope.Identity is Component component)
+        {
+            EndDisplay(component);
+        }
+    }
+
+    // Gives a component access to the theme catalog (Component.Themes).
+    private void Display(Component component)
+    {
+        _displays[component] = _displays.GetValueOrDefault(component) + 1;
+        component.Host = _host;
+    }
+
+    // Takes it back once no scope shows the component any more, unless another window shows it.
+    private void EndDisplay(Component component)
+    {
+        int displays = _displays[component] - 1;
+        if (displays > 0)
+        {
+            _displays[component] = displays;
+            return;
+        }
+
+        _displays.Remove(component);
+        if (ReferenceEquals(component.Host, _host))
         {
             component.Host = null;
         }

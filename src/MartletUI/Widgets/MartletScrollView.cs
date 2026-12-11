@@ -70,6 +70,25 @@ internal sealed class MartletScrollView : ScrollViewer
         }
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the content fills the view when it is shorter, instead of keeping its
+    /// length at the start of the view.
+    /// </summary>
+    /// <remarks>
+    /// The panel of a list needs it: Avalonia limits the rows it builds to the bounds of the panel, and does not tell
+    /// it that they grew. In a panel as long as its rows, the rows added to a short list were never built. Covered by
+    /// <c>ListTests.A_short_list_that_grows_fills_the_view</c>.
+    /// </remarks>
+    public bool ContentFills
+    {
+        get;
+        set
+        {
+            field = value;
+            AlignContent();
+        }
+    }
+
     private bool Vertical => Axis == Primitives.Axis.Vertical;
 
     /// <summary>
@@ -129,8 +148,9 @@ internal sealed class MartletScrollView : ScrollViewer
     {
         if (Content is Control content)
         {
-            content.HorizontalAlignment = Vertical ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
-            content.VerticalAlignment = Vertical ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+            content.HorizontalAlignment =
+                Vertical || ContentFills ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            content.VerticalAlignment = Vertical && !ContentFills ? VerticalAlignment.Top : VerticalAlignment.Stretch;
         }
     }
 

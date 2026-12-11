@@ -103,6 +103,28 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - A closed window is no longer kept in memory while an asynchronous action that it started runs on.
 - A clickable view (`.OnTap`) pressed on its content, such as its text, lost its hover overlay instead of showing the
   pressed one.
+- A short `List` did not show the rows added to it, and a list whose first rows are shorter than the others left rows
+  out. A list now always fills its view.
+- A black text, or one in the color that its control inherits, changed color with the theme of the system.
+- A view keyed by a text with a `/`, a `.` or a `~`, such as the path of a file pushed on a `NavigationStack`, was taken
+  for a child of another one: its `OnAppear` did not run.
+- A component moved to another place of the view lost its access to `Themes`.
+- The view of a button, or the template of a control, that gains a background or a padding, under the pointer for
+  example, failed with "The control already has a visual parent".
+- A component, or a view with `OnAppear`, in a template shown under the pointer did not appear, and stopped following
+  its state.
+- A view method called in a row of a `List` did not follow `Refresh()`.
+- A view that a theme cannot display, such as a button whose template throws, stayed blank in the other themes.
+- A `ForEach` in a `ForEach` in a menu is unfolded as in a stack, instead of failing the view.
+- Of two menu items with the same shortcut, such as "Play" and "Pause", the one that is enabled runs.
+- The title of a `Toolbar` stopped the layout with an exception at some widths of the window.
+- A color, a text style or a button style can have a number as its name, and `Color.Hex` throws `FormatException` for
+  a text of any length.
+- `base.Header();` in a view builder block called the method that overrides it, until the process ran out of stack. The
+  analyzer reports it (MVU014): write `Show(base.Header());`. It also reports a view method with a private type in its
+  parameters, whose generated code did not compile.
+- The generated code did not compile for a state or a parameter named by a keyword (`@event`), for a private state of a
+  private type beside public states, and for a view method that takes a span.
 
 ## [0.2.0-preview.3] - 2026-12-06
 

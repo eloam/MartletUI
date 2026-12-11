@@ -25,4 +25,11 @@ public class ColorTests
 
         Assert.Equal("Invalid color '#12345'. Use '#RRGGBB' or '#RRGGBBAA'.", error.Message);
     }
+
+    [Theory]
+    [InlineData("#123456789")]
+    [InlineData("#12345G")]
+    [InlineData("# 12345")]
+    public void Anything_else_is_an_invalid_color(string hex) =>
+        Assert.Throws<FormatException>(() => Color.Hex(hex));
 }

@@ -52,6 +52,61 @@ public class ViewBuilderAnalyzerTests
     }
 
     [Fact]
+    public void View_methods_that_the_generated_code_cannot_call_are_reported_with_what_to_write()
+    {
+        string[] messages = Messages("MVU014", """
+            public class Page : Component
+            {
+                private sealed record Item(string Name);
+                public override View Body => VStack(() =>
+                {
+                    Row(new Item("a"));
+                    Rows([new Item("b")]);
+                    Show(Row(new Item("c")));
+                });
+                private View Row(Item item) => Text(item.Name);
+                private View Rows(List<Item> items) => Text($"{items.Count}");
+                private class Inner : Component
+                {
+                    public override View Body => VStack(() => { Label(); });
+                    public View Label() => Text("a");
+                }
+            }
+            """);
+
+        Assert.Equal(
+            [
+                "'Row' does not add a view to the block; wrap the view in 'Show(…)'",
+                "'Rows' does not add a view to the block; wrap the view in 'Show(…)'",
+                "'Label' does not add a view to the block; wrap the view in 'Show(…)'",
+            ],
+            messages);
+    }
+
+    [Fact]
+    public void A_call_of_the_method_of_the_base_class_is_reported_with_what_to_write()
+    {
+        string[] messages = Messages("MVU014", """
+            public class Page : Component
+            {
+                public override View Body => VStack(() => { Header(); });
+                protected virtual View Header() => Text("a");
+            }
+            public class DerivedPage : Page
+            {
+                protected override View Header() => VStack(() =>
+                {
+                    base.Header();
+                    base.Header().Padding(4);
+                    Show(base.Header());
+                });
+            }
+            """);
+
+        Assert.Equal(["'Header' does not add a view to the block; wrap the view in 'Show(…)'"], messages);
+    }
+
+    [Fact]
     public void A_change_of_state_in_a_block_is_reported_once_with_where_to_change_it()
     {
         IReadOnlyList<Diagnostic> diagnostics = Compile("""

@@ -45,7 +45,8 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
     private const string AttributesPlaceholder = "{{ATTRIBUTES}}";
 
     private static readonly SymbolDisplayFormat s_typeFormat = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+            | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -102,13 +103,14 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
             ?? (InvocationExpressionSyntax)((ExpressionStatementSyntax)statement).Expression;
         if (!ViewBuilderSyntax.IsBlockStatement(statement, model, cancellation)
             || model.GetSymbolInfo(invocation, cancellation).Symbol is not IMethodSymbol method
-            || !ViewBuilderSyntax.IsInterceptable(method))
+            || !ViewBuilderSyntax.IsInterceptable(invocation, method))
         {
             yield break;
         }
 
         InvocationExpressionSyntax head = HeadOf(invocation);
         bool scoped = model.GetSymbolInfo(head, cancellation).Symbol is IMethodSymbol headMethod
+            && ViewBuilderSyntax.IsInterceptable(head, headMethod)
             && ViewBuilderSyntax.IsScopedViewMethod(headMethod);
         if (scoped && head != invocation && SiteOf(head, model, InterceptionKind.Scope, cancellation) is { } scope)
             yield return scope;
@@ -166,9 +168,9 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
         string container = method.ContainingType.ToDisplayString(s_typeFormat);
         string typeParameters = method.IsGenericMethod ? "<" + string.Join(", ", method.TypeParameters.Select(t => t.Name)) + ">" : "";
         string constraints = string.Concat(method.TypeParameters.Select(ConstraintsOf));
-        string arguments = string.Join(", ", method.Parameters.Select(p => p.Name));
+        string arguments = string.Join(", ", method.Parameters.Select(p => ViewBuilderSyntax.InCode(p.Name)));
         List<string> parameters = [.. method.Parameters.Select((p, i) =>
-            (i == 0 && method.IsExtensionMethod ? "this " : "") + (p.IsParams ? "params " : "") + p.Type.ToDisplayString(s_typeFormat) + " " + p.Name)];
+            (i == 0 && method.IsExtensionMethod ? "this " : "") + (p.IsParams ? "params " : "") + p.Type.ToDisplayString(s_typeFormat) + " " + ViewBuilderSyntax.InCode(p.Name))];
 
         var text = new StringBuilder();
         string call;
@@ -176,19 +178,19 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
         {
             if (method.IsStatic)
             {
-                call = $"{container}.{method.Name}{typeParameters}({arguments})";
+                call = $"{container}.{ViewBuilderSyntax.InCode(method.Name)}{typeParameters}({arguments})";
             }
             else
             {
                 parameters.Insert(0, $"this {container} __self");
-                call = $"__self.{method.Name}{typeParameters}({arguments})";
+                call = $"__self.{ViewBuilderSyntax.InCode(method.Name)}{typeParameters}({arguments})";
             }
         }
         else
         {
             string target = method.IsStatic ? $"{container}? __type" : $"{container} __self";
             string accessorKind = method.IsStatic ? "StaticMethod" : "Method";
-            string accessorParameters = string.Join(", ", new[] { target }.Concat(method.Parameters.Select(p => p.Type.ToDisplayString(s_typeFormat) + " " + p.Name)));
+            string accessorParameters = string.Join(", ", new[] { target }.Concat(method.Parameters.Select(p => p.Type.ToDisplayString(s_typeFormat) + " " + ViewBuilderSyntax.InCode(p.Name))));
             text.AppendLine($"        [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.{accessorKind}, Name = \"{method.Name}\")]");
             text.AppendLine($"        private static extern {returnType} Call{NamePlaceholder}({accessorParameters});");
             text.AppendLine();
@@ -211,7 +213,7 @@ public sealed class ViewBuilderGenerator : IIncrementalGenerator
     // The scope of a view method: its name identifies it, and its receiver and arguments are its inputs.
     private static string ScopeOf(IMethodSymbol method, string call)
     {
-        List<string> inputs = [.. method.Parameters.Select(p => p.Name)];
+        List<string> inputs = [.. method.Parameters.Select(p => ViewBuilderSyntax.InCode(p.Name))];
         if (!method.IsStatic)
             inputs.Insert(0, "__self");
 

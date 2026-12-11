@@ -957,9 +957,10 @@ public static class Ui
     }
 
     // The entries of a menu: as for a stack, null entries are ignored and groups are unfolded. ForEach rows are built
-    // immediately: a menu has no scope of its own and follows the state of the view that declares it.
+    // immediately, those of a ForEach in a row too: a menu has no scope of its own and follows the state of the view
+    // that declares it.
     private static View[] MenuEntries(IEnumerable<View?> items) =>
-        [.. Flatten(items).SelectMany(v => v is ScopeView scope ? Flatten([scope.Build()]) : [v])];
+        [.. Flatten(items).SelectMany(v => v is ScopeView scope ? MenuEntries([scope.Build()]) : [v])];
 
     /// <summary>
     /// Creates a row of <c>ForEach</c>, or the screen of an entry of a navigation stack: a scope identified by its item.

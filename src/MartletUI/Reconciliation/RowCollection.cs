@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using MartletUI.State;
 using MartletUI.Views;
+using Component = MartletUI.State.Component;
 
 namespace MartletUI.Reconciliation;
 
@@ -49,6 +50,11 @@ internal sealed class RowCollection(Node list) : ObservableCollection<RowEntry>
     /// Gets or sets the scope that declares the list, or <see langword="null"/>.
     /// </summary>
     public Scope? Owner { get; set; }
+
+    /// <summary>
+    /// Gets or sets the component that declares the list, or <see langword="null"/>.
+    /// </summary>
+    public Component? Component { get; set; }
 
     /// <summary>
     /// Gets or sets the number of the last update that visited the list.

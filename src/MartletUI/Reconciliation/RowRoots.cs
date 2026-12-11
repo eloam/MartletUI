@@ -48,6 +48,14 @@ internal sealed class RowRoots
     }
 
     /// <summary>
+    /// Returns the component that declares a list.
+    /// </summary>
+    /// <param name="list">The node of the list.</param>
+    /// <returns>The component, or <see langword="null"/> if the list is unknown or outside a component.</returns>
+    public Component? ComponentOf(Node list) =>
+        _lists.TryGetValue(list, out RowCollection? rows) ? rows.Component : null;
+
+    /// <summary>
     /// Forgets the visits of a content that could not be displayed: its lists leave the tree with the update, unless they
     /// are visited again before.
     /// </summary>

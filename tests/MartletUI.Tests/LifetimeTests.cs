@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MartletUI.State;
 using MartletUI.Tests.Probes;
 using MartletUI.Theming;
 using MartletUI.Views;
@@ -38,6 +39,29 @@ public class LifetimeTests
 
         Assert.Null(probe.Host);
         Assert.Equal(2, probe.Count);
+    }
+
+    [AvaloniaFact]
+    public void A_component_that_moves_stays_in_its_window_until_it_leaves_it()
+    {
+        var place = new LabelProbe();
+        var probe = new CounterProbe();
+        using var t = new MartletTestHost(new ViewProbe(() => place.Count switch
+        {
+            0 => Ui.VStack(Ui.HStack(probe)),
+            1 => Ui.VStack(Ui.ZStack(probe)),
+            _ => Ui.VStack(),
+        }));
+        IScopeHost? window = probe.Host;
+        Assert.NotNull(window);
+
+        place.Count = 1;
+        t.Settle();
+        Assert.Same(window, probe.Host);
+
+        place.Count = 2;
+        t.Settle();
+        Assert.Null(probe.Host);
     }
 
     [AvaloniaFact]

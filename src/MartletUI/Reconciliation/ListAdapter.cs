@@ -19,6 +19,13 @@ internal sealed class ListAdapter : ViewAdapter<ListView, MartletList>
     public static readonly ListAdapter Instance = new();
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A list that changes axis is another list: the panel of its rows cannot turn (see
+    /// <see cref="MartletList.Axis"/>).
+    /// </remarks>
+    public override bool CanReuse(Node existing, View view) => ((ListView)existing.View).Axis == ((ListView)view).Axis;
+
+    /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, MartletList list) => list.Realizer = reconciler;
 
     /// <inheritdoc/>

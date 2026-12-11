@@ -224,6 +224,8 @@ VStack(() =>
   a discard (`_ = …;`) and calls to `[Conditional]` methods such as `Debug.WriteLine`. MVU018 reports a change
   of state (`Count++;`), and MVU014 the rest: a loop (use `ForEach`, which keeps a row per item), a `try`, a `using`, an
   `async` block. A view created in an action (`Button("Add", () => …)`) does not belong to the block: MVU013 reports it.
+- A view method that the code generated for the block cannot call is passed to `Show` too: the method of the base class
+  (`Show(base.Header());`), or one with a private type in its parameters (`Show(Row(item));`). MVU014 says so.
 - A `switch` statement does not check that every value of an enumeration is handled: MVU015 lists the values it
   misses. A `switch` expression given to `Show` is checked by the compiler.
 - The IDE offers three fixes: **Convert to block** on a container whose arguments contain a `? :` or a `null`,

@@ -172,7 +172,8 @@ internal static class MartletThemes
         {
             new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletList>((_, scope) =>
             {
-                MartletScrollView scrollView = Named(scope, MartletList.ScrollViewPart, new MartletScrollView());
+                MartletScrollView scrollView =
+                    Named(scope, MartletList.ScrollViewPart, new MartletScrollView { ContentFills = true });
                 scrollView.Show(Named(scope, ItemsPresenterPart, new ItemsPresenter())
                     .Bound(ItemsPresenter.ItemsPanelProperty, ItemsControl.ItemsPanelProperty));
                 return scrollView;

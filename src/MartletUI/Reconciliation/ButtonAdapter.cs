@@ -93,6 +93,7 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
         {
             button.Content = reconciler.RenderTemplate(node, template);
             button.ClearValue(TemplatedControl.BackgroundProperty);
+            button.ClearValue(TemplatedControl.ForegroundProperty);
             button.ClearValue(TemplatedControl.BorderBrushProperty);
             button.BorderThickness = default;
             button.CornerRadius = default;

@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using MartletUI.Panels;
@@ -51,6 +52,94 @@ public class TemplateTests
         t.Hover(t.Controls.OfType<MartletButton>().Single());
 
         Assert.NotNull(Shown(t, "<OK>"));
+    }
+
+    [AvaloniaFact]
+    public void A_template_gains_a_background_under_the_pointer_and_loses_it()
+    {
+        using var t = new MartletTestHost(new ViewProbe(() => Views.Ui.VStack(
+            Views.Ui.Button("OK").Template(b => b.Hovered
+                ? Views.Ui.Text("over").Background(ColorRole.Accent).Padding(4)
+                : Views.Ui.Text("out")))));
+
+        t.Hover(t.ButtonLabeled("OK"));
+        Assert.NotNull(Shown(t, "over"));
+
+        t.Window.MouseMove(new Point(390, 290));
+        t.Settle();
+        Assert.NotNull(Shown(t, "out"));
+        Assert.Empty(t.Errors);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_view_of_a_control_gains_a_background_and_loses_it(bool templated)
+    {
+        var decorated = new LabelProbe();
+        using var t = new MartletTestHost(new ViewProbe(() =>
+        {
+            View text = decorated.Count == 1
+                ? Views.Ui.Text("decorated").Background(ColorRole.Accent)
+                : Views.Ui.Text("plain");
+            return Views.Ui.VStack(templated
+                ? Views.Ui.Checkbox(false).Template(_ => text)
+                : Views.Ui.Button(text, () => { }));
+        }));
+
+        decorated.Count = 1;
+        t.Settle();
+        Assert.NotNull(Shown(t, "decorated"));
+
+        decorated.Count = 2;
+        t.Settle();
+        Assert.NotNull(Shown(t, "plain"));
+        Assert.Empty(t.Errors);
+    }
+
+    [AvaloniaFact]
+    public void A_component_shown_by_a_template_under_the_pointer_appears_follows_its_state_and_disappears()
+    {
+        var probe = new AppearProbe();
+        var other = new LabelProbe();
+        using var t = new MartletTestHost(new ViewProbe(() => Views.Ui.VStack(
+            other,
+            Views.Ui.Button("OK").Template(b => b.Hovered ? Views.Ui.VStack(probe) : Views.Ui.Text("out")))));
+
+        t.Hover(t.ButtonLabeled("OK"));
+        Assert.NotNull(Shown(t, "Compte 0"));
+        Assert.Equal(1, probe.Appeared);
+
+        probe.Count = 1;
+        t.Settle();
+        Assert.NotNull(Shown(t, "Compte 1"));
+
+        // An update of the window beside the button.
+        other.Count = 1;
+        t.Settle();
+        probe.Count = 2;
+        t.Settle();
+        Assert.NotNull(Shown(t, "Compte 2"));
+        Assert.Equal((1, 0), (probe.Appeared, probe.Disappeared));
+
+        t.Window.MouseMove(new Point(390, 290));
+        t.Settle();
+        Assert.NotNull(Shown(t, "out"));
+        Assert.Equal((1, 1), (probe.Appeared, probe.Disappeared));
+    }
+
+    [AvaloniaFact]
+    public void A_button_that_takes_a_template_drops_the_color_of_its_style()
+    {
+        var templated = new LabelProbe();
+        using var t = new MartletTestHost(new ViewProbe(() => Views.Ui.VStack(templated.Count == 0
+            ? Views.Ui.Button("OK")
+            : Views.Ui.Button("OK").Template(_ => Views.Ui.Text("look")))));
+
+        templated.Count = 1;
+        t.Settle();
+
+        Assert.False(t.ButtonLabeled("OK").IsSet(Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty));
     }
 
     [AvaloniaFact]

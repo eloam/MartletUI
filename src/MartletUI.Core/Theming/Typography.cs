@@ -84,7 +84,7 @@ public sealed record Typography
     /// <param name="name">The name of the style, case-insensitive.</param>
     /// <returns>The style, or <see langword="null"/> if the name is unknown: the text keeps its inherited style.</returns>
     public TextStyleSpec? this[string name] =>
-        Enum.TryParse(name, ignoreCase: true, out TextStyle style) ? this[style]
+        RoleNames.TryFind(name, out TextStyle style) ? this[style]
         : Custom.TryGetValue(name, out TextStyleSpec? spec) ? spec
         : null;
 
@@ -96,7 +96,7 @@ public sealed record Typography
     /// <returns>The updated typography.</returns>
     public Typography With(string name, TextStyleSpec spec)
     {
-        if (!Enum.TryParse(name, ignoreCase: true, out TextStyle style))
+        if (!RoleNames.TryFind(name, out TextStyle style))
         {
             return this with
             {
