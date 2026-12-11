@@ -60,6 +60,7 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - `DividerTheme` (`Theme.Divider`, `Theme.WithDivider`) and `TapTheme` (`Theme.Tap`, `Theme.WithTap`): the look of
   separators and of clickable views (`.OnTap`) changes as that of the other controls. `Theme.DividerColor`,
   `Theme.DividerThickness`, `Theme.HoverOverlay` and `Theme.PressedOverlay` remain, and read and write these parts.
+- `FocusTheme` (`Theme.Focus`, `Theme.WithFocus`): the look of the ring that shows the keyboard focus.
 
 ### Changed
 
@@ -126,6 +127,13 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   parameters, whose generated code did not compile.
 - In a view builder block, a view method could show the view of another one whose full name differs only by its
   punctuation, such as `A.B.Row` and `A_B.Row`.
+- A button or a checkbox reached with Tab did not show that it had the focus. A ring in the look of the theme now
+  surrounds it.
+- Of two modifiers of the same kind, the last one did not always win: `.Style("success").Style(ButtonStyle.Ghost)`,
+  `.Font("caption").Font(TextStyle.Title)` and `.Theme(exact).Theme("Sable")` kept the first one. The font or the theme
+  of a view also gave way to that of its group when they were written differently.
+- A `Divider` ignored `.Padding`, `.Border` and `.Radius`. With a template, a button, a text field and a toolbar ignored
+  them, and `.Background`: they now go around the template, as those of a checkbox already did.
 - The generated code did not compile for a state or a parameter named by a keyword (`@event`), for a private state of a
   private type beside public states, for a view method that takes a span or belongs to an interface with static abstract
   members, and for two view methods that differ only by the number of their type parameters.

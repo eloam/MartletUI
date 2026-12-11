@@ -213,7 +213,7 @@ public static class Modifiers
     /// <param name="style">The text style.</param>
     /// <returns>A copy of the view with the text style.</returns>
     public static T Font<T>(this T view, TextStyle style)
-        where T : View => (T)(AsView(view) with { TextStyle = style });
+        where T : View => (T)(AsView(view) with { TextStyle = style, TextStyleName = null });
 
     /// <summary>
     /// Sets a text style of the theme by name, including the styles added with
@@ -224,7 +224,7 @@ public static class Modifiers
     /// <param name="styleName">The name of the text style, case-insensitive.</param>
     /// <returns>A copy of the view with the text style.</returns>
     public static T Font<T>(this T view, string styleName)
-        where T : View => (T)(AsView(view) with { TextStyleName = styleName });
+        where T : View => (T)(AsView(view) with { TextStyle = null, TextStyleName = styleName });
 
     /// <summary>
     /// Dresses the view and its descendants with a family of the catalog, by name: <c>Button("OK").Theme("Sable")</c>.
@@ -235,7 +235,7 @@ public static class Modifiers
     /// <see langword="null"/> for the theme of the parent.</param>
     /// <returns>A copy of the view with the theme.</returns>
     public static T Theme<T>(this T view, string? name)
-        where T : View => (T)(AsView(view) with { ThemeName = name });
+        where T : View => (T)(AsView(view) with { Theme = null, ThemeFamily = null, ThemeName = name });
 
     /// <summary>
     /// Dresses the view and its descendants with a theme family, light or dark depending on the mode.
@@ -245,7 +245,7 @@ public static class Modifiers
     /// <param name="family">The theme family.</param>
     /// <returns>A copy of the view with the theme.</returns>
     public static T Theme<T>(this T view, ThemeFamily family)
-        where T : View => (T)(AsView(view) with { ThemeFamily = family });
+        where T : View => (T)(AsView(view) with { Theme = null, ThemeFamily = family, ThemeName = null });
 
     /// <summary>
     /// Dresses the view and its descendants with an exact theme, whose variant does not change with the mode.
@@ -255,7 +255,7 @@ public static class Modifiers
     /// <param name="theme">The theme.</param>
     /// <returns>A copy of the view with the theme.</returns>
     public static T Theme<T>(this T view, Theme theme)
-        where T : View => (T)(AsView(view) with { Theme = theme });
+        where T : View => (T)(AsView(view) with { Theme = theme, ThemeFamily = null, ThemeName = null });
 
     /// <summary>
     /// Forces the light or dark variant of the current family on the view and its descendants.
@@ -601,7 +601,7 @@ public static class Modifiers
     /// <param name="variant">The colors of the toolbar.</param>
     /// <returns>A copy of the toolbar with the colors.</returns>
     public static ToolbarView Style(this ToolbarView toolbar, ToolbarVariant variant) =>
-        toolbar with { Variant = variant };
+        toolbar with { Variant = variant, StyleName = null };
 
     /// <summary>
     /// Sets a toolbar style of the theme by name, added with <see cref="Theming.Theme.WithToolbarStyle"/>.
@@ -610,7 +610,7 @@ public static class Modifiers
     /// <param name="styleName">The name of the style, case-insensitive.</param>
     /// <returns>A copy of the toolbar with the style.</returns>
     public static ToolbarView Style(this ToolbarView toolbar, string styleName) =>
-        toolbar with { StyleName = styleName };
+        toolbar with { Variant = null, StyleName = styleName };
 
     /// <summary>
     /// Replaces the look of this toolbar only; for every toolbar, use the template of the theme.
@@ -736,7 +736,8 @@ public static class Modifiers
     /// <param name="button">The button to modify.</param>
     /// <param name="style">The style.</param>
     /// <returns>A copy of the button with the style.</returns>
-    public static ButtonView Style(this ButtonView button, ButtonStyle style) => button with { Style = style };
+    public static ButtonView Style(this ButtonView button, ButtonStyle style) =>
+        button with { Style = style, Variant = null, StyleName = null };
 
     /// <summary>
     /// Sets custom colors on a button.
@@ -744,7 +745,8 @@ public static class Modifiers
     /// <param name="button">The button to modify.</param>
     /// <param name="variant">The colors of the button.</param>
     /// <returns>A copy of the button with the colors.</returns>
-    public static ButtonView Style(this ButtonView button, ButtonVariant variant) => button with { Variant = variant };
+    public static ButtonView Style(this ButtonView button, ButtonVariant variant) =>
+        button with { Variant = variant, StyleName = null };
 
     /// <summary>
     /// Sets a button style of the theme by name, including the styles added with
@@ -753,7 +755,8 @@ public static class Modifiers
     /// <param name="button">The button to modify.</param>
     /// <param name="styleName">The name of the style, case-insensitive.</param>
     /// <returns>A copy of the button with the style.</returns>
-    public static ButtonView Style(this ButtonView button, string styleName) => button with { StyleName = styleName };
+    public static ButtonView Style(this ButtonView button, string styleName) =>
+        button with { Variant = null, StyleName = styleName };
 
     /// <summary>
     /// Replaces the look of this button only; for every button, use the template of the theme.

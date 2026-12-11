@@ -29,8 +29,15 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
     /// </summary>
     public static readonly ButtonAdapter Instance = new();
 
-    /// <inheritdoc/>
-    public override bool DrawsDecoration => true;
+    /// <summary>
+    /// Returns a value indicating whether the button draws the decoration of the view: a template draws its own look,
+    /// and the decoration goes around it.
+    /// </summary>
+    /// <param name="view">The view of the button.</param>
+    /// <param name="theme">The theme of the button.</param>
+    /// <returns><see langword="true"/> if the button has no template.</returns>
+    public override bool DrawsDecoration(View view, Theme theme) =>
+        ControlTemplates.TemplateOf((ButtonView)view, theme) is null;
 
     /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, MartletButton button)
@@ -51,6 +58,8 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
         button.SetFont(environment.FontFor(view));
         button.VerticalContentAlignment = VerticalAlignment.Center;
         AutomationProperties.SetName(button, view.Label);
+        FocusRing.SetLook(
+            button, FocusLook.Of(environment.Theme, view.CornerRadius ?? environment.Theme.Button.Radius));
         Paint(reconciler, node, button);
 
         // The view of the button does not depend on its state: it is applied here only, not under the pointer.
@@ -98,7 +107,7 @@ internal sealed class ButtonAdapter : ViewAdapter<ButtonView, MartletButton>
             button.BorderThickness = default;
             button.CornerRadius = default;
 
-            // The template handles its own spacing.
+            // The template handles its own spacing; the modifiers of the view go around it (see DrawsDecoration).
             button.Padding = default;
             return;
         }

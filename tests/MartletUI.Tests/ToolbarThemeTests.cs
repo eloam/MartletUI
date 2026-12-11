@@ -149,7 +149,7 @@ public class ToolbarThemeTests
             Template = state => VStack(state.Content.Background(state.Variant.Background), Box().Height(7)).Spacing(0),
         });
         using MartletTestHost t = Show(
-            look, Toolbar(Button("a", () => clicks++), Spacer(), Button("b")).Title("Title").Background("#101010"));
+            look, Toolbar(Button("a", () => clicks++), Spacer(), Button("b")).Title("Title"));
 
         t.ClickButton("a");
 

@@ -183,6 +183,65 @@ public class TemplateTests
         Assert.Equal(new Size(120, 44), t.Controls.OfType<MartletButton>().Single().Bounds.Size);
     }
 
+    [AvaloniaTheory]
+    [InlineData("button")]
+    [InlineData("checkbox")]
+    [InlineData("field")]
+    [InlineData("toolbar")]
+    public void The_modifiers_of_a_control_go_around_its_template(string control)
+    {
+        Theme look = Theme.Light
+            .WithButton(b => b with { Template = _ => Look() })
+            .WithCheckbox(c => c with { Template = _ => Look() })
+            .WithTextField(f => f with { Template = _ => Look() })
+            .WithToolbar(b => b with { Template = _ => Look() });
+        View view = control switch
+        {
+            "button" => Dressed(Views.Ui.Button("OK")),
+            "checkbox" => Dressed(Views.Ui.Checkbox(false, onChange: null)),
+            "field" => Dressed(Views.Ui.TextField("", onChange: null)),
+            _ => Dressed(Views.Ui.Toolbar(Views.Ui.Button("a"))),
+        };
+        using var t = new MartletTestHost(new ViewProbe(() => Views.Ui.VStack(view)), themes: look);
+
+        Surface around = t.Controls.OfType<Surface>().First();
+        Surface template = t.Controls.OfType<Surface>().Last();
+        Assert.Equal(TemplateProbe.Look.Palette.Accent.ToAvaloniaColor(), around.Background.ColorOf());
+        Assert.Equal(new Avalonia.Thickness(2), around.BorderThickness);
+        Assert.Equal(new CornerRadius(6), around.CornerRadius);
+
+        // The height, since a toolbar also takes the whole width.
+        Rect inside = t.BoundsOf(around).Deflate(10 + 2);
+        Assert.Equal((inside.Top, inside.Bottom), (t.BoundsOf(template).Top, t.BoundsOf(template).Bottom));
+        Assert.Equal(40, inside.Height);
+
+        static View Look() => Views.Ui.Box().Size(120, 40).Background(ColorRole.Surface);
+
+        static View Dressed(View view) =>
+            view.Background(ColorRole.Accent).Border(ColorRole.Danger, 2).Radius(6).Padding(10);
+    }
+
+    [AvaloniaFact]
+    public void A_button_draws_its_modifiers_again_when_its_template_goes()
+    {
+        var probe = new LabelProbe();
+        using var t = new MartletTestHost(new ViewProbe(() =>
+        {
+            ButtonView button = Views.Ui.Button("OK").Background(ColorRole.Danger).Padding(10);
+            return Views.Ui.VStack(probe.Count == 0 ? button.Template(_ => Views.Ui.Text("look")) : button);
+        }));
+        Button before = t.ButtonLabeled("OK");
+        Assert.Single(t.Controls.OfType<Surface>());
+
+        probe.Count = 1;
+        t.Settle();
+
+        Assert.Same(before, t.ButtonLabeled("OK"));
+        Assert.Empty(t.Controls.OfType<Surface>());
+        Assert.Equal(Theme.Light.Palette.Danger.ToAvaloniaColor(), before.Background.ColorOf());
+        Assert.Equal(new Avalonia.Thickness(10), before.Padding);
+    }
+
     [AvaloniaFact]
     public void A_template_on_the_view_wins_over_the_theme()
     {

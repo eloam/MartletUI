@@ -34,7 +34,7 @@ stretches (`Spacer()`, `.Grow()`, `.FillWidth()`), so there is no need to write 
 VStack(Header(), ForEach(todos, Row), Footer())   // ForEach mixes with the other children
     .Spacing(16)                                  // otherwise, the spacing of the theme
 HStack(Text("Tasks"), Spacer(), Badge())          // the spacer stretches the row, the badge goes right
-ZStack(Icon(), Badge()).Alignment(Alignment.TopRight)
+ZStack(Avatar(), Badge()).Alignment(Alignment.TopRight)
 ```
 
 The rules are SwiftUI's: children take their natural size, `Spacer` and `.Grow(n)` share the remaining space in
@@ -91,7 +91,7 @@ Toolbar(Button("Bold", Bold), Button("Italic", Italic), Spacer(), Text($"{Words}
   ```
 
 - **A template replaces the whole bar**, with any views: `.Template(t => …)`, or that of the theme
-  ([Control templates](theming.md#control-templates)).
+  ([Control templates](theming.md#control-templates)). The modifiers of the toolbar then go around it.
 
 ## Scrolling
 
@@ -201,8 +201,8 @@ VStack(() =>
 .Spacing(16);
 ```
 
-- `VStack`, `HStack`, `ZStack`, `Group`, `Button` (after its action) and the rows of `ForEach` take a block:
-  `ForEach(todos, todo => { Row(todo); if (todo.IsLate) Badge(); })`.
+- `VStack`, `HStack`, `ZStack`, `ScrollView`, `List`, `Toolbar`, `Group`, `Observe`, `Button` (after its action) and the
+  rows of `ForEach` take a block: `ForEach(todos, todo => { Row(todo); if (todo.IsLate) Badge(); })`.
 - `Show(…)` adds any other view: a component, a variable, a conditional or a `switch` expression, which C# does not
   accept as statements. A `null` view adds nothing.
 
@@ -249,7 +249,7 @@ VStack(() =>
   ```csharp
   private View Progress() => Group(() =>    // re-evaluated alone when Done or Total changes
   {
-      Text(/{Total}");
+      Text($"{Done}/{Total}");
       if (Done == Total)
           Text("All done");
   });
@@ -381,10 +381,17 @@ ScrollView(Intro(), Details().Key("details"), Footer())
 | `.Padding(16)`, `.Padding(horizontal: 6, vertical: 4)` | Inner spacing |
 | `.Width(…)`, `.Height(…)`, `.Size(w, h)` | Fixed size |
 | `.FillWidth()`, `.FillHeight()`, `.Grow(n)`, `.AlignSelf(…)` | Behavior inside a stack |
+| `.Spacing(n)`, `.Alignment(…)` | Space between the children of a container, and their alignment |
 | `.Background(…)`, `.Border(color, width)`, `.Radius(…)` | Decoration |
 | `.Foreground(…)`, `.Font(TextStyle.Title)`, `.Font("caption")`, `.FontSize(…)`, `.Bold()`, `.TextAlignment(…)` | Text |
+| `.LabelStyle(LabelStyle.IconOnly)` | The parts of labels that are shown: the icon, the title or both (see [Icons and buttons](#icons-and-buttons)) |
+| `.Style(…)` | Style of a button or a toolbar (see [Theming](theming.md)) |
+| `.Template(state => …)` | Custom look of a control (see [Control templates](theming.md#control-templates)) |
 | `.Theme(…)`, `.ColorScheme(…)` | Theme of a branch (see [Theming](theming.md)) |
+| `.Zoom(Bind.Zoom)` | Zoom of the interface, on the root view (see [Zoom](windows-and-menus.md#zoom)) |
 | `.OnTap(() => …)` | Makes any view clickable, with the hover overlay of the theme |
+| `.NavigationLink(value)` | Makes any view push a value on the navigation stack (see [Navigation](navigation.md)) |
+| `.ScrollPosition(Bind.X)` | Binds the row at the top of a `List` or a `ScrollView` to a state (see [Scroll position](#scroll-position)) |
 | `.Overlay(badge, Alignment.TopRight)` | Places a view over another |
 | `.Key("…")` | Identity of a view in a list: keeps its control, focus and hover |
 | `.OnAppear(…)`, `.OnDisappear(…)` | Runs an action when the view enters the tree and when it leaves it (see [Lifecycle](#lifecycle)) |
@@ -393,6 +400,10 @@ ScrollView(Intro(), Details().Key("details"), Footer())
 Modifiers also apply to components: `counter.Padding(8).Background(ColorRole.Surface)`. Named arguments remove any
 ambiguity: `.Padding(horizontal: 6, vertical: 4)`. A border takes its own space, as in CSS: with
 `.Padding(16).Border(…, 2)`, the content starts at 18.
+
+Between two modifiers of the same kind, **the last one wins**, however it is written:
+`Button("OK").Style("success").Style(ButtonStyle.Ghost)` is a ghost button, and
+`Text("…").Font("caption").Font(TextStyle.Title)` a title.
 
 A modifier on a `Group` applies to **each** of its children, as in SwiftUI, and the children stay in place:
 `HStack(Group(a, b).Padding(8))` pads `a` and `b`, side by side. A child keeps the modifiers it sets itself. To treat
@@ -522,7 +533,7 @@ MartletApp.Run<App>(app => app.ShowErrors = false);
 ```csharp
 // Layers: the last child is on top
 ZStack(Avatar(), Text("JD"))
-Icon().Overlay(Badge(3), Alignment.TopRight)
+Avatar().Overlay(Badge(3), Alignment.TopRight)
 
 // Drawing: fixed colors or theme roles; the area is d.Bounds
 Canvas(d =>

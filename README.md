@@ -79,7 +79,8 @@ public sealed partial class SignUp : Component
   `.Theme("Sable")` on any view or component. No visual value is hard-coded.
 - **Interface zoom declared by the view.** `.Zoom(Bind.Zoom)` on the root view binds the zoom to a state: Ctrl + /
   Ctrl − / Ctrl 0 write it, and the application shows it, changes it from a menu and saves it.
-- **Control templates.** Replace the whole look of a button, checkbox or text field with a view, keeping its behavior.
+- **Control templates.** Replace the whole look of a button, checkbox, text field or toolbar with a view, keeping its
+  behavior.
 - **Scrolling.** `ScrollView(Header(), Form())` stacks its children and scrolls them when they do not fit, with thin
   scroll bars that take their colors from the theme.
 - **Long lists.** `List(Todos, TodoRow)` builds only the rows in view, as `List` in SwiftUI: about fifteen rows for
@@ -183,8 +184,8 @@ default of new projects), the namespaces of the framework and the factories of `
 | Platform | Status |
 |---|---|
 | macOS | Supported, including the system menu bar |
-| Windows | Supported by Avalonia; not yet verified with this version of the framework |
-| Linux | Supported by Avalonia; not yet verified with this version of the framework |
+| Windows | Supported: continuous integration runs the tests and the sample app in a real window |
+| Linux | Supported: continuous integration runs the tests and the sample app in a real window |
 | iOS, Android, browser | Planned: Avalonia runs there, the framework still needs a mobile and a browser host |
 
 ## Building from source

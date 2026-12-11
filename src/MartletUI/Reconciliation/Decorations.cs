@@ -18,8 +18,8 @@ internal static class Decorations
     /// Wraps the control of a node in a <see cref="Surface"/> when its view needs one, and dresses the surface.
     /// </summary>
     /// <remarks>
-    /// A view whose control does not draw its own decoration (text, stack, checkbox…), or a clickable view
-    /// (<c>.OnTap</c>), gets a surface only when it needs one. The control moves into the surface, and out of it,
+    /// A view whose control does not draw its own decoration (text, stack, control with a template…), or a clickable
+    /// view (<c>.OnTap</c>), gets a surface only when it needs one. The control moves into the surface, and out of it,
     /// without being recreated: it is detached, then attached again to the visual tree.
     /// </remarks>
     /// <param name="node">The node of the view.</param>
@@ -31,7 +31,7 @@ internal static class Decorations
     {
         if (node.Content is Surface)
         {
-            // A box is already a surface: its adapter dresses it.
+            // A box or a toolbar is already a surface: its adapter dresses it.
             return;
         }
 
@@ -39,7 +39,8 @@ internal static class Decorations
             || view.BorderColor is not null
             || view.CornerRadius is not null
             || view.Padding is not null;
-        bool needed = view.TapAction is not null || (decorated && !node.Adapter.DrawsDecoration);
+        bool drawsItself = node.Adapter.DrawsDecoration(view, theme);
+        bool needed = view.TapAction is not null || (decorated && !drawsItself);
         if (needed && node.Decoration is null)
         {
             ControlTree.Detach(node.Content);
@@ -56,7 +57,7 @@ internal static class Decorations
             return;
         }
 
-        if (node.Adapter.DrawsDecoration)
+        if (drawsItself)
         {
             // The control keeps its own background; the surface only adds the click.
             surface.Paint(null, theme, tappable: true);
@@ -76,9 +77,20 @@ internal static class Decorations
     public static void Paint(Surface surface, View view, Theme theme)
     {
         surface.Paint(view.Background?.Resolve(theme.Palette), theme, tappable: view.TapAction is not null);
-        surface.SetBrush(Border.BorderBrushProperty, view.BorderColor?.Resolve(theme.Palette));
-        surface.BorderThickness = new Thickness(view.BorderColor is null ? 0 : view.BorderWidth ?? 1);
-        surface.CornerRadius = new CornerRadius(view.CornerRadius ?? 0);
+        PaintFrame(surface, view, theme);
         surface.Padding = (view.Padding ?? default).ToAvalonia();
+    }
+
+    /// <summary>
+    /// Sets the border and the corners of a view on the control that draws them.
+    /// </summary>
+    /// <param name="frame">The control.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="theme">The theme of the view.</param>
+    public static void PaintFrame(Border frame, View view, Theme theme)
+    {
+        frame.SetBrush(Border.BorderBrushProperty, view.BorderColor?.Resolve(theme.Palette));
+        frame.BorderThickness = new Thickness(view.BorderColor is null ? 0 : view.BorderWidth ?? 1);
+        frame.CornerRadius = new CornerRadius(view.CornerRadius ?? 0);
     }
 }

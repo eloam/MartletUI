@@ -38,6 +38,10 @@ internal static class MartletThemes
     // A vertical track runs from top to bottom, the reverse of its default direction.
     private static readonly FuncValueConverter<Orientation, bool> s_isVertical = new(orientation => orientation == Orientation.Vertical);
 
+    // The focus of a button or a checkbox reached with the keyboard. Avalonia cuts it at the edges of a control that
+    // clips to its bounds: the content of the template clips instead.
+    private static readonly FuncTemplate<Control> s_focusRing = new(() => new FocusRing());
+
     // The content spans the row and the column of the bars while they hide and float over it.
     private static readonly FuncValueConverter<bool, int> s_spanUnderBars = new(autoHide => autoHide ? 2 : 1);
 
@@ -49,9 +53,10 @@ internal static class MartletThemes
         Setters =
         {
             new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
-            new Setter(Control.FocusAdornerProperty, null),
+            new Setter(Control.FocusAdornerProperty, s_focusRing),
+            new Setter(Visual.ClipToBoundsProperty, false),
             new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletButton>((_, scope) =>
-                Named(scope, ContentPresenterPart, new ContentPresenter()
+                Named(scope, ContentPresenterPart, new ContentPresenter { ClipToBounds = true }
                     .Bound(ContentPresenter.BackgroundProperty, TemplatedControl.BackgroundProperty)
                     .Bound(ContentPresenter.BorderBrushProperty, TemplatedControl.BorderBrushProperty)
                     .Bound(ContentPresenter.BorderThicknessProperty, TemplatedControl.BorderThicknessProperty)
@@ -73,10 +78,12 @@ internal static class MartletThemes
         Setters =
         {
             new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
-            new Setter(Control.FocusAdornerProperty, null),
+            new Setter(Control.FocusAdornerProperty, s_focusRing),
+            new Setter(Visual.ClipToBoundsProperty, false),
             new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<MartletCheckBox>((_, scope) =>
                 Named(scope, MartletCheckBox.LayoutPart, new StackPanel
                 {
+                    ClipToBounds = true,
                     Orientation = Orientation.Horizontal,
                     Children =
                     {

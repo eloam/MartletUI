@@ -17,12 +17,6 @@ namespace MartletUI.Reconciliation;
 internal abstract class ViewAdapter
 {
     /// <summary>
-    /// Gets a value indicating whether the control draws the background, border, corners and padding of the view itself;
-    /// otherwise a wrapper does.
-    /// </summary>
-    public virtual bool DrawsDecoration => false;
-
-    /// <summary>
     /// Returns the adapter of a view.
     /// </summary>
     /// <param name="view">The view.</param>
@@ -86,6 +80,15 @@ internal abstract class ViewAdapter
     /// <param name="node">The node.</param>
     /// <returns>The share of the remaining space.</returns>
     public virtual float GrowOf(Node node) => 0;
+
+    /// <summary>
+    /// Returns a value indicating whether the control draws the background, border, corners and padding of the view
+    /// itself; otherwise a wrapper does.
+    /// </summary>
+    /// <param name="view">The view.</param>
+    /// <param name="theme">The theme of the view.</param>
+    /// <returns><see langword="true"/> if the control draws the decoration of the view.</returns>
+    public virtual bool DrawsDecoration(View view, Theme theme) => false;
 
     /// <summary>
     /// Determines whether the node that held the place can display a view (same kind of control).
