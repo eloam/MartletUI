@@ -25,7 +25,10 @@ public sealed partial class TasksScreen(TaskStore store) : Component
             todo => TodoDetail(todo));
 
     private View TodoDetail(Todo todo) =>
-        VStack(NavigationBar(todo.Title, back: "Tasks"), TextField(todo.Bind.Title), Checkbox(todo.Bind.Done));
+        VStack(
+            Toolbar(Button("‹ Tasks", Navigation.Back)).Title(todo.Title),
+            TextField(todo.Bind.Title),
+            Checkbox(todo.Bind.Done));
 }
 ```
 
@@ -63,12 +66,16 @@ public static class Ui
     public static NavigationStackView NavigationStack<T>(
         StateList<T> path, View root, Func<T, Component> screen, Func<T, object>? key = null);
 
-    // A header for a screen that wants one; the stack never draws it.
-    public static StackView NavigationBar(string title, string? back = null);
+    // A bar of views, such as the header of a screen; the stack never draws one.
+    public static ToolbarView Toolbar(params View?[] children);
+    public static ToolbarView Toolbar([ViewBuilder] Action content);
 }
 
 public static class Modifiers   // and ComponentModifiers, with the same signatures
 {
+    public static ToolbarView Title(this ToolbarView toolbar, string title);
+    public static ToolbarView Title(this ToolbarView toolbar, View title);
+
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<View> content) where T : View;
     public static T Sheet<T>(this T view, Binding<bool> isPresented, Func<Component> content) where T : View;
     public static T Sheet<T, TItem>(this T view, Binding<TItem?> item, Func<TItem, View> content) where T : View;
@@ -175,7 +182,7 @@ covered screen never.
 
 | Input | Goes back |
 |---|---|
-| A button of the screen that calls `Navigation.Back()`, such as the one of `NavigationBar` | Yes |
+| A button of the screen that calls `Navigation.Back()` | Yes |
 | Alt+← (every desktop), the back button of a mouse | Yes: Avalonia raises `TopLevel.BackRequested` (its `PlatformHotkeyConfiguration.Back`) |
 | Cmd+[ on macOS (Finder, Safari, Xcode) | Yes: added by the host, which Avalonia does not do |
 | The back button of Android | Yes, through `BackRequested`, with the mobile hosts |
@@ -188,14 +195,18 @@ A text field keeps its own keys: on macOS, Option+← moves the caret by a word 
 ### Title and bar
 
 A stack draws its screens and nothing else. The title, the back button and the rest of the header of a screen are views
-of that screen, so their design belongs to the application. `NavigationBar(title, back)` is a header ready to use, for a
-screen that wants one: ordinary views (a back button, if it has a label, then the title, above a separator) that the
-screen puts where it wants. The window keeps its own title.
+of that screen, so their design belongs to the application. The window keeps its own title.
+
+`Toolbar(…)` is a general bar of views, for the header of a screen or anything else: a row that fills the width, where a
+`Spacer()` sends the next views to the right. `.Title("Tasks")` shows a title in its center, or `.Title(view)` any view.
+The back button is a button like any other. The bar has a look to start with (height, padding, background), and each
+modifier replaces its part.
 
 Step 2 first had the stack draw a bar from `.NavigationTitle`, with a look in the theme (`Theme.NavigationBar`) and a
 template. It imposed a design: the bar showed on every pushed screen, no screen could refuse it, and a template changed
-it for every stack at once. A bar is a few views, which a screen writes as easily as it names itself, so it is now
-optional and apart from the stack. The title only fed the bar, so it is gone with it.
+it for every stack at once. The title only fed the bar, so it is gone with it. A bar made for navigation only,
+`NavigationBar(title, back)`, was tried next and dropped before it was merged: a fixed glyph, button, title font and
+separator left little to change, and modifiers reached the outside of the bar rather than its content.
 
 ### Sheets
 
@@ -753,17 +764,22 @@ The design of a screen belongs to the application (see [Title and bar](#title-an
 - **Removed**: `.NavigationTitle` (and the internal `View.ScreenTitle`), `Theme.NavigationBar`,
   `Theme.WithNavigationBar`, `NavigationBarTheme`, `NavigationBarState`, and the bar of `MartletNavigationStack`, whose
   layout is again that of a panel. They were public in 0.2.0-preview.5 only.
-- **Added**: `NavigationBar(title, back)`, made of ordinary views. Its back button calls `Navigation.Back()`, so it acts
-  on the stack of its screen. It does not know whether the stack can go back: the screen says it, with the label.
+- **Added**: `Toolbar(…)` (`ToolbarView`), a row of views displayed by a `FlexStack`, as `HStack`, with a default
+  height, padding and background that modifiers replace. Its title takes the place of the first `Spacer()`, else the end
+  of the row, where it grows: it is cut short when space runs out. A layout property (`Flex.Centered`) then centers it
+  in the row, as near as its neighbors allow.
 - **Unchanged**: the back keys, the back button of the mouse, and the stack that they act on.
-- **The sample app** shows a `NavigationBar` on the screen of a task.
+- **The sample app** shows a `Toolbar` on the screen of a task: back, its title, Delete.
 
 Tests: the 11 for the back keys and the mouse moved to `BackNavigationTests`; the 12 of `NavigationBarTests` and the one
-of `SimpleNavigationTests` for the bar of the stack are gone; 6 new ones in `NavigationBarTests` (a stack draws its
-screens only, the bar spans its screen, no back button without a label, the back buttons of nested screens, a null
-title). Each of these 9 mutations fails at least one test: a back button without a label, no separator, another height, a
-back button that does nothing, one that pushes, no check of the title, the screens without the handle of their stack, a
-stack at its root that can go back, a stack that draws a view of its own. The 502 tests of the repository pass on .NET 10
-and .NET 11.
+of `SimpleNavigationTests` for the bar of the stack are gone. New: 14 in `ToolbarTests` (the width, the spacer, the
+title centered, beside a wide view, cut short, without a spacer, beside a view that grows, as any view, appearing
+without replacing the controls, a block, every modifier of the look, the spacing and the alignment, the spacing of the
+theme, a null title), one in `NavigationStackTests` (a stack draws its screens only) and one in `SimpleNavigationTests`
+(the back buttons of nested screens). Each of these 16 mutations fails at least one test: a bar that does not fill the
+width, a title centered in its share only, over its neighbors, that does not grow, beside the spacer it replaces or
+without a place of its own, every view centered, the spacing of the theme or of the bar ignored, the alignment ignored,
+another height, another padding, no background, the views at the top, no check of either title. The 512 tests of the
+repository pass on .NET 10 and .NET 11.
 
-Not checked in a real window; the screen of a task was looked at in a headless rendering.
+Not checked in a real window; the toolbar and the screen of a task were looked at in a headless rendering.

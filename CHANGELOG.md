@@ -37,9 +37,9 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
 - A covered screen is kept and hidden: it keeps its controls, scroll position and state, and follows its state. Its
   `.OnDisappear` actions run and its tasks are cancelled when it is covered; its `.OnAppear` actions run, its tasks
   start again and its focus comes back when it is on top again.
-- `NavigationBar("Details", back: "Tasks")` is a header for a screen that wants one: a back button, if it has a label,
-  then the title ([Title and back button](docs/navigation.md#title-and-back-button)). A navigation stack draws no header
-  by itself: a screen shows its own, with any views.
+- `Toolbar(…)` is a bar of views, with an optional title in its center (`.Title("Tasks")`), whose look the modifiers
+  replace: background, border, corners, height, padding, spacing ([Toolbars](docs/views.md#toolbars)). A navigation
+  stack draws no header by itself: a screen shows its own, such as a toolbar.
 - Alt+←, Cmd+[ on macOS and the back button of a mouse go back in the innermost visible navigation stack
   ([Going back](docs/navigation.md#going-back)). A key that the focused text field uses stays with the field.
 - The sample app opens a task in a screen of its own, where its title is edited, checked or deleted: a link on each row
@@ -60,8 +60,10 @@ The notable changes of each version of the `MartletUI` and `MartletUI.Core` pack
   // Before
   VStack(TextField(todo.Bind.Title)).NavigationTitle(todo.Title)
 
-  // After: the ready-made bar, or any views
-  VStack(NavigationBar(todo.Title, back: "Tasks"), TextField(todo.Bind.Title))
+  // After: a toolbar, or any views
+  VStack(
+      Toolbar(Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost)).Title(todo.Title),
+      TextField(todo.Bind.Title))
   ```
 
 - **Breaking**: `WindowSettings.Zoom` (`app.Window.Zoom`). The initial zoom is the initial value of the bound state:

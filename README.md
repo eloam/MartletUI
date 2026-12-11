@@ -89,7 +89,7 @@ public sealed partial class SignUp : Component
 - **Navigation.** `NavigationStack(Home()).Destination<Todo>(todo => new TodoScreen(todo))` shows a screen per value
   pushed: `NavigationLink(todo.Title, todo)` pushes, `Navigation.Back()` goes back, with no path passed by hand. A
   covered screen keeps its state, controls and scroll position, and disappears until it is on top again. The header of
-  a screen is yours, or a ready-made `NavigationBar`; Alt+←, Cmd+[ on macOS and the back button of a mouse go back.
+  a screen is yours, such as a `Toolbar`; Alt+←, Cmd+[ on macOS and the back button of a mouse go back.
 - **View builder blocks.** `VStack(() => { … })` takes `if`, `switch` and local variables, and `Show(…)` adds any
   view; the generator intercepts each view statement at compile time, so the code runs as written, and the IDE offers
   fixes such as "Convert to block".

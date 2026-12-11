@@ -46,7 +46,8 @@ The controls that every non-trivial application needs.
   ([specification](spec/zoom.md))
 - [x] Navigation stack: `NavigationStack`, whose covered screens keep their state
   ([specification](spec/navigation.md))
-- [x] Going back: the back keys, the back button of a mouse, and an optional `NavigationBar` for a screen
+- [x] Going back: the back keys and the back button of a mouse ([specification](spec/navigation.md#going-back))
+- [x] Toolbar: `Toolbar`, a bar of views with an optional title, whose look the modifiers replace
   ([specification](spec/navigation.md#title-and-bar))
 - [x] Simple navigation: a stack that keeps its path, destinations by type, `NavigationLink` and `Navigation.Back()`
   ([specification](spec/navigation.md#addendum-simple-navigation))

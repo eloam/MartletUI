@@ -139,30 +139,22 @@ is on top.
 
 ## Title and back button
 
-A stack draws its screens and nothing else, so the header of a screen is yours: any views, laid out as you like, with a
-button that calls `Navigation.Back()`.
+A stack draws its screens and nothing else, so the header of a screen is yours: any views, with a button that calls
+`Navigation.Back()`. A [`Toolbar`](views.md#toolbars) makes one in a few lines:
 
 ```csharp
 public override View Body => VStack(
-    ZStack(
-        HStack(Button("←", () => Navigation.Back()).Style(ButtonStyle.Ghost), Spacer()),
-        Text(todo.Title).Font(TextStyle.Title)),
-    TextField(todo.Bind.Title));
-```
-
-`NavigationBar` is a header ready to use, for a screen that wants one: a back button, then the title, above a separator.
-
-```csharp
-public override View Body => VStack(
-        NavigationBar(todo.Title, back: "Tasks"),
+        Toolbar(
+                Button("‹ Tasks", Navigation.Back).Style(ButtonStyle.Ghost),
+                Spacer(),
+                Button("Delete", Delete).Style(ButtonStyle.Danger))
+            .Title(todo.Title),
         VStack(TextField(todo.Bind.Title), Checkbox(todo.Bind.Done, "Done")).Padding(24))
     .Spacing(0);
 ```
 
-- **It is optional**, and a view like any other: it is where the screen puts it, and modifiers change it
-  (`.Background(ColorRole.Page)`).
-- **The back button shows when it has a label.** The root of a stack has nothing behind it: `NavigationBar("Tasks")`.
-- **Give each screen a way back.** Without a button, the user goes back with the keys or the mouse only.
+- **Give each screen a way back.** Without a button, the user goes back with the keys or the mouse only. The root of a
+  stack has nothing behind it.
 - **The window keeps its own title.**
 
 ## Going back

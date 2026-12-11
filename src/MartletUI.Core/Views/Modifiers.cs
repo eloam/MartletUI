@@ -533,6 +533,52 @@ public static class Modifiers
     public static StackView Alignment(this StackView stack, Align align) => stack with { CrossAlign = align };
 
     /// <summary>
+    /// Shows a title in the center of a toolbar; a title too long for the space between the views ends with an ellipsis.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="title">The title, in the headline style of the theme.</param>
+    /// <returns>A copy of the toolbar with the title.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static ToolbarView Title(this ToolbarView toolbar, string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return toolbar with { Title = Ui.Text(title).Font(TextStyle.Headline) };
+    }
+
+    /// <summary>
+    /// Shows a view in the center of a toolbar, such as a title with a look of its own or a search field.
+    /// </summary>
+    /// <remarks>
+    /// The view takes the place of the first <c>Spacer()</c> of the bar, or follows its views when it has none. It is
+    /// centered in the bar, or as near as the views on its sides allow.
+    /// </remarks>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="title">The view.</param>
+    /// <returns>A copy of the toolbar with the view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> is <see langword="null"/>.</exception>
+    public static ToolbarView Title(this ToolbarView toolbar, View title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        return toolbar with { Title = title };
+    }
+
+    /// <summary>
+    /// Sets the space between the views of a toolbar.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="spacing">The space between the views.</param>
+    /// <returns>A copy of the toolbar with the spacing.</returns>
+    public static ToolbarView Spacing(this ToolbarView toolbar, float spacing) => toolbar with { Spacing = spacing };
+
+    /// <summary>
+    /// Sets the vertical alignment of the views of a toolbar.
+    /// </summary>
+    /// <param name="toolbar">The toolbar to modify.</param>
+    /// <param name="align">The alignment of the views.</param>
+    /// <returns>A copy of the toolbar with the alignment.</returns>
+    public static ToolbarView Alignment(this ToolbarView toolbar, Align align) => toolbar with { CrossAlign = align };
+
+    /// <summary>
     /// Sets the space between the children of a scroll view.
     /// </summary>
     /// <param name="scrollView">The scroll view to modify.</param>

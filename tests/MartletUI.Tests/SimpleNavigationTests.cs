@@ -394,6 +394,32 @@ public class SimpleNavigationTests
         Assert.Empty(t.Errors);
     }
 
+    [AvaloniaFact]
+    public void A_back_button_goes_back_on_the_stack_of_its_screen()
+    {
+        // The button of the outer screen shows above an inner stack that could go back too.
+        using var t = new MartletTestHost(new ViewProbe(Outer), height: 600);
+        t.ClickButton("Open project");
+        t.ClickButton("Open item");
+
+        t.ClickButton("‹ Items");
+        Assert.True(t.ButtonLabeled("Open item").IsEffectivelyVisible);
+        Assert.True(t.ButtonLabeled("‹ Projects").IsEffectivelyVisible);
+
+        t.ClickButton("Open item");
+        t.ClickButton("‹ Projects");
+        Assert.True(t.ButtonLabeled("Open project").IsEffectivelyVisible);
+        Assert.Empty(t.Errors);
+
+        static View Outer() =>
+            NavigationStack(NavigationLink("Open project", new Route.Project("p")))
+                .Destination<Route.Project>(_ => VStack(Toolbar(Button("‹ Projects", Navigation.Back)), Items()));
+
+        static View Items() =>
+            NavigationStack(NavigationLink("Open item", new Route.Item("i")))
+                .Destination<Route.Item>(_ => VStack(Toolbar(Button("‹ Items", Navigation.Back))));
+    }
+
     [Fact]
     public void A_link_or_a_push_of_null_throws_ArgumentNullException()
     {

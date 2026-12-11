@@ -97,8 +97,7 @@ src/MartletUI.Core/
   Primitives/      Color, Point, Size, Rect, Thickness, Font, Alignment, KeyGesture and small enumerations
   Theming/         Theme, ThemeFamily, Themes (catalog), Palette, Typography, ColorValue, control themes,
                    ViewEnvironment (inherited theme, font and color)
-  Views/           View and its records, Ui (the DSL), Modifiers, ComponentModifiers, ControlTemplates, MenuShortcuts,
-                   NavigationBars (the optional bar of a screen)
+  Views/           View and its records, Ui (the DSL), Modifiers, ComponentModifiers, ControlTemplates, MenuShortcuts
   State/           Component, [State], Signal, Scope, StateList, Binding
   Rendering/       IDrawingContext and DrawScope (Canvas), CheckboxGlyph
   Runtime/         HotReload, ViewCollector (the views of view builder blocks)
