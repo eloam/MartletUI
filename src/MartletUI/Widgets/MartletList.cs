@@ -43,8 +43,12 @@ internal sealed class MartletList : ItemsControl
     }
 
     /// <summary>
-    /// Gets or sets the axis along which the rows are stacked and scrolled.
+    /// Gets or sets the axis along which the rows are stacked and scrolled, before the list shows its rows.
     /// </summary>
+    /// <remarks>
+    /// The panel of the rows keeps the axis it was created with: the panel of Avalonia 12.2 builds the rows of the
+    /// space it measured along the previous axis, and is not told when it changes.
+    /// </remarks>
     public Primitives.Axis Axis
     {
         get;
@@ -53,11 +57,6 @@ internal sealed class MartletList : ItemsControl
             if (field != value)
             {
                 field = value;
-                if (ItemsPanelRoot is VirtualizingStackPanel panel)
-                {
-                    panel.Orientation = OrientationOf(value);
-                }
-
                 ApplyToScrollView();
                 ApplyToRows();
             }

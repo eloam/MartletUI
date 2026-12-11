@@ -165,6 +165,28 @@ public class FlexStackTests
         Assert.Equal(t.BoundsOf(t.TextShowing("a")).Bottom + 5, t.BoundsOf(t.TextShowing("b")).Y);
     }
 
+    [AvaloniaFact]
+    public void A_centered_child_takes_its_share_of_a_row_of_any_width()
+    {
+        // The rounding puts the end of the share before its start for some of these widths.
+        for (int width = 100; width < 400; width++)
+        {
+            var centered = new Border { Child = new Border { Width = TallContent } };
+            Panels.Flex.SetCentered(centered, true);
+            Panels.Flex.SetGrow(centered, 1);
+            var row = new FlexStack
+            {
+                Axis = Primitives.Axis.Horizontal,
+                Spacing = 0.1,
+                Children = { new Border { Width = 33.3 }, centered },
+            };
+            row.Measure(new Size(width * 1.1, 40));
+            row.Arrange(new Rect(0, 0, width * 1.1, 40));
+
+            Assert.True(centered.Bounds.X >= 33.3);
+        }
+    }
+
     private static readonly string[] s_letters = ["x", "y"];
     private static readonly string[] s_inOrder = ["début", "x", "y", "fin"];
 

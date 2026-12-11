@@ -77,6 +77,37 @@ public class ViewMethodTests
     }
 
     [AvaloniaFact]
+    public void Refresh_re_evaluates_the_view_methods_called_in_the_rows_of_a_list()
+    {
+        var probe = new RowMethodProbe();
+        using var t = new MartletTestHost(probe);
+        Assert.True(t.HasText("1 note 1"));
+
+        probe.ChangeNote("note 2");
+        t.Settle();
+
+        Assert.True(t.HasText("1 note 2"));
+        Assert.True(t.HasText("2 note 2"));
+    }
+
+    [AvaloniaFact]
+    public void A_view_method_shows_the_view_of_the_method_that_it_overrides()
+    {
+        using var t = new MartletTestHost(new DerivedHeaderProbe());
+
+        Assert.Equal(["base header", "derived header", "base footer", "derived footer"], t.Texts.Select(text => text.Text));
+        Assert.Empty(t.Errors);
+    }
+
+    [AvaloniaFact]
+    public void View_methods_with_like_names_show_their_own_views()
+    {
+        using var t = new MartletTestHost(new LikeNamesProbe());
+
+        Assert.Equal(["nested", "underscore"], t.Texts.Select(text => text.Text));
+    }
+
+    [AvaloniaFact]
     public void A_view_method_keeps_its_control_and_focus_when_a_view_appears_before_it()
     {
         var probe = new ViewMethodProbe();

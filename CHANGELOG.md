@@ -40,6 +40,7 @@ gives the changes since 0.1.0; the sections of the previews, below, detail what 
 - `DividerTheme` (`Theme.Divider`, `Theme.WithDivider`) and `TapTheme` (`Theme.Tap`, `Theme.WithTap`): the look of
   separators and of clickable views (`.OnTap`) changes as that of the other controls. `Theme.DividerColor`,
   `Theme.DividerThickness`, `Theme.HoverOverlay` and `Theme.PressedOverlay` remain, and read and write these parts.
+- `FocusTheme` (`Theme.Focus`, `Theme.WithFocus`): the look of the ring that shows the keyboard focus.
 
 ### Changed
 
@@ -85,6 +86,38 @@ gives the changes since 0.1.0; the sections of the previews, below, detail what 
 - A closed window is no longer kept in memory while an asynchronous action that it started runs on.
 - A clickable view (`.OnTap`) pressed on its content, such as its text, lost its hover overlay instead of showing the
   pressed one.
+- A button or a checkbox reached with Tab did not show that it had the focus. A ring in the look of the theme now
+  surrounds it.
+- Of two modifiers of the same kind, the last one did not always win: `.Style("success").Style(ButtonStyle.Ghost)`,
+  `.Font("caption").Font(TextStyle.Title)` and `.Theme(exact).Theme("Sable")` kept the first one. The font or the theme
+  of a view also gave way to that of its group when they were written differently.
+- A `Divider` ignored `.Padding`, `.Border` and `.Radius`. With a template, a button and a text field ignored them, and
+  `.Background`: they now go around the template, as those of a checkbox already did.
+- A black text, or one in the color that its control inherits, changed color with the theme of the system.
+- A view keyed by a text with a `/`, a `.` or a `~`, such as the path of a file, was taken for a child of another one:
+  its `OnAppear` did not run.
+- A component moved to another place of the view, or shown in two windows of which one closes, lost its access to
+  `Themes`.
+- The template of a control that gains a background or a padding, under the pointer for example, failed with "The
+  control already has a visual parent".
+- A component, or a view with `OnAppear`, in a template shown under the pointer did not appear, and stopped following
+  its state.
+- A view that a theme cannot display, such as a button whose template throws, stayed blank in the other themes.
+- A `ForEach` in a `ForEach` in a menu is unfolded as in a stack, instead of failing the view.
+- Of two menu items with the same shortcut, such as "Play" and "Pause", the one that is enabled runs.
+- A color, a text style or a button style can have a number as its name, and `Color.Hex` throws `FormatException` for
+  a text of any length.
+- `base.Header();` in a view builder block called the method that overrides it, until the process ran out of stack. The
+  analyzer reports it (MVU014): write `Show(base.Header());`. It also reports a view method with a private type in its
+  parameters, whose generated code did not compile.
+- In a view builder block, a view method could show the view of another one whose full name differs only by its
+  punctuation, such as `A.B.Row` and `A_B.Row`.
+- The generated code did not compile for a state or a parameter named by a keyword (`@event`), for a private state of a
+  private type beside public states, for a view method that takes a span or belongs to an interface with static abstract
+  members, and for two view methods that differ only by the number of their type parameters.
+- Since 0.2.0-preview.5: a short `List` did not show the rows added to it, and a list whose first rows are shorter than
+  the others left rows out. A list now always fills its view. A view method called in a row of a `List` did not follow
+  `Refresh()`.
 
 ### Known limitations
 

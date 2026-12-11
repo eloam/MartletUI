@@ -53,6 +53,7 @@ internal sealed class CheckboxAdapter : ViewAdapter<CheckboxView, MartletCheckBo
         box.IsChecked = view.IsChecked;
         box.SetFont(environment.FontFor(view));
         box.SetBrush(TemplatedControl.ForegroundProperty, environment.ForegroundFor(view));
+        FocusRing.SetLook(box, FocusLook.Of(environment.Theme, environment.Theme.Checkbox.Radius));
         Paint(reconciler, node, box);
     }
 

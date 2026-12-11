@@ -15,7 +15,7 @@ internal static class MenuShortcuts
     /// </summary>
     /// <remarks>
     /// While text is being typed, only shortcuts with Ctrl, Alt, Cmd or a function key apply: a plain letter remains a
-    /// typed letter.
+    /// typed letter. An enabled item comes before a disabled one with the same shortcut, such as "Play" and "Pause".
     /// </remarks>
     /// <param name="bar">The menu bar.</param>
     /// <param name="key">The pressed key.</param>
@@ -24,30 +24,17 @@ internal static class MenuShortcuts
     /// <returns>The item whose shortcut matches, or <see langword="null"/>.</returns>
     public static MenuItemView? Find(MenuBarView bar, KeyCode key, KeyModifiers modifiers, bool editingText)
     {
-        if (Find(bar.Menus, key, modifiers) is not (var item, var gesture))
-        {
-            return null;
-        }
-
-        return editingText && !gesture.IsCommand ? null : item;
+        var items = Matching(bar.Menus, key, modifiers, editingText).ToList();
+        return items.Find(item => item.IsEnabled) ?? items.FirstOrDefault();
     }
 
-    private static (MenuItemView Item, KeyGesture Gesture)? Find(IEnumerable<View> items, KeyCode key, KeyModifiers modifiers)
-    {
-        foreach (View item in items)
+    private static IEnumerable<MenuItemView> Matching(
+        IEnumerable<View> entries, KeyCode key, KeyModifiers modifiers, bool editingText) =>
+        entries.SelectMany(entry => entry switch
         {
-            (MenuItemView Item, KeyGesture Gesture)? found = item switch
-            {
-                MenuItemView { Gesture: { } gesture } menuItem when gesture.Matches(key, modifiers) => (menuItem, gesture),
-                MenuView menu => Find(menu.Items, key, modifiers),
-                _ => null,
-            };
-            if (found is not null)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
+            MenuItemView { Gesture: { } gesture } item
+                when gesture.Matches(key, modifiers) && (!editingText || gesture.IsCommand) => [item],
+            MenuView menu => Matching(menu.Items, key, modifiers, editingText),
+            _ => [],
+        });
 }

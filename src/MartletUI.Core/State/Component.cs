@@ -28,6 +28,10 @@ namespace MartletUI.State;
 public abstract class Component
 {
     private readonly Signal _refresh = new("Refresh") { Change = "'Refresh' was called" };
+
+    // One host per place that shows the component, the last one shown at the end: a component that moves is in two
+    // places until it leaves the first, and two windows can show the same component.
+    private readonly List<IScopeHost> _hosts = [];
     private ScopeView? _view;
 
     /// <summary>
@@ -40,9 +44,9 @@ public abstract class Component
     public abstract View Body { get; }
 
     /// <summary>
-    /// Gets or sets the host that displays this component; set when the component is displayed for the first time.
+    /// Gets the host that displays this component, the last one if several do, or <see langword="null"/> if none does.
     /// </summary>
-    internal IScopeHost? Host { get; set; }
+    internal IScopeHost? Host => _hosts.Count > 0 ? _hosts[^1] : null;
 
     /// <summary>
     /// Gets the theme catalog of the application, for example to build a theme picker with
@@ -82,6 +86,18 @@ public abstract class Component
     /// <see cref="Refresh"/> as well, so that a plain field that it reads is displayed again.
     /// </remarks>
     internal void TrackRefresh() => _refresh.Read();
+
+    /// <summary>
+    /// Records that a host displays this component, in one more place.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    internal void Attach(IScopeHost host) => _hosts.Add(host);
+
+    /// <summary>
+    /// Records that a host does not display this component any more in one of its places.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    internal void Detach(IScopeHost host) => _hosts.Remove(host);
 
     private View Render()
     {

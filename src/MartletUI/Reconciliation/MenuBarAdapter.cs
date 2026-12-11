@@ -21,7 +21,7 @@ internal sealed class MenuBarAdapter : ViewAdapter<MenuBarView, MartletMenuBar>
     public static readonly MenuBarAdapter Instance = new();
 
     /// <inheritdoc/>
-    public override bool DrawsDecoration => true;
+    public override bool DrawsDecoration(View view, Theme theme) => true;
 
     /// <inheritdoc/>
     protected override void Attach(Reconciler reconciler, Node node, MartletMenuBar bar)

@@ -172,8 +172,10 @@ internal sealed class FlexStack : Panel
     // The place of a child at its natural length, in the middle of the stack or as near as its share of the space allows.
     private static (double Start, double Length) Centered(double available, double position, double share, double natural)
     {
+        // Not Math.Clamp: when the child takes its whole share, the rounding can put the end before the start.
         double length = Math.Min(natural, share);
-        return (Math.Clamp((available - length) / 2, position, position + share - length), length);
+        double start = Math.Min((available - length) / 2, position + share - length);
+        return (Math.Max(start, position), length);
     }
 
     private double MainOf(Size size) => Vertical ? size.Height : size.Width;
