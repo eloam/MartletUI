@@ -7,7 +7,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- The packages of Avalonia are built together and must share one version: mixed, NuGet takes the newer core with an
          older Avalonia.Skia, and every headless test fails (PackageTests). Dependabot updates them as a group. -->
-    <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <!-- The oldest compiler that runs the generators, the analyzers and the code fixes in applications: 5.0 is that of
          the .NET 10.0.100 SDK, which the framework requires anyway (net10.0). A newer version would turn the generators
          off for users of an older .NET 10 SDK (CS9057), so Dependabot does not update it. -->
